@@ -29,6 +29,16 @@ public class MainActivity extends Activity {
     private final String[] homeBlocks = {"Выручка", "Счётчики заказов", "Клиенты", "Гарантии", "Последние заказы"};
 
     private LinearLayout root, content;
+    private ScrollView mainScroll;
+    private int orderScroll;
+    private void openFilter35(String f){filter=f;searchQuery="";orderScroll=0;page="Заказы";warrantyScreen=false;prefs().edit().putString("filter34",f).apply();render();}
+    private boolean matches35(JSONObject o,String f){return f.equals("Все заказы") || (f.equals("Активные") && isActive(o.optString("status"))) || (f.equals("Требуют внимания") && staleDays(o)>=3) || f.equals(o.optString("status"));}
+    private int count35(String f){int n=0;for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(o!=null&&matches35(o,f))n++;}return n;}
+    private void copy35(JSONObject o){String[] labels={"Телефон","Адрес","Имя клиента","Весь заказ"};String[] values={o.optString("phone"),o.optString("address"),o.optString("name"),orderNumber(o)+"\n"+o.optString("name")+"\n"+o.optString("phone")+"\n"+o.optString("address")+"\n"+o.optString("device")+": "+o.optString("problem")+"\n"+o.optString("status")+"\n"+o.optString("notes")+"\n"+money(o.optDouble("price",0))};new AlertDialog.Builder(this).setTitle("Копировать информацию").setItems(labels,(d,w)->{((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText(labels[w],values[w]));toast("Скопировано");}).show();}
+    private void reminder35(JSONObject o){long id=o.optLong("id");long existing=prefs().getLong("remTime35_"+id,0);EditText message=new EditText(this);message.setHint("Текст напоминания");message.setText(prefs().getString("remText35_"+id,"Позвонить клиенту"));new AlertDialog.Builder(this).setTitle("Напоминание "+orderNumber(o)).setView(message).setNegativeButton("Закрыть",null).setNeutralButton("Удалить",(d,w)->{ReminderReceiver.cancel(this,id);render();}).setPositiveButton("Дата и время",(d,w)->{Calendar c=Calendar.getInstance();if(existing>System.currentTimeMillis())c.setTimeInMillis(existing);new DatePickerDialog(this,(v,y,m,day)->{c.set(y,m,day);new TimePickerDialog(this,(tv,h,min)->{c.set(Calendar.HOUR_OF_DAY,h);c.set(Calendar.MINUTE,min);c.set(Calendar.SECOND,0);c.set(Calendar.MILLISECOND,0);if(c.getTimeInMillis()<=System.currentTimeMillis()){toast("Выбери будущее время");return;}ReminderReceiver.set(this,id,c.getTimeInMillis(),message.getText().toString());if(android.os.Build.VERSION.SDK_INT>=31&&!((AlarmManager)getSystemService(ALARM_SERVICE)).canScheduleExactAlarms()){new AlertDialog.Builder(this).setMessage("Для точного времени разреши будильники и напоминания в настройках Android.").setPositiveButton("Настройки",(a,b)->{try{startActivity(new Intent("android.settings.REQUEST_SCHEDULE_EXACT_ALARM",Uri.parse("package:"+getPackageName())));}catch(Exception ignored){}}).setNegativeButton("Позже",null).show();}if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},35);render();toast("Напоминание сохранено");},c.get(Calendar.HOUR_OF_DAY),c.get(Calendar.MINUTE),true).show();},c.get(Calendar.YEAR),c.get(Calendar.MONTH),c.get(Calendar.DAY_OF_MONTH)).show();}).show();}
+    private void openReminder35(Intent intent){long id=intent.getLongExtra("remOrder35",-1);if(id<0)return;intent.removeExtra("remOrder35");for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(o!=null&&o.optLong("id")==id){page="Заказы";editOrder(i);return;}}}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);openReminder35(intent);}
+
     private TextView dailyAmount, dailyDate;
     private final android.os.Handler dailyHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable dailyRefresh = new Runnable() {
@@ -131,7 +141,7 @@ public class MainActivity extends Activity {
     };
 
     private final String[] filters = {
-        "Все заказы", "Активные", "Новый",
+        "Все заказы", "Активные", "Требуют внимания", "Новый",
         "Согласован", "В работе",
         "Ожидает запчасти", "Готов к выдаче",
         "Выполнен", "Отменён", "Отказ от ремонта"
@@ -209,6 +219,7 @@ public class MainActivity extends Activity {
 
         autoBackup();
         render();
+        openReminder35(getIntent());
     }
 
     @Override
@@ -448,6 +459,7 @@ public class MainActivity extends Activity {
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
+        mainScroll=scroll;
 
         content = vertical();
         content.setPadding(dp(12), 0, dp(12), dp(12));
@@ -487,6 +499,7 @@ public class MainActivity extends Activity {
 
         addNavigation();
         showUndo();
+        if(page.equals("Заказы")){final int y=orderScroll;scroll.postDelayed(()->scroll.scrollTo(0,y),120);}
     }
 
     private void addNavigation() {
@@ -657,6 +670,7 @@ public class MainActivity extends Activity {
         }
         if (!"Отказ от ремонта".equals(status)) { o.remove("refusalReason"); o.remove("refusalComment"); o.remove("refusalPaid"); }
         o.put("status", status);
+        if(!isActive(status))o.remove("pinned35");
     }
 
     private void dashboard() {
@@ -692,6 +706,7 @@ public class MainActivity extends Activity {
         if (homeVisible(1)) {
         LinearLayout hero = card(content);
         hero.setBackground(shape(darkMode ? 0xff2859a5 : BLUE, 18));
+        hero.setOnClickListener(v->{page="Финансы";period="Сегодня";savePeriod();render();});
 
         TextView label = text(
             "Выручка за сегодня", 14, false);
@@ -712,6 +727,7 @@ public class MainActivity extends Activity {
         }
 
 
+        if(count35("Требуют внимания")>0){LinearLayout attention=card(content);attention.addView(text("Требуют внимания · "+count35("Требуют внимания"),19,true));for(int i=orders.length()-1;i>=0;i--){JSONObject o=orders.optJSONObject(i);if(staleDays(o)>=3){final int j=i;attention.addView(secondary(orderNumber(o)+" · "+o.optString("problem")+" · "+staleDays(o)+" дн.",()->editOrder(j)));}}attention.addView(secondary("Посмотреть все",()->openFilter35("Требуют внимания")));}
         if (homeVisible(3)) {
         LinearLayout clientsCard = card(content);
 
@@ -786,8 +802,8 @@ public class MainActivity extends Activity {
         search.setHint("Имя, телефон, номер заказа");
         search.setText(searchQuery);
         styleInput(search);
-        content.addView(search);
-
+        LinearLayout searchRow=horizontal();searchRow.addView(search,new LinearLayout.LayoutParams(0,-2,1));Button clear=secondary("×",()->search.setText(""));searchRow.addView(clear);clear.setVisibility(search.length()>0?View.VISIBLE:View.GONE);content.addView(searchRow);
+        for(String[] group:new String[][]{{"Все заказы","Активные"},{"Выполнен","Отказ от ремонта"}}){LinearLayout row=horizontal();for(String f:group){Button b=secondary(f+" · "+count35(f),()->openFilter35(f));row.addView(b,new LinearLayout.LayoutParams(0,-2,1));}content.addView(row);}
         Spinner filterSpinner = spinner(
             content, "Фильтр заказов", filters, filter);
 
@@ -809,6 +825,7 @@ public class MainActivity extends Activity {
                 int before, int count) {
 
                 searchQuery = s.toString();
+                clear.setVisibility(s.length()>0?View.VISIBLE:View.GONE);
                 fillOrders(list);
             }
 
@@ -846,6 +863,7 @@ public class MainActivity extends Activity {
         ArrayList<Integer> indices=new ArrayList<>();for(int j=orders.length()-1;j>=0;j--)indices.add(j);
         if("Сначала старые".equals(sort34))Collections.reverse(indices);
         if("Умная сортировка".equals(sort34))Collections.sort(indices,(a,b)->{JSONObject x=orders.optJSONObject(a),y=orders.optJSONObject(b);int c=Integer.compare(smartRank(x),smartRank(y));return c!=0?c:Long.compare(staleDays(y),staleDays(x));});
+        Collections.sort(indices,(a,b)->Boolean.compare(orders.optJSONObject(b).optBoolean("pinned35"),orders.optJSONObject(a).optBoolean("pinned35")));
         for (int i : indices) {
             JSONObject o = orders.optJSONObject(i);
             if (o == null) continue;
@@ -856,7 +874,7 @@ public class MainActivity extends Activity {
                 filter.equals("Все заказы") ||
                 (filter.equals("Активные") &&
                     isActive(status)) ||
-                filter.equals(status);
+                filter.equals(status) || (filter.equals("Требуют внимания") && staleDays(o)>=3);
 
             String searchable =
                 orderNumber(o) + " " +
@@ -903,7 +921,7 @@ public class MainActivity extends Activity {
         String s = o.optString("status");
         int color = statusColor(s);
         LinearLayout header = horizontal();
-        header.addView(muted(orderNumber(o), 12),
+        header.addView(muted(orderNumber(o)+(o.optBoolean("pinned35")?" · Закреплён":""), 12),
             new LinearLayout.LayoutParams(0, -2, 1));
         TextView badge = text(s + "  ▾", 12, true);
         badge.setTextColor(color);
@@ -980,6 +998,8 @@ public class MainActivity extends Activity {
         separator.setBackgroundColor(darkMode ? 0xff394353 : 0xffe4e9f0);
         c.addView(separator, new LinearLayout.LayoutParams(-1, dp(1)));
         c.addView(actions);
+        LinearLayout tools=horizontal();quickAction(tools,"Копировать",()->copy35(o));if(isActive(s))quickAction(tools,o.optBoolean("pinned35")?"Открепить":"Закрепить",()->{try{o.put("pinned35",!o.optBoolean("pinned35"));save();render();}catch(Exception e){toast("Ошибка");}});quickAction(tools,"Напомнить",()->reminder35(o));c.addView(tools);
+        long reminder=prefs().getLong("remTime35_"+o.optLong("id"),0);if(reminder>0)c.addView(muted("Напоминание: "+formatDate(new Date(reminder),"dd.MM.yyyy HH:mm"),12));
         c.setOnClickListener(v -> editOrder(index));
     }
 
@@ -1410,6 +1430,7 @@ public class MainActivity extends Activity {
     }
 
     private void editOrder(int index, JSONObject client) {
+        if(!editing&&page.equals("Заказы")&&mainScroll!=null)orderScroll=mainScroll.getScrollY();
         if(index<0 && prefs().contains("draft34") && !resumeDraft34){
             final JSONObject requested=duplicateDraft;duplicateDraft=null;
             new AlertDialog.Builder(this).setTitle("Найден незавершённый заказ").setItems(new String[]{"Продолжить заполнение","Удалить черновик и создать новый"},(d,w)->{
@@ -1662,6 +1683,7 @@ public class MainActivity extends Activity {
             "Список проделанных работ", old.optString("notes"));
 
         notes.setMinLines(3);
+        LinearLayout extraToggle=horizontal();Button expand=secondary("Дополнительные поля ▾",()->{boolean show=extraCard.getVisibility()!=View.VISIBLE;extraCard.setVisibility(show?View.VISIBLE:View.GONE);});extraToggle.addView(expand,new LinearLayout.LayoutParams(-1,-2));form.addView(extraToggle,form.indexOfChild(extraCard));extraCard.setVisibility(View.GONE);
 
         if (index >= 0) {
             Button delete = secondary(
@@ -1677,6 +1699,7 @@ public class MainActivity extends Activity {
 
                     .setPositiveButton("Удалить", (a, b) -> {
                         try{rememberUndo(orders.getJSONObject(index),index,true);}catch(Exception e){toast("Не удалось удалить заказ");return;}
+                        ReminderReceiver.cancel(this,old.optLong("id"));
                         orders.remove(index);
                         save();
                         hideKeyboard();
@@ -1760,7 +1783,8 @@ public class MainActivity extends Activity {
                 toast("Проверь стоимость и расходы");
             }
         };
-        bottom.addView(button("Сохранить заказ",saveAction[0]));
+        final boolean[] saved35={false};
+        bottom.addView(button("Сохранить заказ",()->{if(saved35[0]||!editing)return;saved35[0]=true;saveAction[0].run();if(editing)saved35[0]=false;}));
 
         editor.addView(bottom);
 
@@ -3127,6 +3151,8 @@ public class MainActivity extends Activity {
         }
 
         c.addView(t);
+        if(page.equals("Главная")&&label.equals("Активные"))c.setOnClickListener(v->openFilter35("Активные"));
+        if(page.equals("Главная")&&label.equals("Выполнено"))c.setOnClickListener(v->openFilter35("Выполнен"));
     }
 
     // =====================================
@@ -3152,7 +3178,7 @@ public class MainActivity extends Activity {
         JSONObject original=orders.optJSONObject(index); if(original==null)return;
         try {
             duplicateDraft=new JSONObject(original.toString());
-            duplicateDraft.remove("id"); duplicateDraft.remove("createdAt"); duplicateDraft.remove("updatedAt"); duplicateDraft.remove("completedAt"); duplicateDraft.remove("refusalReason"); duplicateDraft.remove("refusalComment"); duplicateDraft.remove("refusalPaid");
+            duplicateDraft.remove("pinned35"); duplicateDraft.remove("id"); duplicateDraft.remove("createdAt"); duplicateDraft.remove("updatedAt"); duplicateDraft.remove("completedAt"); duplicateDraft.remove("refusalReason"); duplicateDraft.remove("refusalComment"); duplicateDraft.remove("refusalPaid");
             duplicateDraft.put("date",formatDate(new Date(),"dd.MM.yyyy HH:mm"));
             duplicateDraft.put("status","Новый"); duplicateDraft.put("expense",0); duplicateDraft.put("warranty", ""); duplicateDraft.remove("scheduledDate");
             editOrder(-1);
