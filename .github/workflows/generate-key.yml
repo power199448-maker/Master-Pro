@@ -1,0 +1,41 @@
+name: Generate Master PRO Key
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Generate signing key
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          keytool -genkeypair \
+            -keystore masterpro.p12 \
+            -storetype PKCS12 \
+            -alias masterpro \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass:env KEYSTORE_PASSWORD \
+            -keypass:env KEYSTORE_PASSWORD \
+            -dname "CN=Master PRO"
+
+      - name: Upload signing key
+        uses: actions/upload-artifact@v4
+        with:
+          name: Master-PRO-Key
+          path: masterpro.p12
+          retention-days: 1
+          if-no-files-found: error
