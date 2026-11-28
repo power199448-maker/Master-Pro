@@ -32,6 +32,8 @@ public class MainActivity extends Activity {
     private String page = "Главная";
     private String filter = "Все заказы";
     private String searchQuery = "";
+    private String clientSearch = "";
+    private String selectedClient = "";
     private String period = "Месяц";
 
     private long customStart = 0;
@@ -39,6 +41,7 @@ public class MainActivity extends Activity {
     private long nextId = 1;
 
     private boolean editing = false;
+    private boolean warrantyScreen = false;
 
     private final int BACKUP_REQUEST = 201;
     private final int RESTORE_REQUEST = 202;
@@ -65,6 +68,11 @@ public class MainActivity extends Activity {
         "Реклама Авито", "Транспорт",
         "Материалы", "Инструменты",
         "Связь", "Налоги", "Прочее"
+    };
+
+    private final String[] sources = {
+        "Авито", "Рекомендация",
+        "Повторный клиент", "Другое"
     };
 
     private SharedPreferences prefs() {
@@ -110,6 +118,9 @@ public class MainActivity extends Activity {
             page = state.getString("page", "Главная");
             filter = state.getString("filter", "Все заказы");
             searchQuery = state.getString("search", "");
+            clientSearch = state.getString("clientSearch", "");
+            selectedClient = state.getString("selectedClient", "");
+            warrantyScreen = state.getBoolean("warrantyScreen");
         }
 
         render();
@@ -121,12 +132,21 @@ public class MainActivity extends Activity {
         state.putString("page", page);
         state.putString("filter", filter);
         state.putString("search", searchQuery);
+        state.putString("clientSearch", clientSearch);
+        state.putString("selectedClient", selectedClient);
+        state.putBoolean("warrantyScreen", warrantyScreen);
     }
 
     @Override
     public void onBackPressed() {
         if (editing) {
             confirmExitEditor();
+        } else if (!selectedClient.isEmpty()) {
+            selectedClient = "";
+            render();
+        } else if (warrantyScreen) {
+            warrantyScreen = false;
+            render();
         } else if (!page.equals("Главная")) {
             page = "Главная";
             render();
@@ -141,7 +161,9 @@ public class MainActivity extends Activity {
         for (int i = 0; i < orders.length(); i++) {
             JSONObject o = orders.optJSONObject(i);
             if (o == null) continue;
+
             long id = o.optLong("id", 0);
+
             if (id > 0 && id < Long.MAX_VALUE) {
                 nextId = Math.max(nextId, id + 1);
             }
@@ -152,15 +174,18 @@ public class MainActivity extends Activity {
         for (int i = 0; i < orders.length(); i++) {
             JSONObject o = orders.optJSONObject(i);
             if (o == null) continue;
+
             long id = o.optLong("id", 0);
 
             if (id <= 0 || used.contains(id)) {
                 id = nextId++;
+
                 try {
                     o.put("id", id);
                     changed = true;
                 } catch (Exception ignored) {}
             }
+
             used.add(id);
         }
 
@@ -253,6 +278,7 @@ public class MainActivity extends Activity {
 
     private LinearLayout card(LinearLayout parent) {
         LinearLayout c = vertical();
+
         c.setPadding(dp(14), dp(12), dp(14), dp(12));
         c.setBackground(shape(WHITE, 16));
 
@@ -294,6 +320,7 @@ public class MainActivity extends Activity {
                 manager.hideSoftInputFromWindow(
                     v.getWindowToken(), 0);
             }
+
             v.clearFocus();
         }
     }
@@ -307,8 +334,19 @@ public class MainActivity extends Activity {
 
         LinearLayout header = vertical();
         header.setPadding(dp(18), dp(8), dp(18), dp(8));
+
         header.addView(muted("МАСТЕР PRO", 12));
-        header.addView(text(page, 26, true));
+
+        String title = page;
+
+        if (page.equals("Клиенты") &&
+            !selectedClient.isEmpty()) {
+            title = "Карточка клиента";
+        }
+
+        if (warrantyScreen) title = "Гарантии";
+
+        header.addView(text(title, 26, true));
         root.addView(header);
 
         ScrollView scroll = new ScrollView(this);
@@ -321,12 +359,33 @@ public class MainActivity extends Activity {
         root.addView(scroll,
             new LinearLayout.LayoutParams(-1, 0, 1));
 
-        switch (page) {
-            case "Заказы": orderList(); break;
-            case "Клиенты": clients(); break;
-            case "Финансы": finance(); break;
-            case "Настройки": settings(); break;
-            default: dashboard();
+        if (warrantyScreen) {
+            warranties();
+        } else {
+            switch (page) {
+                case "Заказы":
+                    orderList();
+                    break;
+
+                case "Клиенты":
+                    if (selectedClient.isEmpty()) {
+                        clients();
+                    } else {
+                        clientDetails(selectedClient);
+                    }
+                    break;
+
+                case "Финансы":
+                    finance();
+                    break;
+
+                case "Настройки":
+                    settings();
+                    break;
+
+                default:
+                    dashboard();
+            }
         }
 
         addNavigation();
@@ -367,6 +426,8 @@ public class MainActivity extends Activity {
             item.setOnClickListener(v -> {
                 hideKeyboard();
                 page = tab;
+                selectedClient = "";
+                warrantyScreen = false;
                 render();
             });
 
@@ -378,6 +439,7 @@ public class MainActivity extends Activity {
     }
 
     private class NavIcon extends View {
+
         final int kind, color;
         final Paint p = new Paint(3);
 
@@ -390,6 +452,7 @@ public class MainActivity extends Activity {
         @Override
         protected void onDraw(Canvas c) {
             super.onDraw(c);
+
             c.save();
             c.scale(getWidth() / 24f, getHeight() / 24f);
 
@@ -444,6 +507,7 @@ public class MainActivity extends Activity {
 
                     for (int a = 0; a < 8; a++) {
                         double r = a * Math.PI / 4;
+
                         c.drawLine(
                             (float)(12 + 7 * Math.cos(r)),
                             (float)(12 + 7 * Math.sin(r)),
@@ -451,6 +515,7 @@ public class MainActivity extends Activity {
                             (float)(12 + 10 * Math.sin(r)), p);
                     }
             }
+
             c.restore();
         }
     }
@@ -463,6 +528,7 @@ public class MainActivity extends Activity {
     private void dashboard() {
         int active = 0;
         int done = 0;
+        int guarantees = 0;
         double revenue = 0;
 
         for (int i = 0; i < orders.length(); i++) {
@@ -476,6 +542,10 @@ public class MainActivity extends Activity {
                 revenue += o.optDouble("price", 0);
             } else if (isActive(s)) {
                 active++;
+            }
+
+            if (warrantyState(o) == 1) {
+                guarantees++;
             }
         }
 
@@ -502,10 +572,44 @@ public class MainActivity extends Activity {
         content.addView(button(
             "+ Новый заказ", () -> editOrder(-1)));
 
+        LinearLayout clientsCard = card(content);
+
+        clientsCard.addView(text(
+            "Клиентская база", 18, true));
+
+        clientsCard.addView(muted(
+            "Всего клиентов: " + clientGroups().size(), 14));
+
+        clientsCard.addView(secondary(
+            "Открыть клиентов", () -> {
+                page = "Клиенты";
+                selectedClient = "";
+                render();
+            }));
+
+        LinearLayout guaranteeCard = card(content);
+
+        guaranteeCard.addView(text(
+            "Контроль гарантии", 18, true));
+
+        TextView count = text(
+            "Действующих гарантий: " + guarantees,
+            15, true);
+
+        count.setTextColor(GREEN);
+        guaranteeCard.addView(count);
+
+        guaranteeCard.addView(secondary(
+            "Все гарантии", () -> {
+                warrantyScreen = true;
+                render();
+            }));
+
         content.addView(text("Последние заказы", 19, true));
 
         for (int i = orders.length() - 1;
              i >= Math.max(0, orders.length() - 5); i--) {
+
             showOrder(content, i);
         }
 
@@ -514,11 +618,15 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void empty(LinearLayout parent, String message) {
+    private void empty(
+        LinearLayout parent, String message) {
+
         LinearLayout c = card(parent);
         TextView t = muted(message, 15);
+
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, dp(16), 0, dp(16));
+
         c.addView(t);
     }
 
@@ -542,6 +650,7 @@ public class MainActivity extends Activity {
         fillOrders(list);
 
         search.addTextChangedListener(new TextWatcher() {
+
             public void beforeTextChanged(
                 CharSequence s, int start,
                 int count, int after) {}
@@ -549,6 +658,7 @@ public class MainActivity extends Activity {
             public void onTextChanged(
                 CharSequence s, int start,
                 int before, int count) {
+
                 searchQuery = s.toString();
                 fillOrders(list);
             }
@@ -558,9 +668,11 @@ public class MainActivity extends Activity {
 
         filterSpinner.setOnItemSelectedListener(
             new AdapterView.OnItemSelectedListener() {
+
                 public void onItemSelected(
                     AdapterView<?> parent, View view,
                     int position, long id) {
+
                     filter = filters[position];
                     fillOrders(list);
                 }
@@ -600,9 +712,12 @@ public class MainActivity extends Activity {
                 o.optString("problem") + " " +
                 o.optString("notes");
 
-            if (matchesFilter &&
+            boolean matchesSearch =
                 searchable.toLowerCase(Locale.ROOT)
-                    .contains(q)) {
+                    .contains(q) ||
+                matchesPhone(o.optString("phone"), q);
+
+            if (matchesFilter && matchesSearch) {
                 showOrder(list, i);
             }
         }
@@ -632,11 +747,13 @@ public class MainActivity extends Activity {
         c.addView(muted(orderNumber(o), 12));
 
         LinearLayout row = horizontal();
+
         String s = o.optString("status");
         int color = statusColor(s);
 
         TextView badge = text(s + "  ▾", 12, true);
         badge.setTextColor(color);
+
         badge.setBackground(shape(
             (color & 0xffffff) | 0x18000000, 8));
 
@@ -673,15 +790,7 @@ public class MainActivity extends Activity {
             c.addView(p);
         }
 
-        String warranty = o.optString("warranty");
-
-        if (!warranty.isEmpty() &&
-            !warranty.equals("0") &&
-            !warranty.equals("Без гарантии")) {
-
-            c.addView(muted(
-                "Гарантия до: " + warranty, 12));
-        }
+        addWarrantyLabel(c, o);
 
         c.setOnClickListener(v -> editOrder(index));
     }
@@ -697,6 +806,7 @@ public class MainActivity extends Activity {
             .setTitle("Статус заказа " + orderNumber(o))
             .setSingleChoiceItems(
                 statuses, current, (dialog, which) -> {
+
                     try {
                         o.put("status", statuses[which]);
                         o.put("updatedAt",
@@ -717,6 +827,7 @@ public class MainActivity extends Activity {
 
     private void styleInput(EditText e) {
         GradientDrawable d = shape(0xfff8fafc, 10);
+
         d.setStroke(dp(1), 0xffdce3ed);
         e.setBackground(d);
         e.setTextColor(DARK);
@@ -760,6 +871,7 @@ public class MainActivity extends Activity {
             android.R.layout.simple_spinner_dropdown_item);
 
         s.setAdapter(a);
+
         s.setSelection(Math.max(
             0, Arrays.asList(values).indexOf(selected)));
 
@@ -812,8 +924,10 @@ public class MainActivity extends Activity {
 
                 if (d != null &&
                     pos.getIndex() == value.length()) {
+
                     return d;
                 }
+
             } catch (Exception ignored) {}
         }
 
@@ -823,7 +937,9 @@ public class MainActivity extends Activity {
     private Calendar parseCalendar(String value) {
         Calendar cal = Calendar.getInstance();
         Date d = parseDate(value);
+
         if (d != null) cal.setTime(d);
+
         return cal;
     }
 
@@ -833,14 +949,17 @@ public class MainActivity extends Activity {
 
         new DatePickerDialog(
             this, (view, year, month, day) -> {
+
                 cal.set(Calendar.DAY_OF_MONTH, 1);
                 cal.set(Calendar.YEAR, year);
                 cal.set(Calendar.MONTH, month);
                 cal.set(Calendar.DAY_OF_MONTH, day);
 
                 if (withTime) {
+
                     new TimePickerDialog(
                         this, (tv, hour, minute) -> {
+
                             cal.set(Calendar.HOUR_OF_DAY, hour);
                             cal.set(Calendar.MINUTE, minute);
 
@@ -850,6 +969,7 @@ public class MainActivity extends Activity {
                         },
                         cal.get(Calendar.HOUR_OF_DAY),
                         cal.get(Calendar.MINUTE), true).show();
+
                 } else {
                     target.setText(formatDate(
                         cal.getTime(), "dd.MM.yyyy"));
@@ -873,13 +993,17 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this)
             .setTitle("Срок гарантии")
             .setItems(labels, (dialog, which) -> {
+
                 if (which == 0) {
                     target.setText("Без гарантии");
+
                 } else if (which == 8) {
                     pickDate(target, false);
+
                 } else {
                     Calendar cal = Calendar.getInstance();
                     cal.add(Calendar.DAY_OF_YEAR, days[which]);
+
                     target.setText(formatDate(
                         cal.getTime(), "dd.MM.yyyy"));
                 }
@@ -900,8 +1024,42 @@ public class MainActivity extends Activity {
             startActivity(new Intent(
                 Intent.ACTION_DIAL,
                 Uri.fromParts("tel", phone, null)));
+
         } catch (Exception e) {
             toast("Не удалось открыть приложение телефона");
+        }
+    }
+
+    private void openAddress(String address) {
+        address = address.trim();
+
+        if (address.isEmpty()) {
+            toast("Адрес клиента не указан");
+            return;
+        }
+
+        try {
+            Intent intent = new Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("geo:0,0?q=" +
+                    Uri.encode(address)));
+
+            startActivity(intent);
+
+        } catch (Exception e) {
+
+            try {
+                Intent browser = new Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse(
+                        "https://yandex.ru/maps/?text=" +
+                        Uri.encode(address)));
+
+                startActivity(browser);
+
+            } catch (Exception ex) {
+                toast("Не удалось открыть карту");
+            }
         }
     }
 
@@ -918,10 +1076,25 @@ public class MainActivity extends Activity {
     }
 
     private void editOrder(int index) {
+        editOrder(index, null);
+    }
+
+    private void editOrder(int index, JSONObject client) {
         JSONObject old = index < 0 ?
             new JSONObject() : orders.optJSONObject(index);
 
         if (old == null) return;
+
+        if (index < 0 && client != null) {
+
+            try {
+                old.put("name", client.optString("name"));
+                old.put("phone", client.optString("phone"));
+                old.put("address", client.optString("address"));
+                old.put("source", "Повторный клиент");
+
+            } catch (Exception ignored) {}
+        }
 
         hideKeyboard();
         editing = true;
@@ -938,10 +1111,12 @@ public class MainActivity extends Activity {
         back.setOnClickListener(v -> confirmExitEditor());
 
         header.addView(back);
-        header.addView(text(index < 0 ?
-            "Новый заказ" : "Заказ " + orderNumber(old),
-            25, true));
 
+        String editorTitle = index < 0 ?
+            (client == null ? "Новый заказ" : "Повторный заказ") :
+            "Заказ " + orderNumber(old);
+
+        header.addView(text(editorTitle, 25, true));
         editor.addView(header);
 
         ScrollView scroll = new ScrollView(this);
@@ -972,12 +1147,21 @@ public class MainActivity extends Activity {
         EditText address = field(clientCard,
             "Адрес", old.optString("address"));
 
+        clientCard.addView(secondary(
+            "Открыть адрес на карте",
+            () -> openAddress(
+                address.getText().toString())));
+
         Spinner source = spinner(clientCard,
-            "Источник клиента",
-            new String[]{
-                "Авито", "Рекомендация",
-                "Повторный клиент", "Другое"
-            }, old.optString("source"));
+            "Источник клиента", sources,
+            old.optString("source"));
+
+        if (index < 0) {
+            clientCard.addView(secondary(
+                "Выбрать существующего клиента",
+                () -> chooseClient(
+                    name, phone, address, source)));
+        }
 
         LinearLayout orderCard = card(form);
         orderCard.addView(text(
@@ -1016,6 +1200,7 @@ public class MainActivity extends Activity {
             "Статус", statuses, old.optString("status"));
 
         LinearLayout financeCard = card(form);
+
         financeCard.addView(text(
             "Стоимость и расходы", 19, true));
 
@@ -1038,7 +1223,10 @@ public class MainActivity extends Activity {
             try {
                 double result = number(price) - number(expense);
                 profit.setText(money(result));
-                profit.setTextColor(result >= 0 ? GREEN : RED);
+
+                profit.setTextColor(
+                    result >= 0 ? GREEN : RED);
+
             } catch (Exception e) {
                 profit.setText("—");
                 profit.setTextColor(MUTED);
@@ -1046,6 +1234,7 @@ public class MainActivity extends Activity {
         };
 
         TextWatcher watcher = new TextWatcher() {
+
             public void beforeTextChanged(
                 CharSequence s, int start,
                 int count, int after) {}
@@ -1053,6 +1242,7 @@ public class MainActivity extends Activity {
             public void onTextChanged(
                 CharSequence s, int start,
                 int before, int count) {
+
                 updateProfit.run();
             }
 
@@ -1064,6 +1254,7 @@ public class MainActivity extends Activity {
         updateProfit.run();
 
         LinearLayout extraCard = card(form);
+
         extraCard.addView(text(
             "Гарантия и примечания", 19, true));
 
@@ -1071,6 +1262,7 @@ public class MainActivity extends Activity {
 
         if (warrantyValue.isEmpty() ||
             warrantyValue.equals("0")) {
+
             warrantyValue = "Без гарантии";
         }
 
@@ -1078,6 +1270,7 @@ public class MainActivity extends Activity {
             "Гарантия до", warrantyValue);
 
         warranty.setFocusable(false);
+
         warranty.setOnClickListener(
             v -> warrantyPicker(warranty));
 
@@ -1098,10 +1291,14 @@ public class MainActivity extends Activity {
             Button delete = secondary(
                 "Удалить заказ",
                 () -> new AlertDialog.Builder(this)
+
                     .setTitle("Удалить заказ?")
+
                     .setMessage(
                         "Восстановление возможно из резервной копии.")
+
                     .setNegativeButton("Отмена", null)
+
                     .setPositiveButton("Удалить", (a, b) -> {
                         orders.remove(index);
                         save();
@@ -1111,6 +1308,7 @@ public class MainActivity extends Activity {
 
             delete.setTextColor(RED);
             delete.setBackground(shape(0xfffef2f2, 12));
+
             form.addView(delete);
         }
 
@@ -1119,7 +1317,9 @@ public class MainActivity extends Activity {
         bottom.setPadding(dp(16), dp(5), dp(16), dp(5));
 
         bottom.addView(button("Сохранить заказ", () -> {
+
             if (name.getText().toString().trim().isEmpty()) {
+
                 name.setError("Укажи имя клиента");
                 name.requestFocus();
                 scroll.smoothScrollTo(0, 0);
@@ -1127,6 +1327,7 @@ public class MainActivity extends Activity {
             }
 
             if (parseDate(date.getText().toString()) == null) {
+
                 toast("Выбери корректную дату заказа");
                 return;
             }
@@ -1136,7 +1337,7 @@ public class MainActivity extends Activity {
 
                 o.put("name", name.getText().toString().trim());
                 o.put("phone", phone.getText().toString().trim());
-                o.put("address", address.getText().toString());
+                o.put("address", address.getText().toString().trim());
                 o.put("type", type.getSelectedItem().toString());
                 o.put("device", device.getText().toString());
                 o.put("problem", problem.getText().toString());
@@ -1153,8 +1354,13 @@ public class MainActivity extends Activity {
                     o.put("id", nextId++);
                     o.put("createdAt", System.currentTimeMillis());
                     orders.put(o);
+
                 } else {
                     orders.put(index, o);
+                }
+
+                if (!selectedClient.isEmpty()) {
+                    selectedClient = clientKey(o);
                 }
 
                 save();
@@ -1168,11 +1374,13 @@ public class MainActivity extends Activity {
         }));
 
         editor.addView(bottom);
+
         form.setFocusableInTouchMode(true);
         form.requestFocus();
     }
 
     private double number(EditText e) {
+
         String s = e.getText().toString().trim()
             .replace(" ", "")
             .replace("\u00a0", "")
@@ -1185,84 +1393,735 @@ public class MainActivity extends Activity {
 
         if (n < 0 || Double.isNaN(n) ||
             Double.isInfinite(n)) {
+
             throw new IllegalArgumentException();
         }
 
         return n;
     }
 
-    private void clients() {
-        Set<String> seen = new HashSet<>();
+    // =====================================
+    // КЛИЕНТСКАЯ БАЗА 2.4
+    // =====================================
+
+    private String normalizePhone(String phone) {
+
+        String value = phone.replaceAll("[^0-9]", "");
+
+        if (value.length() == 11 &&
+            value.startsWith("8")) {
+
+            value = "7" + value.substring(1);
+        }
+
+        return value;
+    }
+
+    private boolean matchesPhone(
+        String phone, String query) {
+
+        if (!query.matches("[+0-9()\\s-]+")) {
+            return false;
+        }
+
+        String digits = normalizePhone(query);
+
+        return !digits.isEmpty() &&
+            normalizePhone(phone).contains(digits);
+    }
+
+    private String clientKey(JSONObject o) {
+
+        String phone = normalizePhone(
+            o.optString("phone"));
+
+        if (!phone.isEmpty()) {
+            return "phone:" + phone;
+        }
+
+        return "name:" +
+            o.optString("name").trim()
+                .toLowerCase(Locale.ROOT) + "|" +
+            o.optString("address").trim()
+                .toLowerCase(Locale.ROOT);
+    }
+
+    private LinkedHashMap<String, ArrayList<Integer>>
+        clientGroups() {
+
+        LinkedHashMap<String, ArrayList<Integer>> groups =
+            new LinkedHashMap<>();
 
         for (int i = orders.length() - 1; i >= 0; i--) {
+
             JSONObject o = orders.optJSONObject(i);
+
             if (o == null) continue;
 
-            String phone = o.optString("phone");
+            String key = clientKey(o);
+
+            if (!groups.containsKey(key)) {
+                groups.put(key, new ArrayList<>());
+            }
+
+            groups.get(key).add(i);
+        }
+
+        return groups;
+    }
+
+    private double clientRevenue(ArrayList<Integer> ids) {
+        double total = 0;
+
+        for (int index : ids) {
+            JSONObject o = orders.optJSONObject(index);
+
+            if (o != null &&
+                o.optString("status").equals("Выполнен")) {
+
+                total += o.optDouble("price", 0);
+            }
+        }
+
+        return total;
+    }
+
+    private void clients() {
+
+        LinearLayout summary = card(content);
+
+        summary.addView(muted("Клиентская база", 13));
+
+        summary.addView(text(
+            String.valueOf(clientGroups().size()),
+            30, true));
+
+        summary.addView(muted(
+            "Клиенты формируются из сохранённых заказов.",
+            12));
+
+        EditText search = new EditText(this);
+
+        search.setSingleLine(true);
+        search.setTextSize(14);
+        search.setHint("Поиск по имени или телефону");
+        search.setText(clientSearch);
+
+        styleInput(search);
+        content.addView(search);
+
+        LinearLayout list = vertical();
+        content.addView(list);
+
+        fillClients(list);
+
+        search.addTextChangedListener(new TextWatcher() {
+
+            public void beforeTextChanged(
+                CharSequence s, int start,
+                int count, int after) {}
+
+            public void onTextChanged(
+                CharSequence s, int start,
+                int before, int count) {
+
+                clientSearch = s.toString();
+                fillClients(list);
+            }
+
+            public void afterTextChanged(Editable e) {}
+        });
+
+        content.setFocusableInTouchMode(true);
+        content.requestFocus();
+    }
+
+    private void fillClients(LinearLayout list) {
+
+        list.removeAllViews();
+
+        String q = clientSearch.trim()
+            .toLowerCase(Locale.ROOT);
+
+        for (Map.Entry<String, ArrayList<Integer>> entry :
+             clientGroups().entrySet()) {
+
+            String key = entry.getKey();
+            ArrayList<Integer> ids = entry.getValue();
+
+            JSONObject o = orders.optJSONObject(ids.get(0));
+
+            if (o == null) continue;
+
             String name = o.optString("name");
+            String phone = o.optString("phone");
 
-            String key = phone.replaceAll("[^0-9]", "");
+            boolean matches = q.isEmpty();
 
-            if (key.length() == 11 && key.startsWith("8")) {
-                key = "7" + key.substring(1);
+            for (int index : ids) {
+
+                JSONObject item = orders.optJSONObject(index);
+
+                if (item == null) continue;
+
+                String searchable =
+                    item.optString("name") + " " +
+                    item.optString("phone") + " " +
+                    item.optString("address");
+
+                if (searchable.toLowerCase(Locale.ROOT)
+                    .contains(q) ||
+                    matchesPhone(item.optString("phone"), q)) {
+
+                    matches = true;
+                    break;
+                }
             }
 
-            if (key.isEmpty()) {
-                key = name.trim().toLowerCase(Locale.ROOT);
-            }
+            if (!matches) continue;
 
-            if (!seen.add(key)) continue;
-
-            LinearLayout c = card(content);
-            LinearLayout r = horizontal();
+            LinearLayout c = card(list);
+            LinearLayout row = horizontal();
 
             TextView avatar = text(
                 name.trim().isEmpty() ? "?" :
                 name.trim().substring(0, 1)
-                    .toUpperCase(Locale.ROOT), 20, true);
+                    .toUpperCase(Locale.ROOT),
+                21, true);
 
             avatar.setTextColor(BLUE);
             avatar.setGravity(Gravity.CENTER);
             avatar.setBackground(shape(0xffeaf0ff, 24));
 
-            r.addView(avatar,
-                new LinearLayout.LayoutParams(dp(46), dp(46)));
+            row.addView(avatar,
+                new LinearLayout.LayoutParams(dp(48), dp(48)));
 
             LinearLayout details = vertical();
             details.setPadding(dp(12), 0, 0, 0);
 
             details.addView(text(name, 18, true));
-            details.addView(muted(phone, 14));
-            details.addView(muted(o.optString("address"), 13));
 
-            r.addView(details,
+            details.addView(muted(
+                phone.isEmpty() ? "Телефон не указан" : phone,
+                14));
+
+            details.addView(muted(
+                "Заказов: " + ids.size(), 13));
+
+            row.addView(details,
                 new LinearLayout.LayoutParams(0, -2, 1));
 
-            c.addView(r);
+            TextView arrow = text("›", 26, true);
+            arrow.setTextColor(MUTED);
+            row.addView(arrow);
 
-            if (!phone.trim().isEmpty()) {
-                c.addView(secondary(
-                    "Позвонить", () -> callClient(phone)));
-            }
+            c.addView(row);
+
+            TextView revenue = text(
+                "Выручка: " + money(clientRevenue(ids)),
+                15, true);
+
+            revenue.setTextColor(GREEN);
+            c.addView(revenue);
+
+            c.setOnClickListener(v -> {
+                hideKeyboard();
+                selectedClient = key;
+                render();
+            });
         }
 
-        if (seen.isEmpty()) {
-            empty(content, "Клиентов пока нет");
+        if (list.getChildCount() == 0) {
+            empty(list, "Клиенты не найдены");
         }
     }
 
+    private void clientDetails(String key) {
+
+        ArrayList<Integer> ids = clientGroups().get(key);
+
+        content.addView(secondary(
+            "‹ К списку клиентов", () -> {
+                selectedClient = "";
+                render();
+            }));
+
+        if (ids == null || ids.isEmpty()) {
+            empty(content, "Клиент не найден");
+            return;
+        }
+
+        JSONObject client =
+            orders.optJSONObject(ids.get(0));
+
+        if (client == null) return;
+
+        String name = client.optString("name");
+        String phone = client.optString("phone");
+        String address = client.optString("address");
+
+        LinearLayout info = card(content);
+
+        info.addView(text(name, 24, true));
+
+        info.addView(muted("Телефон", 12));
+
+        info.addView(text(
+            phone.isEmpty() ? "Не указан" : phone,
+            17, true));
+
+        info.addView(muted("Адрес", 12));
+
+        info.addView(text(
+            address.isEmpty() ? "Не указан" : address,
+            15, false));
+
+        if (!phone.isEmpty()) {
+
+            info.addView(button(
+                "Позвонить клиенту",
+                () -> callClient(phone)));
+
+            info.addView(secondary(
+                "Скопировать телефон",
+                () -> copyValue("Телефон", phone)));
+        }
+
+        if (!address.isEmpty()) {
+
+            info.addView(secondary(
+                "Открыть адрес на карте",
+                () -> openAddress(address)));
+        }
+
+        content.addView(button(
+            "+ Повторный заказ",
+            () -> editOrder(-1, client)));
+
+        int completed = 0;
+        int active = 0;
+        int activeWarranty = 0;
+
+        double revenue = 0;
+        double costs = 0;
+
+        Date firstDate = null;
+        Date lastDate = null;
+
+        for (int index : ids) {
+
+            JSONObject o = orders.optJSONObject(index);
+            if (o == null) continue;
+
+            String s = o.optString("status");
+
+            if (s.equals("Выполнен")) {
+                completed++;
+                revenue += o.optDouble("price", 0);
+
+            } else if (isActive(s)) {
+                active++;
+            }
+
+            costs += o.optDouble("expense", 0);
+
+            if (warrantyState(o) == 1) {
+                activeWarranty++;
+            }
+
+            Date d = parseDate(o.optString("date"));
+
+            if (d != null) {
+
+                if (firstDate == null ||
+                    d.before(firstDate)) {
+
+                    firstDate = d;
+                }
+
+                if (lastDate == null ||
+                    d.after(lastDate)) {
+
+                    lastDate = d;
+                }
+            }
+        }
+
+        content.addView(text("Статистика клиента", 19, true));
+
+        pair("Всего заказов", String.valueOf(ids.size()),
+            "Выполнено", String.valueOf(completed));
+
+        pair("Выручка", money(revenue),
+            "Прибыль", money(revenue - costs));
+
+        pair("Активные заказы", String.valueOf(active),
+            "Средний чек", money(
+                completed == 0 ? 0 : revenue / completed));
+
+        LinearLayout historyInfo = card(content);
+
+        if (firstDate != null) {
+
+            historyInfo.addView(muted(
+                "Первое обращение: " +
+                formatDate(firstDate, "dd.MM.yyyy"), 13));
+        }
+
+        if (lastDate != null) {
+
+            historyInfo.addView(muted(
+                "Последнее обращение: " +
+                formatDate(lastDate, "dd.MM.yyyy"), 13));
+        }
+
+        TextView activeLabel = text(
+            "Действующих гарантий: " + activeWarranty,
+            14, true);
+
+        activeLabel.setTextColor(
+            activeWarranty > 0 ? GREEN : MUTED);
+
+        historyInfo.addView(activeLabel);
+
+        content.addView(text(
+            "История обслуживания", 19, true));
+
+        ArrayList<Integer> sorted =
+            new ArrayList<>(ids);
+
+        Collections.sort(sorted, (a, b) -> {
+
+            JSONObject oa = orders.optJSONObject(a);
+            JSONObject ob = orders.optJSONObject(b);
+
+            Date da = parseDate(
+                oa == null ? "" : oa.optString("date"));
+
+            Date db = parseDate(
+                ob == null ? "" : ob.optString("date"));
+
+            long ta = da == null ? Long.MIN_VALUE : da.getTime();
+            long tb = db == null ? Long.MIN_VALUE : db.getTime();
+
+            int compare = Long.compare(tb, ta);
+
+            return compare != 0 ?
+                compare : Integer.compare(b, a);
+        });
+
+        for (int index : sorted) {
+            showOrder(content, index);
+        }
+    }
+
+    private void copyValue(String label, String value) {
+
+        android.content.ClipboardManager clipboard =
+            (android.content.ClipboardManager)
+            getSystemService(CLIPBOARD_SERVICE);
+
+        if (clipboard != null) {
+
+            clipboard.setPrimaryClip(
+                ClipData.newPlainText(label, value));
+
+            toast(label + " скопирован");
+        }
+    }
+
+    private void chooseClient(
+        EditText name, EditText phone,
+        EditText address, Spinner source) {
+
+        ArrayList<JSONObject> clients = new ArrayList<>();
+        ArrayList<String> labels = new ArrayList<>();
+
+        for (ArrayList<Integer> ids :
+             clientGroups().values()) {
+
+            JSONObject o =
+                orders.optJSONObject(ids.get(0));
+
+            if (o == null) continue;
+
+            clients.add(o);
+
+            labels.add(o.optString("name") + "\n" +
+                o.optString("phone"));
+        }
+
+        if (clients.isEmpty()) {
+            toast("Клиентов пока нет");
+            return;
+        }
+
+        LinearLayout form = vertical();
+        form.setPadding(dp(16), dp(8), dp(16), dp(8));
+
+        EditText search = new EditText(this);
+        search.setSingleLine(true);
+        search.setHint("Имя или телефон");
+        styleInput(search);
+
+        form.addView(search);
+
+        ListView list = new ListView(this);
+
+        form.addView(list,
+            new LinearLayout.LayoutParams(-1, dp(300)));
+
+        ArrayList<Integer> positions = new ArrayList<>();
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+            this,
+            android.R.layout.simple_list_item_1,
+            new ArrayList<String>());
+
+        list.setAdapter(adapter);
+
+        Runnable update = () -> {
+
+            String q = search.getText().toString()
+                .trim().toLowerCase(Locale.ROOT);
+
+            positions.clear();
+            adapter.clear();
+
+            for (int i = 0; i < clients.size(); i++) {
+
+                JSONObject o = clients.get(i);
+
+                if (labels.get(i).toLowerCase(Locale.ROOT)
+                    .contains(q) ||
+                    matchesPhone(o.optString("phone"), q)) {
+
+                    positions.add(i);
+                    adapter.add(labels.get(i));
+                }
+            }
+
+            adapter.notifyDataSetChanged();
+        };
+
+        update.run();
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle("Выбор клиента")
+            .setView(form)
+            .setNegativeButton("Отмена", null)
+            .create();
+
+        search.addTextChangedListener(new TextWatcher() {
+
+            public void beforeTextChanged(
+                CharSequence s, int start,
+                int count, int after) {}
+
+            public void onTextChanged(
+                CharSequence s, int start,
+                int before, int count) {
+
+                update.run();
+            }
+
+            public void afterTextChanged(Editable e) {}
+        });
+
+        list.setOnItemClickListener((p, v, position, id) -> {
+
+            JSONObject o = clients.get(
+                positions.get(position));
+
+            name.setText(o.optString("name"));
+            phone.setText(o.optString("phone"));
+            address.setText(o.optString("address"));
+            source.setSelection(2);
+
+            dialog.dismiss();
+        });
+
+        dialog.show();
+    }
+
+    // =====================================
+    // КОНТРОЛЬ ГАРАНТИИ
+    // =====================================
+
+    private int warrantyState(JSONObject o) {
+
+        if (!o.optString("status").equals("Выполнен")) {
+            return 0;
+        }
+
+        Date expiry = parseDate(o.optString("warranty"));
+
+        if (expiry == null) return 0;
+
+        long today = startOfDay(
+            System.currentTimeMillis());
+
+        return startOfDay(expiry.getTime()) >= today ?
+            1 : 2;
+    }
+
+    private long warrantyDays(JSONObject o) {
+
+        Date expiry = parseDate(o.optString("warranty"));
+
+        if (expiry == null) return 0;
+
+        Calendar a = Calendar.getInstance();
+        Calendar b = Calendar.getInstance();
+
+        a.setTimeInMillis(startOfDay(
+            System.currentTimeMillis()));
+
+        b.setTimeInMillis(startOfDay(expiry.getTime()));
+
+        long difference =
+            b.getTimeInMillis() - a.getTimeInMillis();
+
+        return Math.max(0,
+            Math.round(difference / 86400000.0));
+    }
+
+    private void addWarrantyLabel(
+        LinearLayout parent, JSONObject o) {
+
+        String warranty = o.optString("warranty");
+
+        if (warranty.isEmpty() ||
+            warranty.equals("0") ||
+            warranty.equals("Без гарантии")) {
+
+            return;
+        }
+
+        parent.addView(muted(
+            "Гарантия до: " + warranty, 12));
+
+        int state = warrantyState(o);
+
+        if (state == 1) {
+
+            long days = warrantyDays(o);
+
+            TextView label = text(
+                days == 0 ?
+                    "Гарантия заканчивается сегодня" :
+                    "Гарантия действует • осталось " +
+                    days + " дн.",
+                13, true);
+
+            label.setTextColor(
+                days <= 7 ? 0xffa16207 : GREEN);
+
+            parent.addView(label);
+
+        } else if (state == 2) {
+
+            TextView label = text(
+                "Гарантия истекла", 13, true);
+
+            label.setTextColor(RED);
+            parent.addView(label);
+
+        } else {
+
+            parent.addView(muted(
+                "Гарантия учитывается после выполнения заказа",
+                12));
+        }
+    }
+
+    private void warranties() {
+
+        content.addView(secondary(
+            "‹ Назад", () -> {
+                warrantyScreen = false;
+                render();
+            }));
+
+        ArrayList<Integer> active = new ArrayList<>();
+        ArrayList<Integer> expired = new ArrayList<>();
+
+        for (int i = orders.length() - 1; i >= 0; i--) {
+
+            JSONObject o = orders.optJSONObject(i);
+
+            if (o == null) continue;
+
+            int state = warrantyState(o);
+
+            if (state == 1) active.add(i);
+            if (state == 2) expired.add(i);
+        }
+
+        Collections.sort(active, (a, b) -> {
+
+            Date da = parseDate(
+                orders.optJSONObject(a).optString("warranty"));
+
+            Date db = parseDate(
+                orders.optJSONObject(b).optString("warranty"));
+
+            return da.compareTo(db);
+        });
+
+        pair("Действующие", String.valueOf(active.size()),
+            "Истекшие", String.valueOf(expired.size()));
+
+        content.addView(text(
+            "Действующие гарантии", 19, true));
+
+        if (active.isEmpty()) {
+
+            empty(content, "Действующих гарантий нет");
+
+        } else {
+
+            for (int i : active) {
+                showOrder(content, i);
+            }
+        }
+
+        content.addView(text(
+            "Истекшие гарантии", 19, true));
+
+        if (expired.isEmpty()) {
+
+            empty(content, "Истекших гарантий нет");
+
+        } else {
+
+            for (int i : expired) {
+                showOrder(content, i);
+            }
+        }
+    }
+
+    // =====================================
+    // ФИНАНСЫ
+    // =====================================
+
     private long startOfDay(long time) {
+
         Calendar c = Calendar.getInstance();
         c.setTimeInMillis(time);
+
         c.set(Calendar.HOUR_OF_DAY, 0);
         c.set(Calendar.MINUTE, 0);
         c.set(Calendar.SECOND, 0);
         c.set(Calendar.MILLISECOND, 0);
+
         return c.getTimeInMillis();
     }
 
     private long[] periodRange() {
+
         Calendar c = Calendar.getInstance();
+
         c.setTimeInMillis(startOfDay(
             System.currentTimeMillis()));
 
@@ -1270,6 +2129,7 @@ public class MainActivity extends Activity {
         long end;
 
         switch (period) {
+
             case "Сегодня":
                 start = c.getTimeInMillis();
                 c.add(Calendar.DAY_OF_YEAR, 1);
@@ -1277,6 +2137,7 @@ public class MainActivity extends Activity {
                 break;
 
             case "Неделя":
+
                 int offset =
                     (c.get(Calendar.DAY_OF_WEEK) + 5) % 7;
 
@@ -1312,6 +2173,7 @@ public class MainActivity extends Activity {
     }
 
     private boolean inPeriod(String value, long[] range) {
+
         if (period.equals("Всё время")) return true;
 
         Date d = parseDate(value);
@@ -1322,12 +2184,17 @@ public class MainActivity extends Activity {
     }
 
     private void choosePeriod() {
+
         new AlertDialog.Builder(this)
             .setTitle("Отчётный период")
             .setItems(periods, (dialog, which) -> {
+
                 if (which == 5) {
+
                     chooseCustomPeriod();
+
                 } else {
+
                     period = periods[which];
                     savePeriod();
                     render();
@@ -1338,7 +2205,9 @@ public class MainActivity extends Activity {
     }
 
     private void chooseCustomPeriod() {
+
         LinearLayout form = vertical();
+
         form.setPadding(dp(18), dp(8), dp(18), dp(12));
 
         Calendar c = Calendar.getInstance();
@@ -1360,8 +2229,11 @@ public class MainActivity extends Activity {
                 new Date(customEnd - 1), "dd.MM.yyyy");
         }
 
-        EditText from = field(form, "Дата начала", startValue);
-        EditText to = field(form, "Дата окончания", endValue);
+        EditText from = field(form,
+            "Дата начала", startValue);
+
+        EditText to = field(form,
+            "Дата окончания", endValue);
 
         from.setFocusable(false);
         to.setFocusable(false);
@@ -1380,11 +2252,13 @@ public class MainActivity extends Activity {
 
         d.getButton(AlertDialog.BUTTON_POSITIVE)
             .setOnClickListener(v -> {
+
                 Date a = parseDate(from.getText().toString());
                 Date b = parseDate(to.getText().toString());
 
                 if (a == null || b == null ||
                     a.getTime() > b.getTime()) {
+
                     toast("Проверь даты периода");
                     return;
                 }
@@ -1392,11 +2266,14 @@ public class MainActivity extends Activity {
                 customStart = startOfDay(a.getTime());
 
                 Calendar end = Calendar.getInstance();
+
                 end.setTimeInMillis(startOfDay(b.getTime()));
                 end.add(Calendar.DAY_OF_YEAR, 1);
+
                 customEnd = end.getTimeInMillis();
 
                 period = "Свой период";
+
                 savePeriod();
                 d.dismiss();
                 render();
@@ -1404,18 +2281,23 @@ public class MainActivity extends Activity {
     }
 
     private void finance() {
+
         long[] range = periodRange();
 
         LinearLayout selector = card(content);
         selector.addView(muted("Отчётный период", 13));
+
         selector.addView(secondary(
             period + "  ▾", () -> choosePeriod()));
 
         if (!period.equals("Всё время")) {
+
             selector.addView(muted(
-                formatDate(new Date(range[0]), "dd.MM.yyyy") +
+                formatDate(
+                    new Date(range[0]), "dd.MM.yyyy") +
                 " — " +
-                formatDate(new Date(range[1] - 1), "dd.MM.yyyy"),
+                formatDate(
+                    new Date(range[1] - 1), "dd.MM.yyyy"),
                 12));
         }
 
@@ -1429,6 +2311,7 @@ public class MainActivity extends Activity {
         Map<String, Double> costs = new LinkedHashMap<>();
 
         for (int i = 0; i < orders.length(); i++) {
+
             JSONObject o = orders.optJSONObject(i);
             if (o == null) continue;
 
@@ -1443,11 +2326,13 @@ public class MainActivity extends Activity {
             orderCosts += o.optDouble("expense", 0);
 
             if (o.optString("status").equals("Выполнен")) {
+
                 double p = o.optDouble("price", 0);
                 revenue += p;
                 completed++;
 
-                String source = o.optString("source", "Другое");
+                String source =
+                    o.optString("source", "Другое");
 
                 if (source.trim().isEmpty()) {
                     source = "Другое";
@@ -1459,7 +2344,9 @@ public class MainActivity extends Activity {
         }
 
         for (int i = 0; i < expenses.length(); i++) {
+
             JSONObject e = expenses.optJSONObject(i);
+
             if (e == null) continue;
 
             if (!inPeriod(e.optString("date"), range)) {
@@ -1467,9 +2354,11 @@ public class MainActivity extends Activity {
             }
 
             double amount = e.optDouble("amount", 0);
+
             extraCosts += amount;
 
-            String category = e.optString("category", "Прочее");
+            String category =
+                e.optString("category", "Прочее");
 
             costs.put(category,
                 costs.getOrDefault(category, 0.0) + amount);
@@ -1505,6 +2394,7 @@ public class MainActivity extends Activity {
                 0 : revenue / completed));
 
         LinearLayout graph = card(content);
+
         graph.addView(text(
             "Финансовые показатели", 19, true));
 
@@ -1518,32 +2408,43 @@ public class MainActivity extends Activity {
             profit >= 0 ? GREEN : RED);
 
         LinearLayout breakdown = card(content);
-        breakdown.addView(text("Структура расходов", 19, true));
+
+        breakdown.addView(text(
+            "Структура расходов", 19, true));
 
         breakdown.addView(text(
             "По заказам: " + money(orderCosts), 15, false));
 
         breakdown.addView(text(
-            "Дополнительные: " + money(extraCosts), 15, false));
+            "Дополнительные: " + money(extraCosts),
+            15, false));
 
-        for (Map.Entry<String, Double> item : costs.entrySet()) {
+        for (Map.Entry<String, Double> item :
+             costs.entrySet()) {
+
             graphBar(breakdown, item.getKey(),
-                item.getValue(), Math.max(1, totalCosts), RED);
+                item.getValue(),
+                Math.max(1, totalCosts), RED);
         }
 
         LinearLayout sourceCard = card(content);
+
         sourceCard.addView(text(
             "Источники выручки", 19, true));
 
         if (sources.isEmpty()) {
+
             sourceCard.addView(muted(
                 "Нет выполненных заказов за период", 14));
+
         } else {
+
             for (Map.Entry<String, Double> item :
-                sources.entrySet()) {
+                 sources.entrySet()) {
 
                 graphBar(sourceCard, item.getKey(),
-                    item.getValue(), Math.max(1, revenue), BLUE);
+                    item.getValue(),
+                    Math.max(1, revenue), BLUE);
             }
         }
 
@@ -1556,10 +2457,13 @@ public class MainActivity extends Activity {
         int count = 0;
 
         for (int i = expenses.length() - 1; i >= 0; i--) {
+
             JSONObject e = expenses.optJSONObject(i);
+
             if (e == null) continue;
 
             if (inPeriod(e.optString("date"), range)) {
+
                 showExpense(i);
                 count++;
             }
@@ -1583,6 +2487,7 @@ public class MainActivity extends Activity {
             "в дополнительных расходах.", 12));
 
         if (undated > 0 && !period.equals("Всё время")) {
+
             info.addView(muted(
                 "Заказов без корректной даты: " + undated +
                 ". Они доступны в отчёте за всё время.", 12));
@@ -1601,12 +2506,14 @@ public class MainActivity extends Activity {
             new LinearLayout.LayoutParams(0, -2, 1));
 
         TextView amount = text(money(value), 14, true);
-        amount.setTextColor(color);
-        row.addView(amount);
 
+        amount.setTextColor(color);
+
+        row.addView(amount);
         parent.addView(row);
 
         LinearLayout track = horizontal();
+
         track.setBackground(shape(0xffedf1f7, 6));
 
         LinearLayout.LayoutParams p =
@@ -1620,7 +2527,9 @@ public class MainActivity extends Activity {
             1, Math.abs(value) / Math.max(1, max));
 
         if (ratio > 0) {
+
             View bar = new View(this);
+
             bar.setBackground(shape(color, 6));
 
             track.addView(bar,
@@ -1628,6 +2537,7 @@ public class MainActivity extends Activity {
                     0, -1, ratio));
 
             if (ratio < 1) {
+
                 View remaining = new View(this);
 
                 track.addView(remaining,
@@ -1638,7 +2548,9 @@ public class MainActivity extends Activity {
     }
 
     private void showExpense(int index) {
+
         JSONObject e = expenses.optJSONObject(index);
+
         if (e == null) return;
 
         LinearLayout c = card(content);
@@ -1654,6 +2566,7 @@ public class MainActivity extends Activity {
             "−" + money(e.optDouble("amount", 0)), 17, true);
 
         amount.setTextColor(RED);
+
         row.addView(amount);
         c.addView(row);
 
@@ -1669,12 +2582,14 @@ public class MainActivity extends Activity {
     }
 
     private void editExpense(int index) {
+
         JSONObject old = index < 0 ?
             new JSONObject() : expenses.optJSONObject(index);
 
         if (old == null) return;
 
         LinearLayout form = vertical();
+
         form.setPadding(dp(18), dp(8), dp(18), dp(16));
 
         ScrollView scroll = new ScrollView(this);
@@ -1704,23 +2619,31 @@ public class MainActivity extends Activity {
 
         AlertDialog.Builder builder =
             new AlertDialog.Builder(this)
+
                 .setTitle(index < 0 ?
                     "Новый расход" : "Редактирование расхода")
+
                 .setView(scroll)
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Сохранить", null);
 
         if (index >= 0) {
+
             builder.setNeutralButton(
                 "Удалить", (d, w) ->
+
                     new AlertDialog.Builder(this)
+
                         .setTitle("Удалить расход?")
                         .setNegativeButton("Отмена", null)
+
                         .setPositiveButton("Удалить", (a, b) -> {
+
                             expenses.remove(index);
                             save();
                             render();
                             toast("Расход удалён");
+
                         }).show());
         }
 
@@ -1729,21 +2652,26 @@ public class MainActivity extends Activity {
 
         dialog.getButton(AlertDialog.BUTTON_POSITIVE)
             .setOnClickListener(v -> {
+
                 try {
                     double value = number(amount);
 
                     if (value <= 0) {
-                        amount.setError("Укажи сумму больше нуля");
+                        amount.setError(
+                            "Укажи сумму больше нуля");
+
                         return;
                     }
 
                     if (parseDate(
                         date.getText().toString()) == null) {
+
                         toast("Выбери дату расхода");
                         return;
                     }
 
-                    JSONObject e = new JSONObject(old.toString());
+                    JSONObject e =
+                        new JSONObject(old.toString());
 
                     e.put("category",
                         category.getSelectedItem().toString());
@@ -1753,9 +2681,12 @@ public class MainActivity extends Activity {
                     e.put("note", note.getText().toString());
 
                     if (index < 0) {
+
                         e.put("id", UUID.randomUUID().toString());
                         expenses.put(e);
+
                     } else {
+
                         expenses.put(index, e);
                     }
 
@@ -1765,6 +2696,7 @@ public class MainActivity extends Activity {
                     toast("Расход сохранён");
 
                 } catch (Exception e) {
+
                     amount.setError("Проверь сумму");
                 }
             });
@@ -1785,6 +2717,7 @@ public class MainActivity extends Activity {
         LinearLayout r, String label, String value) {
 
         LinearLayout c = vertical();
+
         c.setBackground(shape(WHITE, 14));
         c.setPadding(dp(12), dp(12), dp(12), dp(12));
 
@@ -1792,21 +2725,30 @@ public class MainActivity extends Activity {
             new LinearLayout.LayoutParams(0, -2, 1);
 
         p.setMargins(dp(3), dp(5), dp(3), dp(5));
-        r.addView(c, p);
 
+        r.addView(c, p);
         c.addView(muted(label, 13));
 
         TextView t = text(value, 21, true);
+
         t.setMaxLines(1);
 
-        t.setAutoSizeTextTypeUniformWithConfiguration(
-            12, 21, 1,
-            android.util.TypedValue.COMPLEX_UNIT_SP);
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+
+            t.setAutoSizeTextTypeUniformWithConfiguration(
+                12, 21, 1,
+                android.util.TypedValue.COMPLEX_UNIT_SP);
+        }
 
         c.addView(t);
     }
 
+    // =====================================
+    // НАСТРОЙКИ И РЕЗЕРВНОЕ КОПИРОВАНИЕ
+    // =====================================
+
     private void settings() {
+
         LinearLayout c = card(content);
 
         c.addView(text(
@@ -1817,6 +2759,10 @@ public class MainActivity extends Activity {
 
         c.addView(text(
             "Всего заказов: " + orders.length(), 16, true));
+
+        c.addView(text(
+            "Всего клиентов: " + clientGroups().size(),
+            15, true));
 
         c.addView(text(
             "Дополнительных расходов: " + expenses.length(),
@@ -1837,7 +2783,7 @@ public class MainActivity extends Activity {
         LinearLayout info = card(content);
 
         info.addView(text("О приложении", 19, true));
-        info.addView(text("Мастер PRO 2.3", 16, true));
+        info.addView(text("Мастер PRO 2.4", 16, true));
 
         info.addView(muted(
             "Учёт заказов, клиентов и финансов", 14));
@@ -1846,10 +2792,12 @@ public class MainActivity extends Activity {
             "Данные хранятся локально на устройстве.", 14));
 
         info.addView(muted(
-            "Расширенные финансы • версия 2.3", 13));
+            "Клиентская база и контроль гарантии • версия 2.4",
+            13));
     }
 
     private void createBackup() {
+
         Intent intent = new Intent(
             Intent.ACTION_CREATE_DOCUMENT);
 
@@ -1861,20 +2809,28 @@ public class MainActivity extends Activity {
                 new Date(), "yyyy-MM-dd_HH-mm-ss") + ".json");
 
         try {
+
             startActivityForResult(intent, BACKUP_REQUEST);
+
         } catch (Exception e) {
+
             toast("Не удалось открыть выбор файла");
         }
     }
 
     private void selectBackup() {
+
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("*/*");
 
         try {
+
             startActivityForResult(intent, RESTORE_REQUEST);
+
         } catch (Exception e) {
+
             toast("Не удалось открыть выбор файла");
         }
     }
@@ -1888,20 +2844,26 @@ public class MainActivity extends Activity {
 
         if (resultCode != RESULT_OK ||
             data == null || data.getData() == null) {
+
             return;
         }
 
         Uri uri = data.getData();
 
         if (requestCode == BACKUP_REQUEST) {
+
             exportBackup(uri);
+
         } else if (requestCode == RESTORE_REQUEST) {
+
             importBackup(uri);
         }
     }
 
     private void exportBackup(Uri uri) {
+
         try {
+
             JSONObject backup = new JSONObject();
 
             backup.put("app", "MasterPRO");
@@ -1916,19 +2878,24 @@ public class MainActivity extends Activity {
 
                 if (out == null) throw new IOException();
 
-                out.write(backup.toString(2).getBytes("UTF-8"));
+                out.write(
+                    backup.toString(2).getBytes("UTF-8"));
+
                 out.flush();
             }
 
             toast("Резервная копия успешно сохранена");
 
         } catch (Exception e) {
+
             toast("Ошибка создания резервной копии");
         }
     }
 
     private void importBackup(Uri uri) {
+
         try {
+
             ByteArrayOutputStream buffer =
                 new ByteArrayOutputStream();
 
@@ -1941,9 +2908,12 @@ public class MainActivity extends Activity {
                 int count;
 
                 while ((count = in.read(bytes)) != -1) {
+
                     if (buffer.size() + count >
                         10 * 1024 * 1024) {
-                        throw new IOException("Файл слишком большой");
+
+                        throw new IOException(
+                            "Файл слишком большой");
                     }
 
                     buffer.write(bytes, 0, count);
@@ -1957,10 +2927,12 @@ public class MainActivity extends Activity {
 
             if (!"MasterPRO".equals(backup.optString("app")) ||
                 (version != 1 && version != 2)) {
+
                 throw new IllegalArgumentException();
             }
 
-            JSONArray restored = backup.getJSONArray("orders");
+            JSONArray restored =
+                backup.getJSONArray("orders");
 
             JSONArray restoredExpenses = version == 2 ?
                 backup.getJSONArray("expenses") :
@@ -1977,7 +2949,9 @@ public class MainActivity extends Activity {
                 "";
 
             new AlertDialog.Builder(this)
+
                 .setTitle("Восстановление данных")
+
                 .setMessage(
                     "Текущих заказов: " + orders.length() +
                     "\nЗаказов в копии: " + restored.length() +
@@ -1987,29 +2961,43 @@ public class MainActivity extends Activity {
                     warning +
                     "\n\nВсе текущие данные будут заменены. " +
                     "Сначала рекомендуется создать резервную копию.")
+
                 .setNegativeButton("Отмена", null)
+
                 .setPositiveButton("Восстановить", (d, w) -> {
 
                     boolean saved = prefs().edit()
+
                         .putString("orders", restored.toString())
+
                         .putString("expenses",
                             restoredExpenses.toString())
+
                         .putLong("nextId", restoredNextId)
                         .commit();
 
                     if (saved) {
+
                         orders = restored;
                         expenses = restoredExpenses;
                         nextId = restoredNextId;
+
+                        selectedClient = "";
+                        warrantyScreen = false;
+
                         normalizeIds();
                         render();
+
                         toast("Данные успешно восстановлены");
+
                     } else {
+
                         toast("Ошибка сохранения данных");
                     }
                 }).show();
 
         } catch (Exception e) {
+
             toast("Некорректный файл резервной копии");
         }
     }
@@ -2018,11 +3006,13 @@ public class MainActivity extends Activity {
         throws JSONException {
 
         for (int i = 0; i < restored.length(); i++) {
+
             JSONObject o = restored.getJSONObject(i);
 
             if (o.optString("name").trim().isEmpty() ||
                 !Arrays.asList(statuses).contains(
                     o.optString("status"))) {
+
                 throw new IllegalArgumentException();
             }
 
@@ -2033,6 +3023,7 @@ public class MainActivity extends Activity {
                 Double.isNaN(price) || Double.isNaN(expense) ||
                 Double.isInfinite(price) ||
                 Double.isInfinite(expense)) {
+
                 throw new IllegalArgumentException();
             }
         }
@@ -2042,6 +3033,7 @@ public class MainActivity extends Activity {
         throws JSONException {
 
         for (int i = 0; i < restored.length(); i++) {
+
             JSONObject e = restored.getJSONObject(i);
 
             double amount = e.getDouble("amount");
@@ -2051,6 +3043,7 @@ public class MainActivity extends Activity {
                 Double.isInfinite(amount) ||
                 parseDate(e.optString("date")) == null ||
                 e.optString("category").trim().isEmpty()) {
+
                 throw new IllegalArgumentException();
             }
         }
