@@ -3278,6 +3278,12 @@ public class MainActivity extends Activity {
     }
     private File dailyExport;
     private void settings() {
+        LinearLayout brand38=card(content);
+        brand38.setGravity(Gravity.CENTER_HORIZONTAL);
+        ImageView logo38=new ImageView(this); logo38.setImageResource(R.drawable.masterpro_logo38);
+        brand38.addView(logo38,new LinearLayout.LayoutParams(dp(72),dp(72)));
+        TextView name38=text("Мастер PRO",24,true); name38.setGravity(Gravity.CENTER); brand38.addView(name38);
+        TextView sub38=muted("Профессиональный учёт ремонта • 3.8",14); sub38.setGravity(Gravity.CENTER); brand38.addView(sub38);
         LinearLayout appearance=card(content); appearance.addView(text("Внешний вид",19,true));
         appearance.addView(secondary("Тема: "+prefs().getString("theme26","Системная"),()->{
             String[] themes={"Светлая","Тёмная","Системная"};
@@ -3328,7 +3334,7 @@ public class MainActivity extends Activity {
         LinearLayout info = card(content);
 
         info.addView(text("О приложении", 19, true));
-        info.addView(text("Мастер PRO 3.7", 16, true));
+        info.addView(text("Мастер PRO 3.8", 16, true));
         info.addView(secondary("Журнал технических ошибок",()->journal36()));
 
         info.addView(muted(
@@ -3338,7 +3344,7 @@ public class MainActivity extends Activity {
             "Данные хранятся локально на устройстве.", 14));
 
         info.addView(muted(
-            "Обновлённый интерфейс • версия 3.0.1",
+            "Фирменное оформление • версия 3.8",
             13));
     }
 
