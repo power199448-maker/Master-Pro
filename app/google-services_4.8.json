@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "585122953173",
+    "project_id": "master-pro-b48a6",
+    "storage_bucket": "master-pro-b48a6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:585122953173:android:cfa0808711661cf557af5c",
+        "android_client_info": {
+          "package_name": "com.masterpro.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "585122953173-1n156ffjuvao78g46uf9oljcca5cu6fn.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.masterpro.app",
+            "certificate_hash": "03b7b7581e266531be60046c4d39d9a1157b37b8"
+          }
+        },
+        {
+          "client_id": "585122953173-9brt836kv97i8vhv1495jrdqharfavd0.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDx4YozlsoweeBHg3c7h5pw2mgICpXAxXc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "585122953173-9brt836kv97i8vhv1495jrdqharfavd0.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
