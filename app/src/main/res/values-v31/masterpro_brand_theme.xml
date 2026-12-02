@@ -1,0 +1,1 @@
+<resources><style name="MasterProBrandLaunch" parent="MasterProLaunch38"><item name="android:windowBackground">@drawable/masterpro_brand_splash</item><item name="android:windowSplashScreenBackground">@color/masterpro_brand_background</item><item name="android:windowSplashScreenAnimatedIcon">@drawable/masterpro_brand_foreground</item></style></resources>

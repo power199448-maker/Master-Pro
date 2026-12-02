@@ -7,9 +7,9 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <application android:allowBackup="false" android:label="Мастер PRO"
-        android:icon="@mipmap/masterpro_icon38" android:roundIcon="@mipmap/masterpro_round38"
+        android:icon="@mipmap/masterpro_brand_icon" android:roundIcon="@mipmap/masterpro_brand_round"
         android:supportsRtl="true" android:theme="@android:style/Theme.Material.Light.NoActionBar">
-        <activity android:name=".MainActivity" android:theme="@style/MasterProLaunch38"
+        <activity android:name=".MainActivity" android:theme="@style/MasterProBrandLaunch"
             android:exported="true" android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

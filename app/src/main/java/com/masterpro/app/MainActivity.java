@@ -1,6 +1,6 @@
 package com.masterpro.app;
 
-// Мастер PRO 4.9.9 Magic Fluid Engine. Основа: MainActivity 4.9.6.3.
+// Мастер PRO 4.9.9.1 Magic Brand. Основа: MainActivity 4.9.6.3.
 // Основа: проверенная версия 4.9 (296 заказов в Firestore); финансы и лицензии сохранены.
 
 import android.app.*;
@@ -706,8 +706,8 @@ public class MainActivity extends Activity {
         dailyHandler.removeCallbacks(dailyRefresh);invalidate473();
         LinearLayout outer=vertical();outer.setBackgroundColor(BG);outer.setGravity(Gravity.CENTER);outer.setPadding(dp(24),dp(24),dp(24),dp(24));
         ScrollView sv=new ScrollView(this);sv.setFillViewport(true);sv.addView(outer);setContentView(sv);
-        TextView brand=text("Мастер PRO",28,true);brand.setTextColor(BLUE);brand.setGravity(Gravity.CENTER);outer.addView(brand);
-        TextView caption=text("GOOGLE CLOUD · 4.9.9",12,true);caption.setTextColor(MUTED);caption.setGravity(Gravity.CENTER);outer.addView(caption);
+        LinearLayout brandRow=horizontal();brandRow.setGravity(Gravity.CENTER);ImageView brandMark=new ImageView(this);brandMark.setImageResource(R.drawable.masterpro_brand_mark);brandMark.setScaleType(ImageView.ScaleType.FIT_CENTER);brandRow.addView(brandMark,new LinearLayout.LayoutParams(dp(54),dp(54)));TextView brand=text("Мастер PRO",28,true);brand.setTextColor(BLUE);brand.setGravity(Gravity.CENTER);brandRow.addView(brand);outer.addView(brandRow);
+        TextView caption=text("GOOGLE CLOUD · 4.9.9.1",12,true);caption.setTextColor(MUTED);caption.setGravity(Gravity.CENTER);outer.addView(caption);
         LinearLayout panel=vertical();panel.setPadding(dp(20),dp(22),dp(20),dp(22));panel.setBackground(shape(surface,18));
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.setMargins(0,dp(22),0,0);outer.addView(panel,cp);
         panel.addView(text(title,21,true));TextView msg=muted(message,14);msg.setPadding(0,dp(8),0,dp(12));panel.addView(msg);
@@ -5063,8 +5063,8 @@ public class MainActivity extends Activity {
     private void settings() {
         if(settings39.isEmpty()){
             LinearLayout brand=horizontal(); brand.setBackground(shape(0xff193a70,16)); brand.setPadding(dp(12),dp(12),dp(12),dp(12));
-            ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.masterpro_logo38); logo.setBackground(shape(0xff294b82,14)); brand.addView(logo,new LinearLayout.LayoutParams(dp(48),dp(48)));
-            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия 4.9.9 Magic Fluid Engine",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
+            ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.masterpro_brand_mark); logo.setBackground(shape(0xfff4f7fc,14)); brand.addView(logo,new LinearLayout.LayoutParams(dp(48),dp(48)));
+            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия 4.9.9.1 Magic Brand",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
             LinearLayout accountGroup=settingsGroup39("Google Cloud");settingsRow39(accountGroup,4,"Учётная запись","Google · "+(cloudOwner48?"Владелец":"Мастер"));
             if(cloudOwner48)settingsRow39(accountGroup,4,"Управление доступом","Мастера, лицензии и блокировка");
             settingsRow39(accountGroup,4,"Синхронизация",cloudOwner48?"Автоматически · Firebase Firestore":"Назначенные заявки · Team Sync");
