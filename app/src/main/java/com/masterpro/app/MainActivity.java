@@ -646,7 +646,7 @@ public class MainActivity extends Activity {
         baselineReady491=false;syncOwnerUid491="";lastLocal491.clear();pendingCloud491.clear();versionsCloud491.clear();conflicts435.clear();bases435.clear();
         deferredOrders491=null;deferredExpenses491=null;deferredClients491=null;
         orders=new JSONArray();expenses=new JSONArray();deletedClients411=new JSONObject();nextId=1;
-        workerFilter495="*";profiles495.clear();licenses496.clear();seen496.clear();history466.clear();ready473.clear();detailOrder451=-1;selectedClient="";settings39="";page="Главная";editing=false;
+        returnChat4141="";returnAccount4141="";returnNew4141=false;returnDepth4141=-1;workerFilter495="*";profiles495.clear();licenses496.clear();seen496.clear();history466.clear();ready473.clear();detailOrder451=-1;selectedClient="";settings39="";page="Главная";editing=false;
         cloudPrefs48().edit().remove("activeUid48").remove("activeScope48").putBoolean("accessOk48",false).apply();
     }
     private void setupCloud48(){
@@ -1036,6 +1036,7 @@ public class MainActivity extends Activity {
 
         if(inTrash403()&&!trashSelected403.isEmpty()){trashSelected403.clear();render();return;}
         if(selecting401()){selected401.clear();render();return;}
+        if(!returnChat4141.isEmpty()&&!returnNew4141&&history466.size()<=returnDepth4141+1){if(!pop466()){detailOrder451=-1;render();}if(restoreChat4141())return;}
         if(pop466())return;
         if(detailOrder451>=0){closeOrder451();return;}
         if(expenseScreen42){expenseScreen42=false;detail443=false;render();return;}
@@ -1342,13 +1343,19 @@ public class MainActivity extends Activity {
         if(detailOrder451>=0&&orderScroll466!=null){ScrollView v=orderScroll466;v.post(()->v.scrollTo(0,n.y));}
         return true;
     }
+    private String returnChat4141="",returnAccount4141="";
+    private int returnDepth4141=-1;
+    private boolean returnNew4141;
+    private void rememberChat4141(boolean create){returnChat4141=chatRoom411;returnAccount4141=uid48;returnDepth4141=history466.size();returnNew4141=create;}
+    private boolean restoreChat4141(){if(returnChat4141.isEmpty())return false;String room=returnChat4141,account=returnAccount4141;returnChat4141="";returnAccount4141="";returnDepth4141=-1;returnNew4141=false;if(!account.equals(uid48)||!cloudAllowed48||blocked36)return false;openMessenger411();if(chatNames411.containsKey(room))openChatRoom411(room);return true;}
+    private void exitEditor4141(){hideKeyboard();render();if(returnNew4141)restoreChat4141();}
     private int detailOrder451=-1;
     private String originPage451="", originClient451="";
     private void openOrder451(int index){
         JSONObject o=orders.optJSONObject(index);if(o==null)return;if(deleted401(o)){archiveDialog401(o);return;}
         push466();originPage451=page;originClient451=selectedClient;detailOrder451=index;render();
     }
-    private void closeOrder451(){if(pop466())return;detailOrder451=-1;page=originPage451;selectedClient=originClient451;editing=true;render();}
+    private void closeOrder451(){if(!returnChat4141.isEmpty()&&!returnNew4141&&history466.size()<=returnDepth4141+1){if(!pop466()){detailOrder451=-1;render();}if(restoreChat4141())return;}if(pop466())return;detailOrder451=-1;page=originPage451;selectedClient=originClient451;editing=true;render();}
     private void tint452(LinearLayout box){box.setBackground(shape(0xff193a70,16));}
     private void white452(View v){if(v instanceof TextView){TextView t=(TextView)v;int c=t.getCurrentTextColor();t.setTextColor(c==RED?0xffffb8b2:c==MUTED?0xffc7d7ef:0xffffffff);}else if(v instanceof android.view.ViewGroup){android.view.ViewGroup g=(android.view.ViewGroup)v;for(int i=0;i<g.getChildCount();i++)white452(g.getChildAt(i));}}
     private void line452(LinearLayout p){View v=new View(this);v.setBackgroundColor(darkMode?0xff394353:0xffe4e9f0);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(1));lp.setMargins(0,dp(6),0,dp(6));p.addView(v,lp);}
@@ -2675,15 +2682,14 @@ public class MainActivity extends Activity {
     }
 
     private void confirmExitEditor() {
-        if(draftCapture!=null){draftCapture.run();dialog4().setTitle("Закрыть редактор?").setMessage("Черновик сохранён").setNegativeButton("Продолжить",null).setNeutralButton("Удалить черновик",(d,w)->{prefs().edit().remove("draft34").commit();hideKeyboard();render();}).setPositiveButton("Закрыть",(d,w)->{hideKeyboard();render();}).show();return;}
+        if(draftCapture!=null){draftCapture.run();dialog4().setTitle("Закрыть редактор?").setMessage("Черновик сохранён").setNegativeButton("Продолжить",null).setNeutralButton("Удалить черновик",(d,w)->{prefs().edit().remove("draft34").commit();exitEditor4141();}).setPositiveButton("Закрыть",(d,w)->{exitEditor4141();}).show();return;}
         dialog4()
             .setTitle("Закрыть редактор?")
             .setMessage(
                 "Несохранённые изменения будут потеряны.")
             .setNegativeButton("Продолжить", null)
             .setPositiveButton("Закрыть", (d, w) -> {
-                hideKeyboard();
-                render();
+                exitEditor4141();
             }).show();
     }
 
@@ -3160,7 +3166,7 @@ public class MainActivity extends Activity {
                 hideKeyboard();
                 render();
                 toast("Заказ сохранён");
-                if(index<0&&fromChat4140!=null&&fromChat4140.equals(o.optString("assignedUid493"))){openMessenger411();if(chatNames411.containsKey(fromChat4140))openChatRoom411(fromChat4140);}
+                if(index<0&&returnNew4141)restoreChat4141();
 
             } catch (Exception e) {
                 toast("Проверь стоимость и расходы");
@@ -5983,7 +5989,7 @@ public class MainActivity extends Activity {
         if(pendingPushRoom413.isEmpty()||!uid48.equals(pendingPushUid413)||!chatOpen411()||!chatNames411.containsKey(pendingPushRoom413))return;
         String room=pendingPushRoom413;pendingPushRoom413="";pendingPushUid413="";if(!room.equals(chatRoom411))openChatRoom411(room);
     }
-    private void openMessenger411(){if(!cloudAllowed48||blocked36)return;startChatSummaries411();if(cloudOwner48)refreshChatRoster411();else refreshChatOwnName411();if(messenger411!=null&&messenger411.isShowing())return;final Dialog d=new Dialog(this,android.R.style.Theme_Material_Light_NoActionBar);messenger411=d;d.setOnDismissListener(x->{if(messenger411==d){stopChatRoom411();messenger411=null;chatList411=null;chatBadge411();}});d.show();Window w=d.getWindow();if(w!=null){w.setLayout(-1,-1);w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);w.setStatusBarColor(BG);w.setNavigationBarColor(BG);w.getDecorView().setSystemUiVisibility(darkMode?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);}showChatList411();}
+    private void openMessenger411(){if(!cloudAllowed48||blocked36)return;startChatSummaries411();if(cloudOwner48)refreshChatRoster411();else refreshChatOwnName411();if(messenger411!=null&&messenger411.isShowing())return;final Dialog d=new Dialog(this,android.R.style.Theme_Material_Light_NoActionBar){@Override public void onBackPressed(){if(searching415){showSearch415(false);return;}if(!chatRoom411.isEmpty()){showChatList411();return;}super.onBackPressed();}};messenger411=d;d.setOnDismissListener(x->{if(messenger411==d){stopChatRoom411();messenger411=null;chatList411=null;chatBadge411();}});d.show();Window w=d.getWindow();if(w!=null){w.setLayout(-1,-1);w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);w.setStatusBarColor(BG);w.setNavigationBarColor(BG);w.getDecorView().setSystemUiVisibility(darkMode?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);}showChatList411();}
     private LinearLayout chatShell411(String title,String subtitle,Runnable back,View leading){
         LinearLayout shell=vertical();
         shell.setBackgroundColor(BG);
@@ -6487,22 +6493,27 @@ public class MainActivity extends Activity {
             if(!activeRoom413(account,room)||!orderChatAllowed4140())return;
             if(!t.isSuccessful()||Boolean.TRUE.equals(t.getResult().getBoolean("clearing"))){toast("Чат недоступен");return;}
             final String epoch=t.getResult().getString("epoch")==null?"":t.getResult().getString("epoch");
-            Dialog picker=new Dialog(this);LinearLayout shell=vertical();shell.setBackground(shape(surface,20));shell.setPadding(dp(16),dp(12),dp(16),dp(16));
-            shell.addView(text("Назначить заявку",21,true));shell.addView(muted("Получатель: "+chatNames411.get(room),14));
-            EditText search=new EditText(this);styleInput(search);search.setSingleLine(true);search.setHint("Номер, клиент, телефон…");shell.addView(search);
-            shell.addView(secondary("+ Создать новую заявку",()->{if(!activeRoom413(account,room))return;if(prefs().contains("draft34")){toast("Сначала завершите сохранённый черновик заказа");return;}picker.dismiss();messenger411.dismiss();orderFormRoom4140=room;orderFormEpoch4140=epoch;editOrder(-1);}));
-            ScrollView scroll=new ScrollView(this);LinearLayout rows=vertical();scroll.addView(rows);shell.addView(scroll,new LinearLayout.LayoutParams(-1,dp(340)));
-            Runnable draw=()->{rows.removeAllViews();String q=search.getText().toString().trim().toLowerCase(Locale.ROOT);for(int i=orders.length()-1;i>=0;i--){JSONObject o=orders.optJSONObject(i);if(o==null||deleted401(o)||!isActive(o.optString("status")))continue;String label=orderNumber(o)+" · "+o.optString("name")+"\n"+o.optString("device")+" · "+o.optString("problem")+"\n"+o.optString("status")+" · "+assignedLabel495(o);if(!(label+" "+o.optString("phone")).toLowerCase(Locale.ROOT).contains(q))continue;final long id=o.optLong("id");TextView item=text(label,15,false);item.setPadding(dp(8),dp(12),dp(8),dp(12));rows.addView(item);line454(rows);item.setOnClickListener(v->{picker.dismiss();confirmOrderChat4140(account,room,epoch,id);});}if(rows.getChildCount()==0)rows.addView(muted("Нет подходящих активных заказов",14));};
-            search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){draw.run();}public void afterTextChanged(Editable e){}});draw.run();picker.setContentView(shell);picker.show();if(picker.getWindow()!=null){picker.getWindow().setBackgroundDrawableResource(android.R.color.transparent);picker.getWindow().setLayout(-1,-2);}
+            Dialog picker=new Dialog(this);LinearLayout shell=vertical();shell.setBackground(shape(BG,22));shell.setPadding(dp(14),dp(12),dp(14),dp(16));
+            LinearLayout heading=horizontal();heading.setGravity(Gravity.CENTER_VERTICAL);heading.addView(chatTool415(4,"Назад",()->picker.dismiss()),new LinearLayout.LayoutParams(dp(40),dp(44)));heading.addView(text("Назначить заявку",21,true),new LinearLayout.LayoutParams(0,-2,1));shell.addView(heading);
+            LinearLayout recipient=horizontal();recipient.setGravity(Gravity.CENTER_VERTICAL);recipient.setPadding(dp(12),dp(10),dp(12),dp(10));recipient.setBackground(shape(surface,16));recipient.addView(chatAvatar411(room,40),new LinearLayout.LayoutParams(dp(40),dp(40)));LinearLayout recipientText=vertical();recipientText.setPadding(dp(12),0,0,0);recipientText.addView(muted("Получатель",12));recipientText.addView(text(chatNames411.get(room),16,true));recipient.addView(recipientText,new LinearLayout.LayoutParams(0,-2,1));shell.addView(recipient);
+            EditText search=new EditText(this);styleInput(search);search.setSingleLine(true);search.setHint("Номер, клиент, телефон…");LinearLayout.LayoutParams searchLp=new LinearLayout.LayoutParams(-1,dp(48));searchLp.setMargins(0,dp(12),0,dp(8));shell.addView(search,searchLp);
+            shell.addView(secondary("+ Создать новую заявку",()->{if(!activeRoom413(account,room))return;if(prefs().contains("draft34")){toast("Сначала завершите сохранённый черновик заказа");return;}picker.dismiss();rememberChat4141(true);messenger411.dismiss();orderFormRoom4140=room;orderFormEpoch4140=epoch;editOrder(-1);}));
+            ScrollView scroll=new ScrollView(this);LinearLayout rows=vertical();scroll.addView(rows);shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+            Runnable draw=()->{rows.removeAllViews();String q=search.getText().toString().trim().toLowerCase(Locale.ROOT);for(int i=orders.length()-1;i>=0;i--){JSONObject o=orders.optJSONObject(i);if(o==null||deleted401(o)||!isActive(o.optString("status")))continue;String label=orderNumber(o)+" · "+o.optString("name")+"\n"+o.optString("device")+" · "+o.optString("problem")+"\n"+o.optString("status")+" · "+assignedLabel495(o);if(!(label+" "+o.optString("phone")).toLowerCase(Locale.ROOT).contains(q))continue;final long id=o.optLong("id");LinearLayout item=horizontal();item.setGravity(Gravity.CENTER_VERTICAL);item.setPadding(dp(12),dp(12),dp(12),dp(12));item.setBackground(shape(surface,16));View icon=new OrderIcon391(o.optString("device").equals("Ноутбук")?1:2);icon.setBackground(shape(soft455(0),22));item.addView(icon,new LinearLayout.LayoutParams(dp(44),dp(44)));LinearLayout info=vertical();info.setPadding(dp(10),0,dp(8),0);info.addView(muted(orderNumber(o),12));info.addView(text(o.optString("name"),16,true));info.addView(text(o.optString("device")+" · "+o.optString("problem"),13,false));TextView status=text(o.optString("status")+" · "+assignedLabel495(o),12,true);status.setTextColor(BLUE);info.addView(status);item.addView(info,new LinearLayout.LayoutParams(0,-2,1));item.addView(muted("›",24));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(6),0,dp(3));rows.addView(item,lp);feedback47(item);item.setOnClickListener(v->confirmOrderChat4140(account,room,epoch,id,picker));}if(rows.getChildCount()==0)rows.addView(muted("Нет подходящих активных заказов",14));};
+            search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){draw.run();}public void afterTextChanged(Editable e){}});draw.run();picker.setContentView(shell);picker.show();if(picker.getWindow()!=null){picker.getWindow().setBackgroundDrawableResource(android.R.color.transparent);picker.getWindow().setGravity(Gravity.BOTTOM);picker.getWindow().setLayout(-1,Math.min(dp(560),(int)(getResources().getDisplayMetrics().heightPixels*.76f)));picker.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);}
         });
     }
-    private void confirmOrderChat4140(String account,String room,String epoch,long id){
+    private void confirmOrderChat4140(String account,String room,String epoch,long id,Dialog picker){
         if(!activeRoom413(account,room)||!orderChatAllowed4140())return;
         JSONObject found=null;for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(o!=null&&o.optLong("id")==id)found=o;}if(found==null)return;
-        dialog4().setTitle("Назначить заявку?").setMessage(orderNumber(found)+" · "+found.optString("problem")+"\nТекущий исполнитель: "+assignedLabel495(found)+"\nНовый исполнитель: "+chatNames411.get(room)).setNegativeButton("Отмена",null).setPositiveButton("Назначить",(d,w)->{
+        Dialog confirm=new Dialog(this);LinearLayout panel=vertical();panel.setPadding(dp(18),dp(18),dp(18),dp(18));panel.setBackground(shape(surface,22));
+        LinearLayout title=horizontal();title.setGravity(Gravity.CENTER_VERTICAL);title.addView(new NoticeIcon4973(1,link456()),new LinearLayout.LayoutParams(dp(42),dp(42)));title.addView(text("Назначить заявку?",20,true),new LinearLayout.LayoutParams(0,-2,1));panel.addView(title);
+        LinearLayout summary=vertical();summary.setPadding(dp(14),dp(12),dp(14),dp(12));summary.setBackground(shape(soft455(0),14));summary.addView(muted(orderNumber(found),13));summary.addView(text(found.optString("problem"),17,true));summary.addView(muted("Текущий исполнитель",12));summary.addView(text(assignedLabel495(found),15,false));summary.addView(muted("Новый исполнитель",12));TextView target=text(chatNames411.get(room),17,true);target.setTextColor(BLUE);summary.addView(target);panel.addView(summary);
+        LinearLayout actions=horizontal();actions.setPadding(0,dp(14),0,0);Button cancel=secondary("Отмена",()->confirm.dismiss());actions.addView(cancel,new LinearLayout.LayoutParams(0,-2,1));Button accept=button("Назначить",()->{
+            confirm.dismiss();picker.dismiss();
             if(!activeRoom413(account,room)||!orderChatAllowed4140())return;
             for(int i=0;i<orders.length();i++){JSONObject old=orders.optJSONObject(i);if(old==null||old.optLong("id")!=id||deleted401(old)||!isActive(old.optString("status")))continue;try{JSONObject o=new JSONObject(old.toString());o.put("assignedUid493",room);o.put("assignedName493",chatNames411.get(room));o.put("updatedAt",System.currentTimeMillis());orders.put(i,o);try{save();}catch(Exception e){orders.put(i,old);throw e;}stageOrderChat4140(o,room,epoch);}catch(Exception e){toast("Не удалось сохранить назначение");}break;}
-        }).show();
+        });LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,-2,1);ap.setMargins(dp(8),0,0,0);actions.addView(accept,ap);panel.addView(actions);confirm.setContentView(panel);confirm.show();if(confirm.getWindow()!=null){confirm.getWindow().setBackgroundDrawableResource(android.R.color.transparent);confirm.getWindow().setLayout(Math.min(dp(420),getResources().getDisplayMetrics().widthPixels-dp(32)),-2);}
     }
     private void stageOrderChat4140(JSONObject o,String room,String epoch){
         try{String id=o.optString("cloudId49");if(id.isEmpty())throw new IOException();JSONObject q=new JSONObject(prefs().getString("orderChatOutbox4140","{}"));JSONObject entry=new JSONObject();entry.put("room",room);entry.put("epoch",epoch);entry.put("message",chatRef411(room).collection("messages").document().getId());q.put(id,entry);if(!prefs().edit().putString("orderChatOutbox4140",q.toString()).commit())throw new IOException();toast("Заявка сохранена. Карточка появится после подтверждения облаком");flushOrderChat4140();}catch(Exception e){toast("Назначение сохранено, карточка не поставлена в очередь");}
@@ -6518,7 +6529,7 @@ public class MainActivity extends Activity {
     private void dropOrderChat4140(String id,String mid){try{JSONObject q=new JSONObject(prefs().getString("orderChatOutbox4140","{}"));JSONObject e=q.optJSONObject(id);if(e!=null&&mid.equals(e.optString("message"))){q.remove(id);prefs().edit().putString("orderChatOutbox4140",q.toString()).commit();}}catch(Exception ex){log36("orderChat4140",ex);}}
     private View orderChatRow4140(DocumentSnapshot d){
         LinearLayout box=vertical();box.setLayoutParams(new LinearLayout.LayoutParams(Math.min(dp(248),getResources().getDisplayMetrics().widthPixels-dp(120)),-2));box.addView(text(d.getString("text"),15,true));String id=d.getString("orderId4140");int i=teamIndex494(id);JSONObject o=i<0?null:orders.optJSONObject(i);boolean allowed=o!=null&&!deleted401(o)&&(cloudOwner48||(cloudAllowed48&&elapsed493()<leaseDeadline493));
-        if(allowed){line454(box);box.addView(text(o.optString("device"),17,true));box.addView(text(o.optString("problem"),14,false));box.addView(muted(o.optString("type")+" · "+o.optString("status"),13));if(cloudOwner48){box.addView(muted("Исполнитель: "+assignedLabel495(o),13));box.addView(text(money(o.optDouble("price")),15,true));}box.addView(secondary("Открыть заявку ›",()->{int n=teamIndex494(id);if(n<0||deleted401(orders.optJSONObject(n))||(!cloudOwner48&&(!cloudAllowed48||elapsed493()>=leaseDeadline493))){toast("Заявка недоступна");return;}messenger411.dismiss();openOrder451(n);}));}else box.addView(muted("Заявка недоступна или ожидает синхронизации",12));return box;
+        if(allowed){line454(box);box.addView(text(o.optString("device"),17,true));box.addView(text(o.optString("problem"),14,false));box.addView(muted(o.optString("type")+" · "+o.optString("status"),13));if(cloudOwner48){box.addView(muted("Исполнитель: "+assignedLabel495(o),13));box.addView(text(money(o.optDouble("price")),15,true));}box.addView(secondary("Открыть заявку ›",()->{int n=teamIndex494(id);if(n<0||deleted401(orders.optJSONObject(n))||(!cloudOwner48&&(!cloudAllowed48||elapsed493()>=leaseDeadline493))){toast("Заявка недоступна");return;}rememberChat4141(false);messenger411.dismiss();openOrder451(n);}));}else box.addView(muted("Заявка недоступна или ожидает синхронизации",12));return box;
     }
 
     private void attachmentMenu413(){
