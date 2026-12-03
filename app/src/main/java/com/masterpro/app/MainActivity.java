@@ -1,6 +1,6 @@
 package com.masterpro.app;
 
-// Мастер PRO 4.11.1 Magic Messenger UI. Основа: MainActivity 4.9.6.3.
+// Мастер PRO 4.11.2 Magic Messenger Compact. Основа: MainActivity 4.9.6.3.
 // Основа: проверенная версия 4.9 (296 заказов в Firestore); финансы и лицензии сохранены.
 
 import android.app.*;
@@ -629,6 +629,7 @@ public class MainActivity extends Activity {
     private String profile48(String uid){return "masterpro_user_"+sha48(uid).substring(0,32);}
     private File backupDir48(){return new File(getFilesDir(),cloudOwner48?"daily-backups":"daily-backups/"+teamScope493(uid48));}
     private void stopListeners48(){
+        stopPresence412();
         stopMessenger411();
         accessEpoch493++;checking493=false;stopTeam493();
         if(userListener48!=null){userListener48.remove();userListener48=null;}
@@ -811,7 +812,7 @@ public class MainActivity extends Activity {
             orders=new JSONArray();expenses=new JSONArray();deletedClients411=new JSONObject();nextId=1;
             localReady48=false;blocked36=false;history466.clear();ready473.clear();startupState48=null;
         }
-        cloudOwner48=owner;cloudAllowed48=true;cloudRights48.clear();cloudRights48.putAll(rights);
+        cloudOwner48=owner;cloudAllowed48=true;startPresence412();cloudRights48.clear();cloudRights48.putAll(rights);
         cloudExpiry48=expires;leaseDeadline493=deadline;licenseId48=license;scopedPrefs48=scope;retryGate493=false;
         cloudPrefs48().edit().putString("activeUid48",uid48).putString("activeScope48",owner?"owner":scopedPrefs48).putBoolean("accessOk48",true).apply();
         if(online){lastCloudCheck48=System.currentTimeMillis();lastCheckElapsed493=elapsed493();}
@@ -961,10 +962,10 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onResume() { super.onResume(); paused473=false;if(auth48!=null&&auth48.getCurrentUser()!=null){cloudHandler48.removeCallbacks(cloudWatch48);cloudWatch48.run();}if(!cloudAllowed48||!localReady48)return;schedule473(); if(blocked36)return; refreshNotice4972(); autoBackup(); dailyHandler.removeCallbacks(dailyRefresh); dailyRefresh.run(); if(cloudOwner48){cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);} }
+    protected void onResume() { super.onResume(); paused473=false; presenceForeground412=true; startPresence412();if(auth48!=null&&auth48.getCurrentUser()!=null){cloudHandler48.removeCallbacks(cloudWatch48);cloudWatch48.run();}if(!cloudAllowed48||!localReady48)return;schedule473(); if(blocked36)return; refreshNotice4972(); autoBackup(); dailyHandler.removeCallbacks(dailyRefresh); dailyRefresh.run(); if(cloudOwner48){cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);} }
 
     @Override
-    protected void onPause() { paused473=true;pending473=false;invalidate473();cloudHandler48.removeCallbacks(ownerPulse491);if(dragging471)finishSwipe471(false);if(settling471&&settle471!=null)settle471.end(); if(draftCapture!=null)draftCapture.run(); dailyHandler.removeCallbacks(dailyRefresh); super.onPause(); }
+    protected void onPause() { presenceForeground412=false; stopPresence412(); paused473=true;pending473=false;invalidate473();cloudHandler48.removeCallbacks(ownerPulse491);if(dragging471)finishSwipe471(false);if(settling471&&settle471!=null)settle471.end(); if(draftCapture!=null)draftCapture.run(); dailyHandler.removeCallbacks(dailyRefresh); super.onPause(); }
 
     @Override protected void onDestroy(){
         stopListeners48();cloudHandler48.removeCallbacksAndMessages(null);dailyHandler.removeCallbacks(dailyRefresh);super.onDestroy();
@@ -5147,7 +5148,7 @@ public class MainActivity extends Activity {
         if(settings39.isEmpty()){
             LinearLayout brand=horizontal(); brand.setBackground(shape(0xff193a70,16)); brand.setPadding(dp(12),dp(12),dp(12),dp(12));
             ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.masterpro_brand_mark); logo.setBackground(shape(0xfff4f7fc,14)); brand.addView(logo,new LinearLayout.LayoutParams(dp(48),dp(48)));
-            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия 4.11.1 Magic Messenger UI",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
+            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия 4.11.2 Magic Messenger Compact",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
             LinearLayout accountGroup=settingsGroup39("Google Cloud");settingsRow39(accountGroup,4,"Учётная запись","Google · "+(cloudOwner48?"Владелец":"Мастер"));
             if(cloudOwner48)settingsRow39(accountGroup,4,"Управление доступом","Мастера, лицензии и блокировка");
             settingsRow39(accountGroup,4,"Синхронизация",cloudOwner48?"Автоматически · Firebase Firestore":"Назначенные заявки · Team Sync");
@@ -5767,6 +5768,52 @@ public class MainActivity extends Activity {
     private Timestamp chatOtherRead411;
     private QuerySnapshot chatSnapshot411;
     private int chatLimit411=40;
+    // Presence means recently confirmed foreground activity, not licence status.
+    private volatile boolean presenceForeground412=false;
+    private volatile int presenceGeneration412=0;
+    private String presenceAccount412="";
+    private long presenceLastBeat412=0;
+    private final Map<String,ListenerRegistration> presenceWatches412=new HashMap<>();
+    private final Map<String,Timestamp> presenceTimes412=new HashMap<>();
+    private final Map<String,Boolean> presenceStates412=new HashMap<>();
+    private String presenceKey412(String room){return cloudOwner48?room:"owner";}
+    private boolean presenceOnline412(String room){
+        Timestamp t=presenceTimes412.get(room);if(t==null)return false;
+        long age=System.currentTimeMillis()-t.toDate().getTime();return age>=-15000L&&age<120000L;
+    }
+    private void presenceRefresh412(){
+        boolean changed=false;
+        for(String room:new ArrayList<>(presenceWatches412.keySet())){boolean now=presenceOnline412(room);if(!Objects.equals(presenceStates412.put(room,now),now))changed=true;}
+        if(changed&&chatOpen411()){
+            if(chatRoom411.isEmpty())drawChatList411();
+            else {View decor=messenger411.getWindow().getDecorView();View dot=decor.findViewWithTag("presence412_"+chatRoom411);if(dot!=null)dot.setBackground(shape(presenceOnline412(chatRoom411)?0xff22c55e:0xff9ca3af,5));}
+        }
+    }
+    private void watchPresence412(String room){
+        if("team".equals(room)||presenceWatches412.containsKey(room))return;
+        final String account=uid48;
+        presenceWatches412.put(room,db48.collection("workPresence412").document(presenceKey412(room)).addSnapshotListener(MetadataChanges.INCLUDE,(d,e)->{
+            if(!chatValid411()||!account.equals(uid48)||!chatNames411.containsKey(room))return;
+            if(e==null&&d!=null&&d.exists()&&!d.getMetadata().isFromCache()&&!d.getMetadata().hasPendingWrites()&&Boolean.TRUE.equals(d.getBoolean("active")))presenceTimes412.put(room,d.getTimestamp("at"));else presenceTimes412.remove(room);
+            presenceRefresh412();
+        }));
+    }
+    private void unwatchPresence412(String room){ListenerRegistration r=presenceWatches412.remove(room);if(r!=null)r.remove();presenceTimes412.remove(room);presenceStates412.remove(room);}
+    private void writePresence412(String key,boolean active,int generation){
+        if(db48==null||key.isEmpty())return;
+        DocumentReference ref=db48.collection("workPresence412").document(key);
+        // Firestore transactions fail offline instead of replaying a stale online signal later.
+        db48.runTransaction(tx->{if(generation!=presenceGeneration412||active!=presenceForeground412&&active)return null;Map<String,Object> data=new HashMap<>();data.put("active",active);data.put("at",FieldValue.serverTimestamp());tx.set(ref,data);return null;});
+    }
+    private final Runnable presenceTick412=new Runnable(){public void run(){
+        if(!presenceForeground412||!cloudAllowed48||blocked36||uid48.isEmpty())return;
+        String key=cloudOwner48?"owner":uid48;
+        long now=android.os.SystemClock.elapsedRealtime();
+        if(!key.equals(presenceAccount412)||presenceLastBeat412==0||now-presenceLastBeat412>=45000L){presenceAccount412=key;presenceLastBeat412=now;writePresence412(key,true,presenceGeneration412);}
+        presenceRefresh412();cloudHandler48.postDelayed(this,10000L);
+    }};
+    private void startPresence412(){if(!presenceForeground412||!cloudAllowed48||uid48.isEmpty())return;cloudHandler48.removeCallbacks(presenceTick412);presenceTick412.run();}
+    private void stopPresence412(){cloudHandler48.removeCallbacks(presenceTick412);int g=++presenceGeneration412;String key=presenceAccount412;presenceAccount412="";presenceLastBeat412=0;if(!key.isEmpty())writePresence412(key,false,g);}
     private boolean chatValid411(){return cloudAllowed48&&!blocked36&&!isDestroyed()&&chatAccount411.equals(uid48)&&!uid48.isEmpty();}
     private boolean chatOpen411(){return chatValid411()&&messenger411!=null&&messenger411.isShowing();}
     private DocumentReference chatRef411(String room){return db48.collection("workChats411").document(room);}
@@ -5776,11 +5823,11 @@ public class MainActivity extends Activity {
     private void chatBadge411(){View contentView=findViewById(android.R.id.content);if(contentView==null)return;View v=contentView.findViewWithTag("mp_chat411");if(v instanceof NoticeIcon4973)((NoticeIcon4973)v).count(chatUnread411());}
     private View chatIcon411(){NoticeIcon4973 v=new NoticeIcon4973(5,link456());v.setTag("mp_chat411");v.count(chatUnread411());v.setContentDescription("Сообщения");v.setOnClickListener(x->openMessenger411());return v;}
     private void stopChatRoom411(){if(chatMessages411!=null){chatMessages411.remove();chatMessages411=null;}if(chatReceipt411!=null){chatReceipt411.remove();chatReceipt411=null;}chatSnapshot411=null;chatOtherRead411=null;chatReadSent411=0;chatRoom411="";}
-    private void stopMessenger411(){stopChatRoom411();for(ListenerRegistration r:chatSummaries411.values())r.remove();chatSummaries411.clear();chatLatest411.clear();chatNames411.clear();chatAccount411="";chatRosterBusy411=false;chatOwnName411="Мастер";Dialog d=messenger411;messenger411=null;if(d!=null)d.dismiss();chatList411=null;}
+    private void stopMessenger411(){stopChatRoom411();for(ListenerRegistration r:chatSummaries411.values())r.remove();chatSummaries411.clear();for(String room:new ArrayList<>(presenceWatches412.keySet()))unwatchPresence412(room);chatLatest411.clear();chatNames411.clear();chatAccount411="";chatRosterBusy411=false;chatOwnName411="Мастер";Dialog d=messenger411;messenger411=null;if(d!=null)d.dismiss();chatList411=null;}
     private void chatSummary411(String room){if(chatSummaries411.containsKey(room))return;chatSummaries411.put(room,chatRef411(room).addSnapshotListener((doc,error)->{if(!chatValid411())return;if(error==null&&doc!=null){chatLatest411.put(room,doc);chatBadge411();if(chatOpen411()&&chatRoom411.isEmpty())drawChatList411();}}));}
-    private void startChatSummaries411(){if(!cloudAllowed48||uid48.isEmpty()||db48==null)return;if(uid48.equals(chatAccount411)&&!chatSummaries411.isEmpty())return;stopMessenger411();chatAccount411=uid48;chatNames411.put("team","Общий чат команды");chatSummary411("team");if(!cloudOwner48){chatNames411.put(uid48,"Владелец");chatSummary411(uid48);refreshChatOwnName411();return;}refreshChatRoster411();}
+    private void startChatSummaries411(){if(!cloudAllowed48||uid48.isEmpty()||db48==null)return;if(uid48.equals(chatAccount411)&&!chatSummaries411.isEmpty())return;stopMessenger411();chatAccount411=uid48;chatNames411.put("team","Общий чат команды");chatSummary411("team");if(!cloudOwner48){chatNames411.put(uid48,"Владелец");chatSummary411(uid48);watchPresence412(uid48);refreshChatOwnName411();return;}refreshChatRoster411();}
     private void refreshChatOwnName411(){final String account=uid48;db48.collection("users").document(account).get(Source.SERVER).addOnSuccessListener(doc->{if(chatValid411()&&account.equals(uid48)){String n=doc.getString("displayName495");chatOwnName411=n!=null&&!n.trim().isEmpty()&&n.length()<=100?n:"Мастер";}});}
-    private void refreshChatRoster411(){if(!chatValid411()||!cloudOwner48||chatRosterBusy411)return;chatRosterBusy411=true;final String account=uid48;db48.collection("users").get(Source.SERVER).addOnCompleteListener(users->{if(!chatValid411()||!account.equals(uid48))return;if(!users.isSuccessful()){chatRosterBusy411=false;return;}db48.collection("licenses").get(Source.SERVER).addOnCompleteListener(licenses->{if(!chatValid411()||!account.equals(uid48))return;chatRosterBusy411=false;if(!licenses.isSuccessful())return;Map<String,DocumentSnapshot> byId=new HashMap<>();for(DocumentSnapshot l:licenses.getResult().getDocuments())byId.put(l.getId(),l);Set<String> active=new HashSet<>();active.add("team");for(DocumentSnapshot u:users.getResult().getDocuments())if("master".equals(u.getString("role"))&&active495(u,byId.get(u.getString("licenseHash")))){active.add(u.getId());chatNames411.put(u.getId(),masterName495(u));chatSummary411(u.getId());}for(String room:new ArrayList<>(chatNames411.keySet()))if(!active.contains(room)){chatNames411.remove(room);chatLatest411.remove(room);ListenerRegistration old=chatSummaries411.remove(room);if(old!=null)old.remove();if(room.equals(chatRoom411)&&chatOpen411())showChatList411();}chatBadge411();if(chatOpen411()&&chatRoom411.isEmpty())drawChatList411();});});}
+    private void refreshChatRoster411(){if(!chatValid411()||!cloudOwner48||chatRosterBusy411)return;chatRosterBusy411=true;final String account=uid48;db48.collection("users").get(Source.SERVER).addOnCompleteListener(users->{if(!chatValid411()||!account.equals(uid48))return;if(!users.isSuccessful()){chatRosterBusy411=false;return;}db48.collection("licenses").get(Source.SERVER).addOnCompleteListener(licenses->{if(!chatValid411()||!account.equals(uid48))return;chatRosterBusy411=false;if(!licenses.isSuccessful())return;Map<String,DocumentSnapshot> byId=new HashMap<>();for(DocumentSnapshot l:licenses.getResult().getDocuments())byId.put(l.getId(),l);Set<String> active=new HashSet<>();active.add("team");for(DocumentSnapshot u:users.getResult().getDocuments())if("master".equals(u.getString("role"))&&active495(u,byId.get(u.getString("licenseHash")))){active.add(u.getId());chatNames411.put(u.getId(),masterName495(u));chatSummary411(u.getId());watchPresence412(u.getId());}for(String room:new ArrayList<>(chatNames411.keySet()))if(!active.contains(room)){chatNames411.remove(room);unwatchPresence412(room);chatLatest411.remove(room);ListenerRegistration old=chatSummaries411.remove(room);if(old!=null)old.remove();if(room.equals(chatRoom411)&&chatOpen411())showChatList411();}chatBadge411();if(chatOpen411()&&chatRoom411.isEmpty())drawChatList411();});});}
     private void openMessenger411(){if(!cloudAllowed48||blocked36)return;startChatSummaries411();if(cloudOwner48)refreshChatRoster411();else refreshChatOwnName411();if(messenger411!=null&&messenger411.isShowing())return;final Dialog d=new Dialog(this,android.R.style.Theme_Material_Light_NoActionBar);messenger411=d;d.setOnDismissListener(x->{if(messenger411==d){stopChatRoom411();messenger411=null;chatList411=null;chatBadge411();}});d.show();Window w=d.getWindow();if(w!=null){w.setLayout(-1,-1);w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);w.setStatusBarColor(BG);w.setNavigationBarColor(BG);w.getDecorView().setSystemUiVisibility(darkMode?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);}showChatList411();}
     private LinearLayout chatShell411(String title,String subtitle,Runnable back,View leading){
         LinearLayout shell=vertical();
@@ -5831,9 +5878,10 @@ public class MainActivity extends Activity {
             t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
             t.setGravity(Gravity.CENTER);
             box.addView(t,new FrameLayout.LayoutParams(-1,-1));
-            if(cloudOwner48){
+            {
                 View dot=new View(this);
-                dot.setBackground(shape(0xff22c55e,5));
+                dot.setTag("presence412_"+room);
+                dot.setBackground(shape(presenceOnline412(room)?0xff22c55e:0xff9ca3af,5));
                 FrameLayout.LayoutParams dp2=new FrameLayout.LayoutParams(dp(10),dp(10),Gravity.BOTTOM|Gravity.END);
                 dp2.setMargins(0,0,dp(1),dp(1));
                 box.addView(dot,dp2);
@@ -5842,7 +5890,7 @@ public class MainActivity extends Activity {
         return box;
     }
     private String chatPreview411(String room,DocumentSnapshot last){
-        if(last==null)return "Начать переписку";
+        if(last==null||!last.exists())return "Начать переписку";
         String preview=last.getString("text");
         if(preview==null||preview.trim().isEmpty())preview="Сообщение";
         String sender=last.getString("sender");
@@ -5874,14 +5922,14 @@ public class MainActivity extends Activity {
         String today=formatDate(new Date(),"yyyy-MM-dd");
         Calendar c=Calendar.getInstance();c.add(Calendar.DAY_OF_YEAR,-1);
         String yesterday=formatDate(c.getTime(),"yyyy-MM-dd");
-        String label=formatDate(d,"d MMMM");
+        String label=new SimpleDateFormat("d MMMM",new Locale("ru","RU")).format(d);
         if(key.equals(today))return "Сегодня, "+label;
         if(key.equals(yesterday))return "Вчера, "+label;
         return label;
     }
     private View chatDayDivider411(String label){
         TextView t=muted(label,12);
-        t.setPadding(dp(12),dp(6),dp(12),dp(6));
+        t.setPadding(dp(9),dp(3),dp(9),dp(3));
         t.setBackground(shape(darkMode?0xff293e60:0xffedf2fb,12));
         LinearLayout wrap=horizontal();
         wrap.setGravity(Gravity.CENTER);
@@ -5990,7 +6038,7 @@ public class MainActivity extends Activity {
         chatScroll411=new ScrollView(this);
         chatScroll411.setFillViewport(true);
         chatBubbles411=vertical();
-        chatBubbles411.setPadding(dp(10),dp(6),dp(10),dp(8));
+        chatBubbles411.setPadding(dp(10),dp(4),dp(10),dp(6));chatBubbles411.setGravity(Gravity.BOTTOM);
         chatScroll411.addView(chatBubbles411);
         shell.addView(chatScroll411,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout composeWrap=horizontal();
@@ -6048,12 +6096,12 @@ public class MainActivity extends Activity {
             boolean mine=uid48.equals(d.getString("sender"));
             LinearLayout row=horizontal();
             row.setGravity(mine?Gravity.RIGHT:Gravity.LEFT);
-            row.setPadding(0,dp(2),0,dp(2));
+            row.setPadding(0,0,0,0);
             LinearLayout bubble=vertical();
-            bubble.setPadding(dp(11),dp(8),dp(11),dp(7));
+            bubble.setPadding(dp(9),dp(4),dp(9),dp(4));
             bubble.setBackground(shape(mine?(darkMode?0xff2c4366:0xffdce8fa):surface,16));
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);
-            lp.setMargins(dp(mine?52:0),dp(2),dp(mine?0:52),dp(2));
+            lp.setMargins(dp(mine?40:0),dp(2),dp(mine?0:40),dp(2));
             if(!mine&&chatRoom411.equals("team")){
                 String sender=d.getString("sender");
                 String name=chatNames411.get(sender);
@@ -6063,14 +6111,17 @@ public class MainActivity extends Activity {
                 bubble.addView(who);
             }
             String body=d.getString("text");
-            TextView bodyView=text(body==null?"":body,16,false);
+            TextView bodyView=text(body==null?"":body,14,false);bodyView.setPadding(0,0,0,0);
             bodyView.setMaxWidth(getResources().getDisplayMetrics().widthPixels-dp(112));
             bodyView.setTextIsSelectable(true);
-            bubble.addView(bodyView);
             String tick=mine?(d.getMetadata().hasPendingWrites()?"  ·  …":chatOtherRead411!=null&&at!=null&&chatOtherRead411.compareTo(at)>=0?"  ·  ✓✓":"  ·  ✓"):"";
-            TextView meta=muted(at==null?"Отправляется":chatTime411(at)+tick,11);
-            meta.setGravity(Gravity.RIGHT);
-            bubble.addView(meta);
+            TextView meta=muted(at==null?"…":chatTime411(at)+tick,10);
+            meta.setPadding(0,0,0,0);meta.setGravity(Gravity.RIGHT);meta.setSingleLine(true);
+            if(mine&&tick.contains("✓✓"))meta.setTextColor(link456());
+            int available=getResources().getDisplayMetrics().widthPixels-dp(90);
+            if(body!=null&&!body.contains("\n")&&bodyView.getPaint().measureText(body)+meta.getPaint().measureText(meta.getText().toString())+dp(10)<available){
+                LinearLayout inline=horizontal();inline.setGravity(Gravity.BOTTOM);inline.addView(bodyView,new LinearLayout.LayoutParams(-2,-2));LinearLayout.LayoutParams ml=new LinearLayout.LayoutParams(-2,-2);ml.leftMargin=dp(8);inline.addView(meta,ml);bubble.addView(inline);
+            }else{bubble.addView(bodyView);bubble.addView(meta);}
             row.addView(bubble,lp);
             chatBubbles411.addView(row);
         }
