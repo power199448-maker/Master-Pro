@@ -917,7 +917,27 @@ public class MainActivity extends Activity {
 
         startupState48=state;
         showIdentity433();
-        getWindow().getDecorView().post(()->{if(!isFinishing()&&!isDestroyed())setupCloud48();});
+        // Start potentially expensive initialization only after the welcome screen is drawn.
+        final View welcome = findViewById(android.R.id.content);
+        final java.util.concurrent.atomic.AtomicBoolean initialized = new java.util.concurrent.atomic.AtomicBoolean(false);
+        final Runnable initialize = () -> { if (!isFinishing() && !isDestroyed() && initialized.compareAndSet(false, true)) setupCloud48(); };
+        // Recovery if the compositor never reports a frame (e.g. activity immediately backgrounded).
+        cloudHandler48.postDelayed(initialize, 1500);
+        if (android.os.Build.VERSION.SDK_INT >= 29 && welcome.isHardwareAccelerated()) {
+            welcome.getViewTreeObserver().registerFrameCommitCallback(() -> welcome.post(initialize));
+        } else {
+            welcome.getViewTreeObserver().addOnDrawListener(new android.view.ViewTreeObserver.OnDrawListener() {
+                private boolean started;
+                @Override public void onDraw() {
+                    if (started) return;
+                    started = true;
+                    welcome.post(() -> {
+                        if (welcome.getViewTreeObserver().isAlive()) welcome.getViewTreeObserver().removeOnDrawListener(this);
+                        welcome.postOnAnimation(initialize);
+                    });
+                }
+            });
+        }
     }
 
     private boolean identityStarting433;
