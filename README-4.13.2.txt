@@ -1,0 +1,1 @@
+4.13.2 Magic Storage Pro. Base 4.13.1. Owner storage dashboard: estimated category sizes, ranked chat list, per-chat detail and existing reset confirmation. Manual server scan; refresh after reset if screen open. Estimates exclude other collections, index overhead and orphaned chunks. Firebase rules unchanged. Java syntax checked; Android build and device test not performed.
