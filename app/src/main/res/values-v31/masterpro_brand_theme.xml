@@ -1,1 +1,11 @@
-<resources><style name="MasterProBrandLaunch" parent="MasterProLaunch38"><item name="android:windowBackground">@drawable/masterpro_brand_splash</item><item name="android:windowSplashScreenBackground">@color/masterpro_brand_background</item><item name="android:windowSplashScreenAnimatedIcon">@drawable/masterpro_brand_foreground</item></style></resources>
+<resources>
+    <style name="MasterProBrandLaunch" parent="MasterProLaunch38">
+        <item name="android:windowBackground">@color/masterpro_brand_background</item>
+        <item name="android:windowSplashScreenBackground">@color/masterpro_brand_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/masterpro_launch_blank436</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
+        <item name="android:statusBarColor">@color/masterpro_brand_background</item>
+        <item name="android:navigationBarColor">@color/masterpro_brand_background</item>
+    </style>
+</resources>
