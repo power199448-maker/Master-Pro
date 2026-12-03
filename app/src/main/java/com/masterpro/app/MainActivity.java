@@ -1487,7 +1487,7 @@ public class MainActivity extends Activity {
                 TextView count=text("Выбрано: "+selected401.size(),12,true); count.setTextColor(BLUE); count.setGravity(Gravity.CENTER); count.setContentDescription("Выбрано: "+selected401.size()+". Нажмите, чтобы выбрать все"); count.setOnClickListener(v->{selected401.addAll(visible401);render();}); titleRow.addView(count,new LinearLayout.LayoutParams(-2,dp(44)));
             }
             header.addView(titleRow);
-        } else if(page.equals("Клиенты")&&!selectedClient.isEmpty()){header.setPadding(0,0,0,0);} else if(page.equals("Финансы")&&!expenseScreen42){header.addView(center456(title,24,true),new LinearLayout.LayoutParams(-1,-2));} else if(selectingClients411()) {LinearLayout row=horizontal();row.addView(text(title,24,true),new LinearLayout.LayoutParams(0,-2,1));TextView count=text("Выбрано: "+selectedClients411.size(),12,true);count.setTextColor(BLUE);count.setOnClickListener(v->{selectedClients411.addAll(visibleClients411);render();});row.addView(count);header.addView(row);} else if(page.equals("Настройки")&&(settings39.equals("Управление доступом")||settings39.startsWith("team496/")))header.addView(center456(title,24,true),new LinearLayout.LayoutParams(-1,-2)); else header.addView(text(title, 24, true));
+        } else if(page.equals("Клиенты")&&!selectedClient.isEmpty()){header.setPadding(0,0,0,0);} else if(page.equals("Финансы")&&!expenseScreen42){header.addView(center456(title,24,true),new LinearLayout.LayoutParams(-1,-2));} else if(selectingClients411()) {LinearLayout row=horizontal();row.addView(text(title,24,true),new LinearLayout.LayoutParams(0,-2,1));TextView count=text("Выбрано: "+selectedClients411.size(),12,true);count.setTextColor(BLUE);count.setOnClickListener(v->{selectedClients411.addAll(visibleClients411);render();});row.addView(count);header.addView(row);} else if(page.equals("Настройки")&&(settings39.equals("Управление доступом")||settings39.startsWith("team496/")))header.addView(center456(title,24,true),new LinearLayout.LayoutParams(-1,-2)); else if(page.equals("Настройки")&&systemCenter434()){LinearLayout r=horizontal();View back=chatTool415(4,"Назад",()->onBackPressed());r.addView(back,new LinearLayout.LayoutParams(dp(40),dp(44)));r.addView(text(title,22,true),new LinearLayout.LayoutParams(0,-2,1));header.addView(r);} else header.addView(text(title, 24, true));
         root.addView(header);
 
         ScrollView scroll = new ScrollView(this);
@@ -4161,7 +4161,7 @@ public class MainActivity extends Activity {
         String day=formatDate(new Date(),"yyyy-MM-dd");
         if(day.equals(prefs().getString("backupDay26",""))) return;
         try {
-            JSONObject b=new JSONObject(); b.put("app","MasterPRO"); b.put("version",2); b.put("createdAt",System.currentTimeMillis()); b.put("nextId",nextId); b.put("orders",orders); b.put("expenses",expenses);
+            JSONObject b=snapshot36();
             File dir=backupDir48(); if(!dir.exists()&&!dir.mkdirs())throw new IOException();
             android.util.AtomicFile file=new android.util.AtomicFile(new File(dir,"MasterPRO_"+day+".json"));
             space36(b.toString().length()*4L); FileOutputStream out=file.startWrite(); try {out.write(b.toString(2).getBytes("UTF-8")); file.finishWrite(out);} catch(Exception e){file.failWrite(out);throw e;}
@@ -4348,6 +4348,7 @@ public class MainActivity extends Activity {
     private String ownerSyncMessage491="Ожидание соединения",syncOwnerUid491="";
     private TextView syncStatusLabel491;
     private void refreshSyncLabel491(){
+        syncLog434();
         if(syncStatusLabel491!=null)syncStatusLabel491.setText("Состояние: "+ownerSyncMessage491+". Ожидают отправки: "+pendingCloud491.size());
     }
     private final Runnable ownerPulse491=new Runnable(){@Override public void run(){
@@ -4591,7 +4592,7 @@ public class MainActivity extends Activity {
             if(deferredClients491!=null){initialClients491=true;deferredClients491=null;}
             persistQueue491();
             if(initialOrders491&&initialExpenses491&&initialClients491&&!ownerSyncConflict491){
-                ownerSyncReady491=true;ownerSyncMessage491="Подключено к Firebase";
+                ownerSyncReady491=true;ownerSyncMessage491="Подключено к Firebase";prefs().edit().putLong("syncConfirmed434",System.currentTimeMillis()).apply();
                 cloudHandler48.post(()->{sendPending491();startOwnerTeam494();processOwnerTeam494();});
             }
         }catch(Exception e){log36("liveMerge491",e);ownerSyncMessage491="Конфликт данных. Локальная база сохранена";
@@ -4672,7 +4673,7 @@ public class MainActivity extends Activity {
             if(Objects.equals(payload,current))pendingCloud491.remove(key);
             else pendingCloud491.put(key,newRev);
             if(!persistQueue491()){refreshSyncLabel491();return;}
-            ownerSyncMessage491=pendingCloud491.isEmpty()?"Все изменения отправлены":"Отправляем изменения…";
+            ownerSyncMessage491=pendingCloud491.isEmpty()?"Все изменения отправлены":"Отправляем изменения…";prefs().edit().putLong("syncConfirmed434",System.currentTimeMillis()).apply();
             refreshSyncLabel491();
             cloudHandler48.post(()->sendPending491());
         });
@@ -5011,34 +5012,21 @@ public class MainActivity extends Activity {
             render();
         }catch(Exception e){log36("team493",e);deferredTeam493=null;clearLease493(uid48);retryGate493=true;showCloudGate48("Ошибка базы мастера","Не удалось безопасно обновить назначенные заявки. Повтори проверку.");scheduleAccess493();}
     }
-    private void cloudSyncSettings49(){
-        if(!cloudOwner48){LinearLayout c=card(content);c.addView(text("Magic Fluid Engine · 4.9.9",20,true));c.addView(muted("Назначенные заявки: "+orders.length(),14));try{JSONObject q=teamQueue494();int rejected=0,waiting=0;Iterator<String> it=q.keys();while(it.hasNext()){JSONObject p=q.getJSONObject(it.next());if("rejected".equals(p.optString("state")))rejected++;else waiting++;}c.addView(text("В очереди: "+waiting+" · Черновики конфликтов: "+rejected,14,true));}catch(Exception e){c.addView(muted("Не удалось прочитать очередь. Изменения не удалены.",13));}c.addView(muted(hasInternet48()?"Статус, работы, стоимость и расходы сохраняются напрямую в Firebase.":"Без интернета · изменения остаются на телефоне.",13));c.addView(secondary("Обновить состояние",()->{nextTeamPoll494=0;pumpMaster494();render();}));return;}
-        LinearLayout c=card(content);
-        c.addView(text("Magic Fluid Engine · 4.9.9",20,true));
-        c.addView(muted("Заявки и расходы владельца автоматически отправляются в Firebase и обновляются из облака. Локальная база остаётся на телефоне и доступна без интернета.",14));
-        c.addView(text("Заказов: "+orders.length()+" · Расходов: "+expenses.length(),15,true));
-        syncStatusLabel491=muted("Состояние: "+ownerSyncMessage491+". Ожидают отправки: "+pendingCloud491.size(),13);
-        c.addView(syncStatusLabel491);
-        TextView state=muted("Проверяем состояние облака…",14);state.setPadding(0,dp(9),0,dp(9));c.addView(state);
-        Button importButton=button("Первый перенос в облако",()->confirmImport49());c.addView(importButton);
-        if(prefs().getBoolean("cloudImported49",false))importButton.setVisibility(View.GONE);
-        c.addView(muted("Изменения и назначения синхронизируются при наличии интернета. При конфликте версий отправка останавливается, локальная база не удаляется.",12));
-        final String account=uid48;
-        if(!hasInternet48()){state.setText(prefs().getBoolean("cloudImported49",false)?"Первый перенос подтверждён локально. Облако проверим после подключения.":"Без интернета. Перенос пока недоступен.");return;}
-        ownerState49().get(Source.SERVER).addOnCompleteListener(t->{
-            if(!cloudOwner48||!account.equals(uid48)||state.getParent()==null)return;
-            if(!t.isSuccessful()){state.setText("Нет связи с Firestore или правила доступа ещё не обновлены.");return;}
-            DocumentSnapshot doc=t.getResult();
-            if(doc!=null&&doc.exists()){
-                String phase=doc.getString("phase");
-                if("ready".equals(phase)){
-                    importButton.setVisibility(View.GONE);
-                    state.setText("Первый перенос подтверждён: "+doc.getLong("orderCount")+" заказов и "+doc.getLong("expenseCount")+" расходов на момент переноса.");
-                }
-                else state.setText("Предыдущий перенос прервался. Нажми кнопку для безопасного продолжения на этом устройстве.");
-            }else state.setText("Облачная база ещё не создана. Можно начинать перенос.");
-        });
-    }
+    private String version434(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "Не определена";}}
+    private String build434(){try{android.content.pm.PackageInfo i=getPackageManager().getPackageInfo(getPackageName(),0);return String.valueOf(android.os.Build.VERSION.SDK_INT>=28?i.getLongVersionCode():i.versionCode);}catch(Exception e){return "—";}}
+    private boolean systemCenter434(){return "О приложении".equals(settings39)||"Резервное копирование".equals(settings39)||"Синхронизация".equals(settings39);}
+    private LinearLayout hero434(String label,String value,int color){LinearLayout c=card(content);pearl496(c);c.addView(center456(label,14,false));TextView v=center456(value,26,true);v.setTextColor(color);c.addView(v);return c;}
+    private void row434(LinearLayout c,int kind,String label,String value,int color){if(c.getChildCount()>0)line454(c);LinearLayout r=horizontal();r.setGravity(Gravity.CENTER_VERTICAL);r.setPadding(0,dp(7),0,dp(7));View icon=new SettingsIcon39(kind);r.addView(icon,new LinearLayout.LayoutParams(dp(30),dp(30)));TextView t=text(label,14,false);t.setPadding(dp(9),0,dp(8),0);r.addView(t,new LinearLayout.LayoutParams(0,-2,1));TextView v=text(value,13,true);v.setTextColor(color);v.setGravity(Gravity.END);v.setMaxWidth(dp(160));r.addView(v);c.addView(r);}
+    private void about434(){LinearLayout h=card(content);pearl496(h);h.setGravity(Gravity.CENTER);ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.masterpro_brand_mark);h.addView(logo,new LinearLayout.LayoutParams(dp(88),dp(88)));h.addView(center456("Мастер PRO",28,true));h.addView(center456("Управление заказами и командой",14,false));h.addView(center456("Magic System Center · "+version434(),14,true));LinearLayout c=card(content);row434(c,7,"Версия приложения",version434(),BLUE);row434(c,7,"Номер сборки",build434(),DARK);row434(c,4,"Облачная платформа","Firebase Firestore",DARK);row434(c,0,"Платформа","Android "+android.os.Build.VERSION.RELEASE,DARK);row434(c,5,"Тариф проекта","Spark (настроен)",DARK);LinearLayout a=card(content);a.addView(secondary("История обновлений",()->dialog4().setTitle("История обновлений").setMessage("4.13.4 · Magic System Center\n4.13.3 · Magic Identity\n4.13.2 · Magic Storage Pro\n4.13.1 · Magic Photo Zoom\n4.13.0 · Magic Attachments\n4.12.0 · Magic Voice\n4.11.5 · Magic Messenger UI Pro\n4.11.3 · Magic Messenger Notifications").setPositiveButton("Закрыть",null).show()));a.addView(secondary("Возможности приложения",()->dialog4().setTitle("Мастер PRO").setMessage("Заказы, клиенты, финансы, управление командой, рабочий мессенджер, голосовые сообщения, фото, документы и уведомления. Рабочая база хранится на устройстве и синхронизируется с Firestore при доступном соединении. Переписка хранится в облаке; резервные копии рабочих данных — отдельно на устройстве или в выбранном файле.").setPositiveButton("Закрыть",null).show()));}
+    private File[] copies434(){File[] f=backupDir48().listFiles((d,n)->n.endsWith(".json"));if(f==null)return new File[0];Arrays.sort(f,(a,b)->Long.compare(b.lastModified(),a.lastModified()));return f;}
+    private void backup434(){File[] fs=copies434();File latest=null;long stamp=0;for(File f:fs)try{JSONObject b=readLocal36(f);checkCopy36(b);if(b.optLong("createdAt",f.lastModified())>stamp){stamp=b.optLong("createdAt",f.lastModified());latest=f;}}catch(Exception ignored){}LinearLayout h=hero434("Последняя проверенная локальная копия",latest==null?"Нет копии":formatDate(new Date(stamp),"dd.MM.yyyy HH:mm"),latest==null?attentionColor44(7):GREEN);if(latest!=null)h.addView(center456(String.format(Locale.US,"%.1f КБ · На устройстве",latest.length()/1024.0),13,false));if(prefs().getBoolean("backupError36",false))h.addView(muted("Последнее автоматическое копирование завершилось ошибкой",13));LinearLayout c=card(content);row434(c,7,"Заказы",String.valueOf(orders.length()),DARK);row434(c,7,"Клиенты",String.valueOf(clientCount411(false)),DARK);row434(c,7,"Доп. расходы",String.valueOf(expenses.length()),DARK);if(cloudOwner48){LinearLayout a=card(content);Switch sw=new Switch(this);sw.setText("Ежедневная копия при запуске");sw.setTextColor(DARK);sw.setChecked(prefs().getBoolean("auto26",true));a.addView(sw);sw.setOnCheckedChangeListener((v,on)->{prefs().edit().putBoolean("auto26",on).apply();if(on){autoBackup();render();}});a.addView(muted("До 7 ежедневных копий; страховочные копии хранятся отдельно.",12));}if(can48("backupExport")){content.addView(button("Создать резервную копию",()->{try{writeLocal36("manual-"+System.currentTimeMillis()+".json");toast("Локальная копия создана");render();}catch(Exception e){log36("manualBackup434",e);toast("Не удалось создать копию");}}));content.addView(secondary("Экспорт в файл",()->createBackup()));}if(can48("backupExport")||can48("backupImport"))content.addView(secondary("История резервных копий · "+fs.length,()->backupHistory434()));if(can48("backupImport"))content.addView(secondary("Восстановить из файла",()->selectBackup()));content.addView(muted("Копии содержат персональные данные. Переписка и вложения не включаются. При восстановлении облачная база может измениться.",12));}
+    private void backupHistory434(){File[] fs=copies434();if(fs.length==0){toast("Копий пока нет");return;}String[] names=new String[fs.length];for(int i=0;i<fs.length;i++)names[i]=formatDate(new Date(fs[i].lastModified()),"dd.MM.yyyy HH:mm")+" · "+String.format(Locale.US,"%.1f КБ",fs[i].length()/1024.0)+"\n"+fs[i].getName();dialog4().setTitle("История резервных копий").setItems(names,(d,i)->{File f=fs[i];try{JSONObject b=readLocal36(f);checkCopy36(b);AlertDialog.Builder a=dialog4().setTitle("Копия проверена").setMessage(names[i]+"\nЗаказов: "+b.getJSONArray("orders").length()+"\nРасходов: "+(b.optJSONArray("expenses")==null?0:b.optJSONArray("expenses").length())).setNegativeButton("Закрыть",null);if(can48("backupImport"))a.setPositiveButton("Просмотр и восстановление",(x,w)->preview36(b));if(can48("backupExport"))a.setNeutralButton("Экспорт",(x,w)->{dailyExport=f;Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.addCategory(Intent.CATEGORY_OPENABLE);intent.setType("application/json");intent.putExtra(Intent.EXTRA_TITLE,f.getName());try{startActivityForResult(intent,203);}catch(Exception e){dailyExport=null;toast("Ошибка экспорта");}});a.show();}catch(Exception e){toast("Копия повреждена или несовместима");}}).show();}
+    private String syncLastEvent434=""; private String syncLogAccount434="";
+    private void syncLog434(){if(!cloudOwner48||!localReady48)return;String event=ownerSyncMessage491+" · очередь: "+pendingCloud491.size();if(event.equals(syncLastEvent434)&&uid48.equals(syncLogAccount434))return;syncLastEvent434=event;syncLogAccount434=uid48;String old=prefs().getString("syncLog434","");String next=formatDate(new Date(),"dd.MM HH:mm:ss")+" · "+event+"\n"+old;prefs().edit().putString("syncLog434",next.substring(0,Math.min(12000,next.length()))).apply();}
+    private void cloudSyncSettings49(){boolean online=hasInternet48();int waiting=pendingCloud491.size(),rejected=0;boolean queueOk=true;if(!cloudOwner48){waiting=0;try{JSONObject q=teamQueue494();Iterator<String> it=q.keys();while(it.hasNext()){String st=q.getJSONObject(it.next()).optString("state");if("rejected".equals(st))rejected++;else if(!"accepted".equals(st))waiting++;}}catch(Exception e){queueOk=false;}}String status=!online?"Нет интернета":cloudOwner48&&ownerSyncConflict491?"Конфликт синхронизации":!queueOk?"Ошибка очереди":rejected>0?"Есть отклонённые правки":waiting>0?"Ожидают отправки":cloudOwner48&&ownerSyncReady491?"Очередь пуста":"Проверка подключения";LinearLayout h=hero434("Magic Cloud",status,(!online||ownerSyncConflict491||rejected>0)?attentionColor44(3):BLUE);syncStatusLabel491=muted(cloudOwner48?ownerSyncMessage491+" · Ожидают отправки: "+pendingCloud491.size():"Назначенные заявки синхронизируются при подключении",13);h.addView(syncStatusLabel491);long last=prefs().getLong("syncConfirmed434",0);h.addView(center456(last==0?"Подтверждение сервера ещё не записано":"Последнее подтверждение: "+formatDate(new Date(last),"dd.MM HH:mm:ss"),12,false));LinearLayout c=card(content);row434(c,4,"Сеть",online?"Доступна":"Нет сети",online?GREEN:attentionColor44(3));TextView server=muted("Firestore: проверка…",13);c.addView(server);row434(c,4,"Локальная база",localReady48&&!blocked36?"Доступна":"Недоступна",localReady48&&!blocked36?GREEN:attentionColor44(7));row434(c,4,"Ожидают отправки",queueOk?String.valueOf(waiting):"Неизвестно",waiting>0?attentionColor44(3):DARK);row434(c,5,"Конфликты",cloudOwner48?(ownerSyncConflict491?"Обнаружен":"Не обнаружен"):queueOk?String.valueOf(rejected):"Неизвестно",ownerSyncConflict491||rejected>0?attentionColor44(3):DARK);LinearLayout data=card(content);data.addView(text("Локальные рабочие данные",17,true));row434(data,7,cloudOwner48?"Заказы":"Назначенные заявки",String.valueOf(orders.length()),DARK);if(cloudOwner48){row434(data,7,"Клиенты",String.valueOf(clientCount411(false)),DARK);row434(data,7,"Доп. расходы",String.valueOf(expenses.length()),DARK);}content.addView(button("Синхронизировать сейчас",()->retrySync434()));if(cloudOwner48&&ownerSyncConflict491)content.addView(secondary("Проверить конфликт",()->checkConflict434()));content.addView(secondary("Журнал синхронизации",()->dialog4().setTitle("Журнал синхронизации").setMessage(prefs().getString("syncLog434","События ещё не записаны")).setPositiveButton("Закрыть",null).show()));content.addView(secondary("Технические ошибки",()->journal36()));final String account=uid48;if(!online){server.setText("Firestore: не проверен без сети");return;}DocumentReference ref=cloudOwner48?ownerState49():db48.collection("users").document(account);ref.get(Source.SERVER).addOnCompleteListener(t->{if(!account.equals(uid48)||!server.isAttachedToWindow())return;server.setText(t.isSuccessful()?"Firestore: сервер ответил":"Firestore: нет подтверждения сервера");if(cloudOwner48&&t.isSuccessful()&&(!t.getResult().exists()||!"ready".equals(t.getResult().getString("phase")))){Button b=button("Первый перенос / продолжить перенос",()->confirmImport49());if(!prefs().getBoolean("cloudImported49",false))c.addView(b);}if(t.isSuccessful())prefs().edit().putLong("syncConfirmed434",System.currentTimeMillis()).apply();});syncLog434();}
+    private void retrySync434(){if(!hasInternet48()){toast("Нет интернета");return;}if(!cloudOwner48){nextTeamPoll494=0;pumpMaster494();render();return;}if(ownerSyncConflict491){checkConflict434();return;}if(ownerSyncBusy491||teamApplyBusy494||ownerSyncStarting491){toast("Синхронизация уже выполняется");return;}stopOwnerSync491();startOwnerSync491();toast("Запрошена повторная синхронизация");render();}
+    private void checkConflict434(){if(!cloudOwner48||!ownerSyncConflict491||!hasInternet48()||ownerSyncBusy491||teamApplyBusy494)return;if(pendingCloud491.isEmpty()){toast("Нет доступной очереди. Необходима проверка журнала; база не изменена");return;}final String account=uid48;final LinkedHashMap<String,Long> queue=new LinkedHashMap<>(pendingCloud491);final Map<String,String> local=currentLocal491();ArrayList<com.google.android.gms.tasks.Task<DocumentSnapshot>> tasks=new ArrayList<>();for(String key:queue.keySet())tasks.add(docForKey491(key).get(Source.SERVER));com.google.android.gms.tasks.Tasks.whenAllComplete(tasks).addOnCompleteListener(done->{if(!account.equals(uid48)||!cloudOwner48||!ownerSyncConflict491||!queue.equals(pendingCloud491)||!local.equals(currentLocal491())){toast("Данные изменились, повторите проверку");return;}StringBuilder conflicts=new StringBuilder();int i=0;boolean failed=false;for(String key:queue.keySet()){com.google.android.gms.tasks.Task<DocumentSnapshot> task=tasks.get(i++);if(!task.isSuccessful()){failed=true;continue;}DocumentSnapshot doc=task.getResult();long rev=revision491(doc),base=queue.get(key);String payload=local.get(key);boolean same=doc.exists()&&Boolean.TRUE.equals(doc.getBoolean("deleted"))==(payload==null)&&Objects.equals(doc.getString("json"),payload==null?"":payload);if(rev!=base&&!(base<Long.MAX_VALUE&&rev==base+1&&same)){String label=key.startsWith("o:")?"Заказ":key.startsWith("e:")?"Расход":"Карточки клиентов";if(key.startsWith("o:")&&payload!=null)try{label+=" №"+new JSONObject(payload).optLong("id");}catch(Exception ignored){}conflicts.append(label).append(": локальная ревизия ").append(base).append(", облачная ").append(rev).append("\n");}}if(failed){toast("Не удалось проверить все записи. Изменения сохранены");return;}if(conflicts.length()>0){dialog4().setTitle("Обнаружены различия").setMessage(conflicts+"\nАвтоматическая перезапись запрещена. Сохраните резервную копию перед ручным разбором.").setPositiveButton("Закрыть",null).show();return;}dialog4().setTitle("Безопасный повтор").setMessage("Ревизии допускают повторную отправку. Перед повтором будет создана страховочная копия.").setNegativeButton("Отмена",null).setPositiveButton("Повторить",(d,w)->{if(!account.equals(uid48)||!queue.equals(pendingCloud491)||!local.equals(currentLocal491()))return;try{writeLocal36("before-sync-retry-"+System.currentTimeMillis()+".json");stopOwnerSync491();ownerSyncConflict491=false;startOwnerSync491();render();}catch(Exception e){toast("Не удалось создать страховочную копию");}}).show();});}
+
     private void confirmImport49(){
         if(!cloudOwner48||!cloudAllowed48||importing49)return;
         dialog4().setTitle("Перенос базы в Firebase")
@@ -5170,7 +5158,7 @@ public class MainActivity extends Activity {
         if(settings39.isEmpty()){
             LinearLayout brand=horizontal(); brand.setBackground(shape(0xff193a70,16)); brand.setPadding(dp(12),dp(12),dp(12),dp(12));
             ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.masterpro_brand_mark); logo.setBackground(shape(0xfff4f7fc,14)); brand.addView(logo,new LinearLayout.LayoutParams(dp(48),dp(48)));
-            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия 4.13.3 Magic Identity",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
+            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия "+version434()+" Magic System Center",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
             LinearLayout accountGroup=settingsGroup39("Google Cloud");settingsRow39(accountGroup,4,"Учётная запись","Google · "+(cloudOwner48?"Владелец":"Мастер"));
             if(cloudOwner48)settingsRow39(accountGroup,4,"Управление доступом","Мастера, лицензии и блокировка");
             if(cloudOwner48)settingsRow39(accountGroup,4,"Облачное хранилище","Оценка и очистка переписки");
@@ -5183,7 +5171,7 @@ public class MainActivity extends Activity {
         if(settings39.startsWith("tf496/")){tfPage();return;}
         if(settings39.startsWith("team496/")){if(cloudOwner48)teamPage496();return;}
         if(settings39.equals("Управление доступом")){if(cloudOwner48){content.addView(action453("‹ Настройки",()->onBackPressed()));adminSettings48();}return;}
-        content.addView(settings39.equals("Облачное хранилище")?action453("‹ Все настройки",()->onBackPressed()):secondary("‹ Все настройки",()->onBackPressed()));
+        if(!systemCenter434())content.addView(settings39.equals("Облачное хранилище")?action453("‹ Все настройки",()->onBackPressed()):secondary("‹ Все настройки",()->onBackPressed()));
         if(settings39.equals("Учётная запись")){accountSettings48();return;}
         if(settings39.equals("Управление доступом")){if(cloudOwner48)adminSettings48();return;}
         if(settings39.equals("Синхронизация")){cloudSyncSettings49();return;}
@@ -5191,45 +5179,8 @@ public class MainActivity extends Activity {
         if(settings39.equals("Корзина")){LinearLayout g=card(content);settingsRow39(g,8,"Удалённые заказы","Заказов: "+trashOrders403().size());settingsRow39(g,8,"Удалённые клиенты","Клиентов: "+clientCount411(true));return;}
         if(settings39.equals("Удалённые заказы")){content.addView(secondary("‹ Корзина",()->onBackPressed()));trashScreen403();return;}
         if(settings39.equals("Удалённые клиенты")){content.addView(secondary("‹ Корзина",()->onBackPressed()));trashClientsScreen411();return;}
-        if(settings39.equals("Резервное копирование")){
-        LinearLayout c = card(content);
-
-        c.addView(text(
-            "Данные и резервные копии", 19, true));
-
-        c.addView(muted(
-            "Сохраните заказы, клиентов и финансы.", 14));
-
-        c.addView(text(
-            "Всего заказов: " + orders.length(), 16, true));
-
-        c.addView(text(
-            "Всего клиентов: " + clientCount411(false),
-            15, true));
-
-        c.addView(text(
-            "Дополнительных расходов: " + expenses.length(),
-            15, true));
-
-        Switch automatic=new Switch(this); automatic.setText("Ежедневная копия при запуске"); automatic.setTextColor(DARK); automatic.setChecked(prefs().getBoolean("auto26",true)); c.addView(automatic);
-        automatic.setOnCheckedChangeListener((v,on)->{prefs().edit().putBoolean("auto26",on).apply();if(on)autoBackup();});
-        c.addView(muted("Последняя копия: "+prefs().getString("backupDay26","нет")+" • до 7 копий в памяти приложения",13));
-        if(prefs().getBoolean("backupError36",false))c.addView(text("Последнее копирование завершилось ошибкой",14,true));
-        c.addView(secondary("Экспорт ежедневной копии",()->shareDailyBackup()));
-        c.addView(button(
-            "Создать резервную копию",
-            () -> createBackup()));
-
-        c.addView(secondary(
-            "Восстановить данные",
-            () -> selectBackup()));
-
-        c.addView(muted(
-            "Храните резервные копии в безопасном месте. " +
-            "Они содержат персональные данные клиентов.", 13));
-
-            return;
-        }
+        if(settings39.equals("Резервное копирование")){backup434();return;}
+        if(settings39.equals("О приложении")){about434();return;}
         if(settings39.equals("Оформление")||settings39.equals("Главный экран")){
             appearance469(); return;
         }
@@ -5246,7 +5197,7 @@ public class MainActivity extends Activity {
                 c.addView(button("Резервное копирование",()->openSettings39("Резервное копирование"))); c.addView(secondary("Журнал ошибок",()->openSettings39("Журнал ошибок"))); break;
             case "Журнал ошибок": c.addView(muted("Локальный технический журнал: просмотр, экспорт и очистка.",14)); c.addView(button("Открыть журнал",()->journal36())); break;
             case "О приложении":
-                c.addView(text("Мастер PRO 4.8.1 Google Cloud",18,true)); c.addView(muted("Профессиональный учёт ремонта",14)); c.addView(muted("Учёт заказов, клиентов и финансов. Рабочие данные хранятся локально на устройстве.",14)); break;
+                break;
         }
     }
     private void appearance469(){
@@ -5500,6 +5451,7 @@ public class MainActivity extends Activity {
             for(int i=0;i<a.length();i++){JSONObject o=a.getJSONObject(i);clients.add(clientKey(o));if(deleted401(o))continue;income+=received(o);cost+=o.optDouble("expense",0);if(isActive(o.optString("status")))active++;if(refused(o))refusedCount++;if("Выполнен".equals(o.optString("status")))done++;}
             for(int i=0;i<ex.length();i++)cost+=ex.getJSONObject(i).getDouble("amount");
             String msg="Дата: "+formatDate(new Date(b.optLong("createdAt")),"dd.MM.yyyy HH:mm")+"\nЗаказов: "+a.length()+"\nАктивных: "+active+"\nВыполнено: "+done+"\nОтказов: "+refusedCount+"\nКлиентов: "+clients.size()+"\nВыручка: "+money(income)+"\nРасходы: "+money(cost)+"\nПрибыль: "+money(income-cost)+"\n\nДанные будут заменены.";
+            if(cloudOwner48&&prefs().getBoolean("cloudImported49",false))msg+="\nВнимание: восстановление может изменить облачные записи и затронуть работу мастеров. Проверьте актуальность копии.";
             if(blocked36)msg+="\nОсновная база повреждена; исправную копию текущей базы создать невозможно.";
             dialog4().setTitle("Резервная копия проверена").setMessage(msg).setNegativeButton("Отмена",(d,w)->{if(blocked36)recovery36();}).setPositiveButton("Восстановить",(d,w)->{
                 try{
