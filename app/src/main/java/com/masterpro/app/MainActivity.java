@@ -924,7 +924,7 @@ public class MainActivity extends Activity {
         // Recovery if the compositor never reports a frame (e.g. activity immediately backgrounded).
         cloudHandler48.postDelayed(initialize, 1500);
         if (android.os.Build.VERSION.SDK_INT >= 29 && welcome.isHardwareAccelerated()) {
-            welcome.getViewTreeObserver().registerFrameCommitCallback(() -> welcome.post(initialize));
+            welcome.getViewTreeObserver().registerFrameCommitCallback(() -> welcome.postDelayed(initialize, 180));
         } else {
             welcome.getViewTreeObserver().addOnDrawListener(new android.view.ViewTreeObserver.OnDrawListener() {
                 private boolean started;
@@ -933,7 +933,7 @@ public class MainActivity extends Activity {
                     started = true;
                     welcome.post(() -> {
                         if (welcome.getViewTreeObserver().isAlive()) welcome.getViewTreeObserver().removeOnDrawListener(this);
-                        welcome.postOnAnimation(initialize);
+                        welcome.postDelayed(initialize, 180);
                     });
                 }
             });
@@ -944,13 +944,13 @@ public class MainActivity extends Activity {
     private void showIdentity433(){
         identityStarting433=true;
         FrameLayout shell=new FrameLayout(this);
-        View backdrop=new View(this){final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);@Override protected void onDraw(Canvas c){float w=getWidth(),h=getHeight();p.setShader(new LinearGradient(0,0,w,h,darkMode?0xff101827:0xfff5f7fd,darkMode?0xff192b46:0xffe4ecfc,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);p.setShader(null);p.setColor(darkMode?0xff203a60:0xffcbdff9);c.drawOval(w*.45f,-h*.29f,w*1.65f,h*.27f,p);p.setColor(darkMode?0xff24466a:0xffb7d9fa);c.drawOval(-w*.65f,h*.77f,w*1.08f,h*1.45f,p);p.setColor(darkMode?0xff173957:0xffd0e9fa);c.drawOval(w*.24f,h*.86f,w*1.7f,h*1.42f,p);}};
+        View backdrop=new View(this){final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);@Override protected void onDraw(Canvas c){float w=getWidth(),h=getHeight();p.setShader(new LinearGradient(0,0,w,h,darkMode?0xff101827:0xfff7f9fd,darkMode?0xff192b46:0xffe7effb,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);p.setShader(null);for(int i=0;i<3;i++){p.setColor(darkMode?new int[]{0xff203857,0xff24476e,0xff285785}[i]:new int[]{0xffdceafa,0xffb9dcfa,0xff80c1f6}[i]);float k=i*.12f;Path top=new Path();top.moveTo(0,0);top.lineTo(w*(.95f-k),0);top.cubicTo(w*.65f,h*.10f,w*.15f,h*(.12f-k*.18f),0,h*(.27f-k*.55f));top.close();c.drawPath(top,p);Path bottom=new Path();bottom.moveTo(w,h*(.68f+k));bottom.cubicTo(w*.72f,h*(.79f+k*.35f),w*.33f,h*.94f,0,h);bottom.lineTo(w,h);bottom.close();c.drawPath(bottom,p);}}};
         shell.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
         LinearLayout group=vertical();group.setGravity(Gravity.CENTER);group.setPadding(dp(20),0,dp(20),0);
         ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.masterpro_brand_mark);mark.setScaleType(ImageView.ScaleType.FIT_CENTER);group.addView(mark,new LinearLayout.LayoutParams(dp(132),dp(132)));
         TextView brand=text("Мастер PRO",32,true);brand.setGravity(Gravity.CENTER);SpannableString name=new SpannableString("Мастер PRO");name.setSpan(new android.text.style.ForegroundColorSpan(darkMode?0xff82aaff:0xff2563eb),7,10,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);brand.setText(name);brand.setPadding(0,dp(18),0,0);group.addView(brand);
         TextView subtitle=muted("Управление заказами и командой",14);subtitle.setGravity(Gravity.CENTER);subtitle.setPadding(0,dp(8),0,dp(24));group.addView(subtitle);
-        ProgressBar spin=new ProgressBar(this);spin.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(darkMode?0xff82aaff:0xff2563eb));spin.setContentDescription("Загрузка приложения");group.addView(spin,new LinearLayout.LayoutParams(dp(32),dp(32)));
+        ProgressBar spin=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);spin.setIndeterminate(true);spin.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(darkMode?0xff82aaff:0xff2563eb));spin.setContentDescription("Загрузка приложения");group.addView(spin,new LinearLayout.LayoutParams(dp(152),dp(8)));
         FrameLayout.LayoutParams gp=new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER);shell.addView(group,gp);setContentView(shell);
     }
 
@@ -6385,10 +6385,12 @@ public class MainActivity extends Activity {
             else if(kind==7){c.drawCircle(21,21,9,pen);c.drawLine(28,28,36,36,pen);}
             else if(kind==8){c.drawLine(14,28,24,18,pen);c.drawLine(24,18,34,28,pen);}
             else if(kind==9){c.drawLine(14,20,24,30,pen);c.drawLine(24,30,34,20,pen);}
-            else if(kind==5){Path bubble=new Path();bubble.moveTo(12,16);bubble.lineTo(36,16);bubble.quadTo(40,16,40,20);bubble.lineTo(40,28);bubble.quadTo(40,32,36,32);bubble.lineTo(23,32);bubble.lineTo(17,37);bubble.lineTo(18,32);bubble.lineTo(12,32);bubble.quadTo(8,32,8,28);bubble.lineTo(8,20);bubble.quadTo(8,16,12,16);c.drawPath(bubble,pen);c.drawLine(15,22,33,22,pen);c.drawLine(15,27,27,27,pen);}
+            else if(kind==5){
+                Path rear=new Path();rear.moveTo(25,19);rear.cubicTo(45,13,48,36,33,37);rear.lineTo(40,42);rear.lineTo(29,38);rear.cubicTo(22,38,17,33,17,29);pen.setColor(darkMode?0xff80baff:0xff359bf4);c.drawPath(rear,pen);
+                Path front=new Path();front.moveTo(12,9);front.cubicTo(3,9,2,20,7,26);front.lineTo(5,34);front.lineTo(15,29);front.lineTo(25,29);front.cubicTo(39,29,39,9,25,9);front.close();pen.setStyle(Paint.Style.FILL);pen.setColor(BG);c.drawPath(front,pen);pen.setStyle(Paint.Style.STROKE);pen.setColor(color);c.drawPath(front,pen);pen.setStyle(Paint.Style.FILL);for(int i=0;i<3;i++)c.drawCircle(13+i*7,19,1.65f,pen);}
             else if(kind==6){c.drawCircle(18,20,5,pen);c.drawCircle(30,20,5,pen);c.drawCircle(24,16,5,pen);c.drawArc(10,23,26,37,180,180,false,pen);c.drawArc(22,23,38,37,180,180,false,pen);c.drawArc(14,19,34,39,180,180,false,pen);}
             else {c.drawLine(32,12,20,24,pen);c.drawLine(20,24,32,36,pen);c.drawLine(20,24,38,24,pen);}
-            if((kind==0||kind==5)&&count>0){pen.setStyle(Paint.Style.FILL);pen.setColor(0xff28569a);c.drawCircle(37,10,10,pen);pen.setColor(Color.WHITE);pen.setTextSize(count>99?8:11);pen.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));pen.setTextAlign(Paint.Align.CENTER);c.drawText(count>99?"99+":String.valueOf(count),37,10-(pen.ascent()+pen.descent())/2,pen);}
+            if((kind==0||kind==5)&&count>0){pen.setStyle(Paint.Style.FILL);pen.setColor(kind==5?0xffe5484d:0xff28569a);c.drawCircle(37,10,10,pen);pen.setColor(Color.WHITE);pen.setTextSize(count>99?8:11);pen.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));pen.setTextAlign(Paint.Align.CENTER);c.drawText(count>99?"99+":String.valueOf(count),37,10-(pen.ascent()+pen.descent())/2,pen);}
             c.restore();
         }
         @Override protected void onAttachedToWindow(){super.onAttachedToWindow();if(kind==0&&NOTICE_BELL_TAG4973.equals(getTag())&&cloudAllowed48)count(NotificationWorker.unread(MainActivity.this,uid48));if(kind==5&&"mp_chat411".equals(getTag())&&cloudAllowed48){cloudHandler48.post(()->{if(isAttachedToWindow()){startChatSummaries411();count(chatUnread411());}});}}
