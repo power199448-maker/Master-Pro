@@ -1,6 +1,6 @@
 package com.masterpro.app;
 
-// Мастер PRO 4.9.9.1 Magic Brand. Основа: MainActivity 4.9.6.3.
+// Мастер PRO 4.10.0 Magic History. Основа: MainActivity 4.9.6.3.
 // Основа: проверенная версия 4.9 (296 заказов в Firestore); финансы и лицензии сохранены.
 
 import android.app.*;
@@ -707,7 +707,7 @@ public class MainActivity extends Activity {
         LinearLayout outer=vertical();outer.setBackgroundColor(BG);outer.setGravity(Gravity.CENTER);outer.setPadding(dp(24),dp(24),dp(24),dp(24));
         ScrollView sv=new ScrollView(this);sv.setFillViewport(true);sv.addView(outer);setContentView(sv);
         LinearLayout brandRow=horizontal();brandRow.setGravity(Gravity.CENTER);ImageView brandMark=new ImageView(this);brandMark.setImageResource(R.drawable.masterpro_brand_mark);brandMark.setScaleType(ImageView.ScaleType.FIT_CENTER);brandRow.addView(brandMark,new LinearLayout.LayoutParams(dp(54),dp(54)));TextView brand=text("Мастер PRO",28,true);brand.setTextColor(BLUE);brand.setGravity(Gravity.CENTER);brandRow.addView(brand);outer.addView(brandRow);
-        TextView caption=text("GOOGLE CLOUD · 4.9.9.1",12,true);caption.setTextColor(MUTED);caption.setGravity(Gravity.CENTER);outer.addView(caption);
+        TextView caption=text("GOOGLE CLOUD · 4.10.0",12,true);caption.setTextColor(MUTED);caption.setGravity(Gravity.CENTER);outer.addView(caption);
         LinearLayout panel=vertical();panel.setPadding(dp(20),dp(22),dp(20),dp(22));panel.setBackground(shape(surface,18));
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.setMargins(0,dp(22),0,0);outer.addView(panel,cp);
         panel.addView(text(title,21,true));TextView msg=muted(message,14);msg.setPadding(0,dp(8),0,dp(12));panel.addView(msg);
@@ -1342,6 +1342,7 @@ public class MainActivity extends Activity {
         if(type.equals("Выезд на дом")&&!address.isEmpty())action456(actions,"Карта",6,()->openAddress(address));
         action456(actions,"Копия",8,()->copy35(o));if(cloudOwner48){action456(actions,"Дубль",7,()->duplicateOrder(detailOrder451));action456(actions,"Напомнить",9,()->reminder35(o));}body.addView(actions);
         if(cloudOwner48)assignmentCard493(body,o);else teamCard494(body,o);
+        if(cloudOwner48)body.addView(secondary("История изменений  ›",()->showHistory410(o)));
         if(cloudOwner48&&!tfMaster(o).isEmpty())tfOrderCard(body,o);
         if(cloudOwner48||balanceRight497("reward")||balanceRight497("price")||balanceRight497("cost")){LinearLayout fin=card(body);fin.setPadding(dp(12),dp(10),dp(12),dp(10));double gross=balanceValue497(o,"price"),cost=balanceValue497(o,"cost"),net=balanceValue497(o,"reward");
         fin.addView(muted(cloudOwner48?(isActive(status)?"Расчётный чистый доход":"Чистый доход"):(isActive(status)?"Расчётный заработок мастера":"Заработок мастера"),13));TextView netText=text(balanceLabel497(net,"reward"),30,true);netText.setTextColor(net<0?RED:net>0?GREEN:DARK);fin.addView(netText);line454(fin);
@@ -1357,6 +1358,65 @@ public class MainActivity extends Activity {
         if(refused(o)){LinearLayout refusal=card(body);value456(refusal,"Причина отказа",o.optString("refusalReason"),false);value456(refusal,"Комментарий",o.optString("refusalComment"),false);if(refusal.getChildCount()==0)body.removeView(refusal);}
         if(!cloudOwner48&&!refused(o)&&!deleted401(o)&& (isActive(status)||"Выполнен".equals(status))){final int idx=detailOrder451;boolean done="Выполнен".equals(status);Button finish=button(done?"Внести изменения":"Закрыть заказ",()->editOrder(idx,null,true));finish.setEnabled(can48("ordersEdit")&&(done||right495("editStatus495")));if(!finish.isEnabled())finish.setAlpha(.55f);body.addView(finish);}
         long reminder=prefs().getLong("remTime35_"+o.optLong("id"),0);if(reminder>0){LinearLayout rem=card(body);value456(rem,"Напоминание",formatDate(new Date(reminder),"dd.MM.yyyy HH:mm"),false);}
+    }
+    // 4.10.0 Magic History: immutable owner-only event documents, one per committed edit.
+    private CollectionReference historyRef410(DocumentReference order){return order.collection("history410");}
+    private Map<String,Object> historyBase410(String actor,long revision,String source){
+        Map<String,Object> h=new HashMap<>();h.put("actor",actor);h.put("revision",revision);h.put("source",source);h.put("at",FieldValue.serverTimestamp());return h;
+    }
+    private Map<String,Object> ownerHistory410(JSONObject before,JSONObject after,String actor,long revision){
+        Map<String,Object> h=historyBase410(actor,revision,"owner");
+        if(before==null&&after==null)return null;
+        if(before==null){h.put("created",true);if(after!=null){h.put("statusAfter",after.optString("status"));h.put("assignmentAfter",historyAssignee410(after,uid48));h.put("priceAfter",tfCents(refused(after)?received(after):after.optDouble("price",0)));h.put("costAfter",tfCents(after.optDouble("expense",0)));}return h;}
+        if(after==null){h.put("removed",true);return h;}
+        if(deleted401(before)!=deleted401(after))h.put(deleted401(after)?"archived":"restored",true);
+        if(!before.optString("status").equals(after.optString("status"))){h.put("statusBefore",before.optString("status"));h.put("statusAfter",after.optString("status"));}
+        if(!before.optString("assignedUid493").equals(after.optString("assignedUid493"))){h.put("assignmentBefore",historyAssignee410(before,uid48));h.put("assignmentAfter",historyAssignee410(after,uid48));}
+        long bp=tfCents(refused(before)?received(before):before.optDouble("price",0)),ap=tfCents(refused(after)?received(after):after.optDouble("price",0)),bc=tfCents(before.optDouble("expense",0)),ac=tfCents(after.optDouble("expense",0));
+        if(bp!=ap){h.put("priceBefore",bp);h.put("priceAfter",ap);}
+        if(bc!=ac){h.put("costBefore",bc);h.put("costAfter",ac);}
+        if(!before.optString("problem").equals(after.optString("problem")))h.put("problemChanged",true);
+        if(!before.optString("notes").equals(after.optString("notes")))h.put("notesChanged",true);
+        for(String k:new String[]{"name","phone","address","device","type","date","source"})if(!before.optString(k).equals(after.optString(k))){h.put("detailsChanged",true);break;}
+        return h.size()==4?null:h;
+    }
+    private String historyAssignee410(JSONObject o,String owner){String id=o.optString("assignedUid493");return id.isEmpty()?"Не назначен":id.equals(owner)?"Владелец":o.optString("assignedName493",id);}
+    private String historyActor410(String id){if(uid48.equals(id))return "Владелец";DocumentSnapshot u=profiles495.get(id);if(u!=null)return masterName495(u);for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(o!=null&&id.equals(o.optString("assignedUid493"))&&!o.optString("assignedName493").isEmpty())return o.optString("assignedName493");}return "Мастер · "+shortUid48(id);}
+    private void showHistory410(JSONObject o){
+        if(!cloudOwner48||!cloudAllowed48)return;
+        String id=o.optString("cloudId49"),account=uid48;if(id.isEmpty()){toast("История появится после синхронизации заказа");return;}
+        ScrollView scroll=new ScrollView(this);LinearLayout content=vertical();content.setPadding(dp(16),dp(8),dp(16),dp(12));scroll.addView(content);
+        AlertDialog dlg=dialog4().setTitle("История заказа "+orderNumber(o)).setView(scroll).setPositiveButton("Закрыть",null).create();
+        dlg.show();
+        CollectionReference ref=historyRef410(db48.collection("ownerData").document(account).collection("orders").document(id));
+        loadHistory410(ref,content,dlg,account,null);
+    }
+    private void loadHistory410(CollectionReference ref,LinearLayout content,AlertDialog dlg,String account,DocumentSnapshot cursor){
+        TextView loading=muted("Загрузка истории…",13);content.addView(loading);
+        Query q=ref.orderBy("revision",Query.Direction.DESCENDING).limit(30);if(cursor!=null)q=q.startAfter(cursor);
+        q.get(Source.SERVER).addOnCompleteListener(t->{
+            if(!dlg.isShowing()||!cloudOwner48||!cloudAllowed48||!account.equals(uid48)||isDestroyed())return;
+            content.removeView(loading);
+            if(!t.isSuccessful()){content.addView(muted("Не удалось загрузить историю. Проверь интернет и правила Firebase.",13));Button retry=secondary("Повторить",()->{content.removeAllViews();loadHistory410(ref,content,dlg,account,null);});content.addView(retry);return;}
+            java.util.List<DocumentSnapshot> docs=t.getResult().getDocuments();
+            if(docs.isEmpty()&&cursor==null)content.addView(muted("Нет записей. История ведётся с версии 4.10.0 после синхронизации.",14));
+            for(DocumentSnapshot d:docs){
+                LinearLayout c=card(content);String actor=d.getString("actor");Timestamp at=d.getTimestamp("at");
+                TextView who=text(historyActor410(actor==null?"":actor),16,true);c.addView(who);if(actor!=null&&!actor.isEmpty()&&!account.equals(actor)&&!profiles495.containsKey(actor)){db48.collection("users").document(actor).get(Source.SERVER).addOnSuccessListener(u->{if(dlg.isShowing()&&cloudOwner48&&cloudAllowed48&&account.equals(uid48)&&u.exists()){profiles495.put(actor,u);who.setText(masterName495(u));}});}c.addView(muted(at==null?"Время уточняется":formatDate(at.toDate(),"dd.MM.yyyy HH:mm"),12));
+                if(Boolean.TRUE.equals(d.getBoolean("created")))c.addView(text("Заказ создан",15,true));
+                if(Boolean.TRUE.equals(d.getBoolean("removed")))c.addView(text("Заказ удалён",15,true));
+                if(Boolean.TRUE.equals(d.getBoolean("archived")))c.addView(text("Заказ в архиве",15,true));
+                if(Boolean.TRUE.equals(d.getBoolean("restored")))c.addView(text("Заказ восстановлен",15,true));
+                String a=d.getString("statusBefore"),b=d.getString("statusAfter");if(b!=null&&!Objects.equals(a,b))value456(c,"Статус",a==null?b:a+" → "+b,false);
+                a=d.getString("assignmentBefore");b=d.getString("assignmentAfter");if(b!=null)value456(c,"Исполнитель",a==null?b:a+" → "+b,false);
+                for(String k:new String[]{"price","cost"}){Long old=d.getLong(k+"Before"),now=d.getLong(k+"After");if(now!=null)value456(c,k.equals("price")?"Стоимость":"Расходы",old==null?tfMoney(now):tfMoney(old)+" → "+tfMoney(now),false);}
+                if(Boolean.TRUE.equals(d.getBoolean("problemChanged")))c.addView(text("Изменена неисправность",14,false));
+                if(Boolean.TRUE.equals(d.getBoolean("notesChanged")))c.addView(text("Изменены проделанные работы",14,false));
+                if(Boolean.TRUE.equals(d.getBoolean("detailsChanged")))c.addView(text("Изменены данные заказа",14,false));
+                if("master".equals(d.getString("source"))&&Objects.equals(d.getString("statusBefore"),d.getString("statusAfter"))&&!Boolean.TRUE.equals(d.getBoolean("problemChanged"))&&!Boolean.TRUE.equals(d.getBoolean("notesChanged"))&&d.getLong("priceAfter")==null&&d.getLong("costAfter")==null)c.addView(muted("Сохранение без видимых изменений",13));
+            }
+            if(docs.size()==30){final DocumentSnapshot last=docs.get(docs.size()-1);Button more=secondary("Показать ещё",()->{});more.setOnClickListener(v->{content.removeView(more);loadHistory410(ref,content,dlg,account,last);});content.addView(more);}
+        });
     }
     private void financeLine451(LinearLayout parent,String label,String value,int color,Runnable action){LinearLayout row=horizontal();row.setMinimumHeight(dp(action==null?28:48));row.setGravity(Gravity.CENTER_VERTICAL);row.addView(muted(label,13),new LinearLayout.LayoutParams(0,-2,1));TextView amount=text(value+(action==null?"":"  ›"),15,true);amount.setMaxLines(2);amount.setGravity(Gravity.END);amount.setTextColor(color);row.addView(amount);if(action!=null)row.setOnClickListener(v->action.run());parent.addView(row);}
     private void render() {
@@ -4560,6 +4620,10 @@ public class MainActivity extends Activity {
                     if(account.equals(next))next="";
                     data.put("teamUid",next);
                     String id=key.substring(2);
+                    JSONObject beforeHistory=null;
+                    if(existing.exists()&&!Boolean.TRUE.equals(existing.getBoolean("deleted"))&&existing.getString("json")!=null){beforeHistory=new JSONObject(existing.getString("json"));applyLive497(beforeHistory,existing);}
+                    Map<String,Object> history=ownerHistory410(beforeHistory,order,account,rev+1);
+                    if(history!=null)tx.set(historyRef410(ref).document("owner_"+(rev+1)),history);
                     if(prior!=null&&!prior.isEmpty()&&!prior.equals(next))tx.delete(teamRef493(prior,id));
                     if(!next.isEmpty()){tx.set(teamRef493(next,id),projection493(order,account,rev+1));tfWriteOrderViews496(tx,next,id,order,rev+1);}
                 }catch(Exception e){throw new FirebaseFirestoreException("Некорректное назначение",FirebaseFirestoreException.Code.INVALID_ARGUMENT);}
@@ -4754,6 +4818,20 @@ public class MainActivity extends Activity {
             Map<String,Object> shared=new HashMap<>();shared.put("status",status);shared.put("problem",problem);shared.put("notes",notes);shared.put("completedAtLocal",done);shared.put("liveRequest497",rid);shared.put("priceRevision497",priceRev==null?base:priceRev);shared.put("revision",base+1);shared.put("updatedAt",FieldValue.serverTimestamp());
             Map<String,Object> hidden=new HashMap<>();hidden.put("live497",overlay);hidden.put("revision",base+1);hidden.put("updatedAt",FieldValue.serverTimestamp());
             shared.put("costRevision498",costRev==null?(priceRev==null?base:priceRev):costRev);
+            Map<String,Object> history=historyBase410(account,base+1,"master");
+            history.put("statusBefore",before);history.put("statusAfter",status);
+            history.put("problemChanged",!Objects.equals(problem,doc.getString("problem")));
+            history.put("notesChanged",!Objects.equals(notes,doc.getString("notes")));
+            // All reads precede all writes. An edit-only permission does not grant a read.
+            for(int j=0;j<TF_EDIT_FIELDS496.length;j++){
+                String k=TF_EDIT_FIELDS496[j];String kind=j==0?"price":"cost";
+                if(!p.has(k))continue;
+                if(balanceRight497(kind)){
+                    DocumentSnapshot oldMoney=tx.get(tfOrderView496(account,id,kind));
+                    Long old=oldMoney.getLong("cents");if(old!=null)history.put(kind+"Before",old);
+                }
+                history.put(kind+"After",p.optLong(k,-1));
+            }
             for(int j=0;j<TF_EDIT_FIELDS496.length;j++){
                 String k=TF_EDIT_FIELDS496[j];if(!p.has(k))continue;
                 long cents=p.optLong(k,-1);if(cents<0||cents>100000000000000L)throw new FirebaseFirestoreException("Invalid amount",FirebaseFirestoreException.Code.INVALID_ARGUMENT);
@@ -4762,7 +4840,8 @@ public class MainActivity extends Activity {
                 Map<String,Object> moneyDoc=new HashMap<>();moneyDoc.put("cents",cents);moneyDoc.put("revision",base+1);moneyDoc.put("updatedAt",FieldValue.serverTimestamp());
                 tx.set(tfOrderView496(account,id,kind),moneyDoc);
             }
-            tx.update(team,shared);tx.update(priv,hidden);return base+1;
+            tx.update(team,shared);tx.update(priv,hidden);
+            tx.set(historyRef410(priv).document(rid),history);return base+1;
         }).addOnCompleteListener(t->{
             if(!masterCurrent494(account,epoch))return;masterBusy494=false;
             if(t.isSuccessful()){
@@ -4845,7 +4924,7 @@ public class MainActivity extends Activity {
             if(!doc.exists()||Boolean.TRUE.equals(doc.getBoolean("deleted"))||!master.equals(doc.getString("teamUid"))||!projection.exists()||revision491(doc)!=base||revision491(projection)!=base||!account.equals(projection.getString("ownerUid"))){rejectRequest494(tx,request,"conflict");return false;}
             final Map<String,Object> data,projected;final long next;
             try{
-                JSONObject o=new JSONObject(doc.getString("json"));applyLive497(o,doc);String status=edit.getString("status"),problem=edit.getString("problem"),notes=edit.getString("notes");Long changed=edit.getLong("changedAtLocal");Timestamp created=edit.getTimestamp("createdAt");
+                JSONObject o=new JSONObject(doc.getString("json"));applyLive497(o,doc);JSONObject beforeHistory=new JSONObject(o.toString());String status=edit.getString("status"),problem=edit.getString("problem"),notes=edit.getString("notes");Long changed=edit.getLong("changedAtLocal");Timestamp created=edit.getTimestamp("createdAt");
                 if(deleted401(o)||!master.equals(o.optString("assignedUid493"))||!id.equals(o.optString("cloudId49"))||status==null||!validStatus494(o.optString("status"),status)||problem==null||notes==null||problem.length()>TEAM_TEXT494||notes.length()>TEAM_TEXT494||changed==null||changed<=0||created==null){rejectRequest494(tx,request,"invalid");return false;}
                 if(!allowedFields495(rights493(lic),o.optString("status"),o.optString("problem"),o.optString("notes"),status,problem,notes)){rejectRequest494(tx,request,"access");return false;}
                 long stamp=Math.min(changed,created.toDate().getTime());if(!status.equals(o.optString("status"))){recordStatus(o,status);if("Выполнен".equals(status))o.put("completedAt",stamp);}
@@ -4855,6 +4934,8 @@ public class MainActivity extends Activity {
                 JSONArray validate=new JSONArray();validate.put(o);validateBackup(validate);
                 next=base+1;data=new HashMap<>();data.put("json",payload);data.put("revision",next);data.put("updatedAt",FieldValue.serverTimestamp());data.put("live497",FieldValue.delete());data.put("priceCents496",FieldValue.delete());data.put("costCents496",FieldValue.delete());
                 projected=projection493(o,account,next);
+                Map<String,Object> history=ownerHistory410(beforeHistory,o,master,next);
+                if(history!=null)tx.set(historyRef410(privateOrder).document("legacy_"+next),history);
             }catch(Exception e){rejectRequest494(tx,request,"invalid");return false;}
             tx.update(privateOrder,data);tx.set(team,projected);try{tfWriteOrderViews496(tx,master,id,new JSONObject((String)data.get("json")),next);}catch(JSONException e){throw new FirebaseFirestoreException("Finance JSON",FirebaseFirestoreException.Code.INVALID_ARGUMENT);}tx.update(request,"state","accepted","resultRevision",next,"resolvedAt",FieldValue.serverTimestamp());return true;
         }).addOnCompleteListener(t->{
@@ -5064,7 +5145,7 @@ public class MainActivity extends Activity {
         if(settings39.isEmpty()){
             LinearLayout brand=horizontal(); brand.setBackground(shape(0xff193a70,16)); brand.setPadding(dp(12),dp(12),dp(12),dp(12));
             ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.masterpro_brand_mark); logo.setBackground(shape(0xfff4f7fc,14)); brand.addView(logo,new LinearLayout.LayoutParams(dp(48),dp(48)));
-            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия 4.9.9.1 Magic Brand",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
+            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия 4.10.0 Magic History",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
             LinearLayout accountGroup=settingsGroup39("Google Cloud");settingsRow39(accountGroup,4,"Учётная запись","Google · "+(cloudOwner48?"Владелец":"Мастер"));
             if(cloudOwner48)settingsRow39(accountGroup,4,"Управление доступом","Мастера, лицензии и блокировка");
             settingsRow39(accountGroup,4,"Синхронизация",cloudOwner48?"Автоматически · Firebase Firestore":"Назначенные заявки · Team Sync");
