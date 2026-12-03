@@ -1865,6 +1865,9 @@ public class MainActivity extends Activity {
         final int kind; final Paint pen=new Paint(3); OrderIcon391(int kind){super(MainActivity.this);this.kind=kind;}
         @Override protected void onDraw(Canvas c){super.onDraw(c);c.save();float scale=Math.min(getWidth(),getHeight())/42f;c.translate((getWidth()-42*scale)/2,(getHeight()-42*scale)/2);c.scale(scale,scale);c.translate(9,9);pen.setColor(BLUE);pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(1.8f);pen.setStrokeCap(Paint.Cap.ROUND);pen.setStrokeJoin(Paint.Join.ROUND);
             if(kind==0){for(int y=5;y<=19;y+=7)c.drawLine(2,y,22,y,pen);c.drawCircle(8,5,2,pen);c.drawCircle(16,12,2,pen);c.drawCircle(8,19,2,pen);}
+            else if(kind==7){c.drawCircle(21,21,9,pen);c.drawLine(28,28,36,36,pen);}
+            else if(kind==8){c.drawLine(14,28,24,18,pen);c.drawLine(24,18,34,28,pen);}
+            else if(kind==9){c.drawLine(14,20,24,30,pen);c.drawLine(24,30,34,20,pen);}
             else if(kind==5){c.drawRoundRect(10,11,38,32,7,7,pen);c.drawLine(16,32,13,39,pen);c.drawLine(13,39,24,32,pen);c.drawLine(17,21,31,21,pen);c.drawLine(17,26,27,26,pen);}
             else if(kind==1){c.drawRoundRect(4,3,20,16,2,2,pen);c.drawLine(2,20,22,20,pen);c.drawLine(4,16,2,20,pen);c.drawLine(20,16,22,20,pen);}
             else if(kind==2){c.drawRoundRect(2,3,22,16,2,2,pen);c.drawLine(12,16,12,21,pen);c.drawLine(7,21,17,21,pen);}
@@ -5767,6 +5770,26 @@ public class MainActivity extends Activity {
     private TextView chatTitle411;
     private String chatSearch411="";
     private String chatFilter414="";
+    private LinearLayout searchHeader415;
+    private View normalHeader415, jump415;
+    private EditText searchInput415;
+    private TextView searchCount415;
+    private final ArrayList<View> matches415=new ArrayList<>();
+    private int match415=-1;
+    private boolean searching415;
+    private boolean nearBottom415(){return chatScroll411==null||chatBubbles411==null||chatBubbles411.getHeight()-chatScroll411.getHeight()-chatScroll411.getScrollY()<dp(80);}
+    private void jumpState415(){if(jump415!=null)jump415.setVisibility(!searching415&&!nearBottom415()?View.VISIBLE:View.GONE);}
+    private void jumpBottom415(){final ScrollView sc=chatScroll411;if(sc!=null)sc.post(()->{if(sc==chatScroll411){sc.scrollTo(0,Math.max(0,chatBubbles411.getHeight()-sc.getHeight()));jumpState415();}});}
+    private View chatTool415(int kind,String desc,Runnable run){NoticeIcon4973 v=new NoticeIcon4973(kind,link456());v.setContentDescription(desc);v.setFocusable(true);v.setOnClickListener(x->run.run());feedback47(v);return v;}
+    private void showSearch415(boolean open){
+        if(normalHeader415==null||searchHeader415==null)return;
+        searching415=open;normalHeader415.setVisibility(open?View.GONE:View.VISIBLE);searchHeader415.setVisibility(open?View.VISIBLE:View.GONE);
+        if(open){searchInput415.requestFocus();searchInput415.post(()->((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(searchInput415,InputMethodManager.SHOW_IMPLICIT));}
+        else{((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(searchInput415.getWindowToken(),0);searchInput415.setText("");chatFilter414="";match415=-1;drawChatMessages411(false);}
+        jumpState415();
+    }
+    private void selectMatch415(int delta){if(matches415.isEmpty()){match415=-1;if(searchCount415!=null)searchCount415.setText("0");return;}match415=(match415+delta+matches415.size())%matches415.size();if(searchCount415!=null)searchCount415.setText((match415+1)+"/"+matches415.size());final View row=matches415.get(match415);final ScrollView sc=chatScroll411;sc.post(()->{if(sc==chatScroll411&&row.getParent()==chatBubbles411)sc.smoothScrollTo(0,Math.max(0,row.getTop()-sc.getHeight()/3));});}
+
     private TextView chatReplyBar414;
     private DocumentSnapshot chatReply414;
     private String chatDraftKey414(String room){return "draft414_"+room;}
@@ -5780,7 +5803,7 @@ public class MainActivity extends Activity {
         boolean mine=account.equals(d.getString("sender"));
         ArrayList<String> actions=new ArrayList<>(Arrays.asList("Ответить","Копировать","Переслать"));
         if(mine){actions.add("Редактировать");actions.add("Удалить");}
-        dialog4().setItems(actions.toArray(new String[0]),(dlg,i)->{
+        chatActionMenu415(actions,i->{
             if(!chatOpen411()||!room.equals(chatRoom411)||!account.equals(uid48))return;
             String value=d.getString("text");if(value==null)value="";
             switch(actions.get(i)){
@@ -5790,7 +5813,12 @@ public class MainActivity extends Activity {
                 case "Редактировать":EditText e=new EditText(this);styleInput(e);e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(4000)});e.setText(value);dialog4().setTitle("Редактировать сообщение").setView(e).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",(x,j)->{String v=e.getText().toString().trim();if(!v.isEmpty()&&account.equals(uid48))chatChange414(room,d,v,false);}).show();break;
                 case "Удалить":dialog4().setTitle("Удалить сообщение у всех?").setNegativeButton("Отмена",null).setPositiveButton("Удалить",(x,j)->{if(account.equals(uid48))chatChange414(room,d,"Сообщение удалено",true);}).show();break;
             }
-        }).show();
+        });
+    }
+    private void chatActionMenu415(ArrayList<String> actions,java.util.function.IntConsumer action){
+        final Dialog menu=new Dialog(this);LinearLayout panel=vertical();panel.setBackground(shape(surface,20));panel.setPadding(dp(8),dp(6),dp(8),dp(6));
+        for(int i=0;i<actions.size();i++){final int index=i;TextView item=text(actions.get(i),16,false);item.setGravity(Gravity.CENTER_VERTICAL);item.setPadding(dp(16),0,dp(16),0);item.setTextColor(actions.get(i).equals("Удалить")?RED:link456());feedback47(item);panel.addView(item,new LinearLayout.LayoutParams(-1,dp(48)));item.setOnClickListener(v->{menu.dismiss();action.accept(index);});}
+        menu.setContentView(panel);Window w=menu.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(dp(250),-2);}menu.show();if(w!=null)w.setLayout(dp(250),-2);
     }
     private void chatChange414(String room,DocumentSnapshot d,String value,boolean deleted){
         DocumentReference ref=chatRef411(room);DocumentReference message=ref.collection("messages").document(d.getId());final String account=uid48;
@@ -5854,7 +5882,7 @@ public class MainActivity extends Activity {
     private int chatUnread411(){int n=0;for(Map.Entry<String,DocumentSnapshot> entry:chatLatest411.entrySet()){DocumentSnapshot d=entry.getValue();if(d.exists()&&!uid48.equals(d.getString("sender"))&&chatMillis411(d.getTimestamp("at"))>chatPrefs411().getLong(entry.getKey(),0))n++;}return n;}
     private void chatBadge411(){View contentView=findViewById(android.R.id.content);if(contentView==null)return;View v=contentView.findViewWithTag("mp_chat411");if(v instanceof NoticeIcon4973)((NoticeIcon4973)v).count(chatUnread411());}
     private View chatIcon411(){NoticeIcon4973 v=new NoticeIcon4973(5,link456());v.setTag("mp_chat411");v.count(chatUnread411());v.setContentDescription("Сообщения");v.setOnClickListener(x->openMessenger411());return v;}
-    private void stopChatRoom411(){chatReply414=null;chatReplyBar414=null;chatFilter414="";if(chatMessages411!=null){chatMessages411.remove();chatMessages411=null;}if(chatReceipt411!=null){chatReceipt411.remove();chatReceipt411=null;}chatSnapshot411=null;chatOtherRead411=null;chatReadSent411=0;chatRoom411="";}
+    private void stopChatRoom411(){searching415=false;normalHeader415=null;searchHeader415=null;searchInput415=null;searchCount415=null;jump415=null;matches415.clear();match415=-1;chatReply414=null;chatReplyBar414=null;chatFilter414="";if(chatMessages411!=null){chatMessages411.remove();chatMessages411=null;}if(chatReceipt411!=null){chatReceipt411.remove();chatReceipt411=null;}chatSnapshot411=null;chatOtherRead411=null;chatReadSent411=0;chatRoom411="";}
     private void stopMessenger411(){stopChatRoom411();for(ListenerRegistration r:chatSummaries411.values())r.remove();chatSummaries411.clear();for(String room:new ArrayList<>(presenceWatches412.keySet()))unwatchPresence412(room);chatLatest411.clear();chatNames411.clear();chatAccount411="";chatRosterBusy411=false;chatOwnName411="Мастер";Dialog d=messenger411;messenger411=null;if(d!=null)d.dismiss();chatList411=null;}
     private void chatSummary411(String room){if(chatSummaries411.containsKey(room))return;chatSummaries411.put(room,chatRef411(room).addSnapshotListener((doc,error)->{if(!chatValid411())return;if(error==null&&doc!=null){chatLatest411.put(room,doc);chatBadge411();if(chatOpen411()&&chatRoom411.isEmpty())drawChatList411();}}));}
     private void startChatSummaries411(){if(!cloudAllowed48||uid48.isEmpty()||db48==null)return;if(uid48.equals(chatAccount411)&&!chatSummaries411.isEmpty())return;stopMessenger411();chatAccount411=uid48;chatNames411.put("team","Общий чат команды");chatSummary411("team");if(!cloudOwner48){chatNames411.put(uid48,"Владелец");chatSummary411(uid48);watchPresence412(uid48);refreshChatOwnName411();return;}refreshChatRoster411();}
@@ -5887,7 +5915,7 @@ public class MainActivity extends Activity {
             bar.addView(leading,alp);
         }
         LinearLayout labels=vertical();
-        chatTitle411=text(title,23,true);
+        chatTitle411=text(title,20,true);
         labels.addView(chatTitle411);
         if(subtitle!=null&&!subtitle.trim().isEmpty()){
             TextView sub=muted(subtitle,12);
@@ -6077,9 +6105,18 @@ public class MainActivity extends Activity {
         chatRoom411=room;
         chatLimit411=40;
         LinearLayout shell=chatShell411(chatNames411.get(room),chatSubtitle411(room),()->showChatList411(),chatAvatar411(room,44));
-        LinearLayout tools=horizontal();tools.setPadding(dp(10),0,dp(10),0);
-        tools.addView(noticeAction4973("Поиск",()->{EditText q=new EditText(this);styleInput(q);q.setText(chatFilter414);dialog4().setTitle("Поиск в загруженных сообщениях").setView(q).setNegativeButton("Сброс",(x,j)->{chatFilter414="";drawChatMessages411(false);}).setPositiveButton("Найти",(x,j)->{chatFilter414=q.getText().toString().trim();drawChatMessages411(false);}).show();}),new LinearLayout.LayoutParams(0,dp(36),1));
-        tools.addView(noticeAction4973("↓ К последнему",()->{chatFilter414="";drawChatMessages411(true);}),new LinearLayout.LayoutParams(0,dp(36),1));shell.addView(tools);
+        normalHeader415=shell.getChildAt(0);
+        LinearLayout bar=(LinearLayout)normalHeader415;bar.setBackgroundColor(surface);bar.setPadding(dp(4),dp(4),dp(6),dp(4));
+        bar.removeViewAt(0);bar.addView(chatTool415(4,"Назад",()->showChatList411()),0,new LinearLayout.LayoutParams(dp(44),dp(44)));
+        bar.addView(chatTool415(7,"Поиск",()->showSearch415(true)),new LinearLayout.LayoutParams(dp(44),dp(44)));
+        searchHeader415=horizontal();searchHeader415.setGravity(Gravity.CENTER_VERTICAL);searchHeader415.setBackgroundColor(surface);searchHeader415.setPadding(dp(4),dp(4),dp(4),dp(4));
+        searchHeader415.addView(chatTool415(4,"Закрыть поиск",()->showSearch415(false)),new LinearLayout.LayoutParams(dp(40),dp(44)));
+        searchInput415=new EditText(this);styleInput(searchInput415);searchInput415.setSingleLine(true);searchInput415.setTextSize(15);searchInput415.setHint("Поиск в чате");searchInput415.setBackgroundColor(Color.TRANSPARENT);searchHeader415.addView(searchInput415,new LinearLayout.LayoutParams(0,dp(44),1));
+        searchCount415=muted("",11);searchHeader415.addView(searchCount415);
+        searchHeader415.addView(chatTool415(8,"Предыдущее совпадение",()->selectMatch415(-1)),new LinearLayout.LayoutParams(dp(34),dp(44)));
+        searchHeader415.addView(chatTool415(9,"Следующее совпадение",()->selectMatch415(1)),new LinearLayout.LayoutParams(dp(34),dp(44)));
+        searchInput415.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){chatFilter414=s.toString().trim();match415=-1;drawChatMessages411(false);if(searching415&&!chatFilter414.isEmpty())selectMatch415(1);}public void afterTextChanged(Editable e){}});
+        searchHeader415.setVisibility(View.GONE);shell.addView(searchHeader415);
         chatState411=muted("Загрузка…",12);
         chatState411.setPadding(dp(14),0,dp(14),dp(4));
         shell.addView(chatState411);
@@ -6088,7 +6125,11 @@ public class MainActivity extends Activity {
         chatBubbles411=vertical();
         chatBubbles411.setPadding(dp(10),dp(4),dp(10),dp(6));chatBubbles411.setGravity(Gravity.BOTTOM);
         chatScroll411.addView(chatBubbles411);
-        shell.addView(chatScroll411,new LinearLayout.LayoutParams(-1,0,1));
+        FrameLayout history415=new FrameLayout(this);history415.addView(chatScroll411,new FrameLayout.LayoutParams(-1,-1));
+        jump415=chatTool415(9,"К последнему сообщению",()->jumpBottom415());jump415.setBackground(shape(surface,22));jump415.setElevation(dp(3));
+        FrameLayout.LayoutParams floating415=new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.BOTTOM|Gravity.RIGHT);floating415.setMargins(0,0,dp(12),dp(12));history415.addView(jump415,floating415);jump415.setVisibility(View.GONE);
+        chatScroll411.setOnScrollChangeListener((v,x,y,ox,oy)->jumpState415());history415.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->jumpState415());
+        shell.addView(history415,new LinearLayout.LayoutParams(-1,0,1));
         chatReplyBar414=muted("",12);chatReplyBar414.setPadding(dp(12),dp(6),dp(12),dp(6));chatReplyBar414.setMaxLines(2);chatReplyBar414.setVisibility(View.GONE);chatReplyBar414.setOnClickListener(v->chatReply414(null));shell.addView(chatReplyBar414);
         LinearLayout composeWrap=horizontal();
         composeWrap.setGravity(Gravity.CENTER_VERTICAL);
@@ -6124,11 +6165,11 @@ public class MainActivity extends Activity {
             chatReceipt411=chatRef411(room).collection("receipts").document(other).addSnapshotListener((doc,e)->{if(chatOpen411()&&room.equals(chatRoom411)&&e==null&&doc!=null){chatOtherRead411=doc.getTimestamp("readAt");drawChatMessages411(false);}});
         }
     }
-    private void listenChat411(String room){if(chatMessages411!=null)chatMessages411.remove();chatMessages411=chatRef411(room).collection("messages").orderBy("at",Query.Direction.DESCENDING).limit(chatLimit411).addSnapshotListener(MetadataChanges.INCLUDE,(snap,error)->{if(!chatOpen411()||!room.equals(chatRoom411))return;if(error!=null){chatState411.setText("Не удалось загрузить сообщения");return;}if(snap==null)return;chatSnapshot411=snap;chatState411.setText(snap.getMetadata().isFromCache()?"Локальные данные · ожидание сети":"");drawChatMessages411(true);if(!snap.getMetadata().isFromCache())markChatRead411(room,snap);});}
+    private void listenChat411(String room){if(chatMessages411!=null)chatMessages411.remove();chatMessages411=chatRef411(room).collection("messages").orderBy("at",Query.Direction.DESCENDING).limit(chatLimit411).addSnapshotListener(MetadataChanges.INCLUDE,(snap,error)->{if(!chatOpen411()||!room.equals(chatRoom411))return;if(error!=null){chatState411.setText("Не удалось загрузить сообщения");return;}if(snap==null)return;boolean follow=chatSnapshot411==null||nearBottom415();chatSnapshot411=snap;chatState411.setText(snap.getMetadata().isFromCache()?"Локальные данные · ожидание сети":"");drawChatMessages411(follow&&!searching415);if(!snap.getMetadata().isFromCache())markChatRead411(room,snap);});}
     private void markChatRead411(String room,QuerySnapshot snap){long latest=0;Timestamp ts=null;for(DocumentSnapshot d:snap.getDocuments())if(!uid48.equals(d.getString("sender"))&&chatMillis411(d.getTimestamp("at"))>latest){ts=d.getTimestamp("at");latest=chatMillis411(ts);}if(latest>chatPrefs411().getLong(room,0)){chatPrefs411().edit().putLong(room,latest).apply();chatBadge411();}if(!room.equals("team")&&latest>chatReadSent411){final long sent=latest;chatReadSent411=sent;Map<String,Object> data=new HashMap<>();data.put("readAt",ts);chatRef411(room).collection("receipts").document(cloudOwner48?"owner":"master").set(data).addOnFailureListener(e->{if(room.equals(chatRoom411)&&chatReadSent411==sent)chatReadSent411=0;});}}
     private void drawChatMessages411(boolean bottom){
         if(!chatOpen411()||chatSnapshot411==null||chatBubbles411==null)return;
-        chatBubbles411.removeAllViews();
+        int oldY=chatScroll411.getScrollY();matches415.clear();chatBubbles411.removeAllViews();
         if(chatSnapshot411.size()>=chatLimit411&&chatLimit411<200){
             LinearLayout top=horizontal();
             top.setGravity(Gravity.CENTER);
@@ -6139,7 +6180,7 @@ public class MainActivity extends Activity {
         Collections.reverse(docs);
         String lastDay="";
         for(DocumentSnapshot d:docs){
-            String searchable=d.getString("text");if(!chatFilter414.isEmpty()&&(searchable==null||!searchable.toLowerCase(Locale.ROOT).contains(chatFilter414.toLowerCase(Locale.ROOT))))continue;
+            String searchable=d.getString("text");boolean matched=!chatFilter414.isEmpty()&&searchable!=null&&searchable.toLowerCase(Locale.ROOT).contains(chatFilter414.toLowerCase(Locale.ROOT));
             Timestamp at=d.getTimestamp("at");
             String dayKey=at==null?"":formatDate(at.toDate(),"yyyy-MM-dd");
             if(!dayKey.equals(lastDay)&&at!=null){
@@ -6166,6 +6207,7 @@ public class MainActivity extends Activity {
             String body=d.getString("text");
             TextView bodyView=text(body==null?"":body,14,false);bodyView.setPadding(0,0,0,0);
             bodyView.setMaxWidth(getResources().getDisplayMetrics().widthPixels-dp(112));
+            if(matched){android.text.SpannableString marked=new android.text.SpannableString(body);String lower=body.toLowerCase(Locale.ROOT),needle=chatFilter414.toLowerCase(Locale.ROOT);int pos=0;while((pos=lower.indexOf(needle,pos))>=0){int end=Math.min(body.length(),pos+needle.length());if(pos<end)marked.setSpan(new android.text.style.BackgroundColorSpan(darkMode?0xff755a18:0xffffdf87),pos,end,33);pos+=needle.length();}bodyView.setText(marked);matches415.add(row);}
             bodyView.setTextIsSelectable(false);
             View.OnLongClickListener menu=v->{chatMenu414(d);return true;};bodyView.setOnLongClickListener(menu);bubble.setOnLongClickListener(menu);
             if(d.getString("replyText")!=null){TextView quote=muted("↪ "+d.getString("replyText"),12);quote.setMaxLines(2);quote.setTextColor(link456());bubble.addView(quote);}
@@ -6185,7 +6227,8 @@ public class MainActivity extends Activity {
             empty.addView(text("Сообщений пока нет",16,true));
             empty.addView(muted("Напиши первое сообщение в этот чат.",13));
         }
-        if(bottom)chatScroll411.post(()->{if(chatScroll411!=null)chatScroll411.fullScroll(View.FOCUS_DOWN);});
+        if(searchCount415!=null)searchCount415.setText(chatFilter414.isEmpty()?"":matches415.isEmpty()?"0":(Math.max(0,Math.min(match415,matches415.size()-1))+1)+"/"+matches415.size());
+        if(bottom)jumpBottom415();else{final ScrollView sc=chatScroll411;sc.post(()->{if(sc==chatScroll411){sc.scrollTo(0,oldY);jumpState415();}});}
     }
     private void sendChat411(String room){
         if(!chatOpen411()||!room.equals(chatRoom411)||chatInput411==null)return;
@@ -6222,6 +6265,9 @@ public class MainActivity extends Activity {
             else if(kind==1){c.drawRoundRect(13,13,35,37,3,3,pen);c.drawRoundRect(19,9,29,16,2,2,pen);c.drawLine(19,23,29,23,pen);c.drawLine(19,29,29,29,pen);}
             else if(kind==2){c.drawArc(12,12,36,36,-145,145,false,pen);c.drawArc(12,12,36,36,35,145,false,pen);c.drawLine(36,24,36,17,pen);c.drawLine(36,24,29,24,pen);c.drawLine(12,24,12,31,pen);c.drawLine(12,24,19,24,pen);}
             else if(kind==3){c.drawCircle(24,24,13,pen);c.drawLine(17,24,22,29,pen);c.drawLine(22,29,31,19,pen);}
+            else if(kind==7){c.drawCircle(21,21,9,pen);c.drawLine(28,28,36,36,pen);}
+            else if(kind==8){c.drawLine(14,28,24,18,pen);c.drawLine(24,18,34,28,pen);}
+            else if(kind==9){c.drawLine(14,20,24,30,pen);c.drawLine(24,30,34,20,pen);}
             else if(kind==5){Path bubble=new Path();bubble.moveTo(12,16);bubble.lineTo(36,16);bubble.quadTo(40,16,40,20);bubble.lineTo(40,28);bubble.quadTo(40,32,36,32);bubble.lineTo(23,32);bubble.lineTo(17,37);bubble.lineTo(18,32);bubble.lineTo(12,32);bubble.quadTo(8,32,8,28);bubble.lineTo(8,20);bubble.quadTo(8,16,12,16);c.drawPath(bubble,pen);c.drawLine(15,22,33,22,pen);c.drawLine(15,27,27,27,pen);}
             else if(kind==6){c.drawCircle(18,20,5,pen);c.drawCircle(30,20,5,pen);c.drawCircle(24,16,5,pen);c.drawArc(10,23,26,37,180,180,false,pen);c.drawArc(22,23,38,37,180,180,false,pen);c.drawArc(14,19,34,39,180,180,false,pen);}
             else {c.drawLine(32,12,20,24,pen);c.drawLine(20,24,32,36,pen);c.drawLine(20,24,38,24,pen);}
