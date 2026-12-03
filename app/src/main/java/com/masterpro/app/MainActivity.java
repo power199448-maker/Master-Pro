@@ -698,6 +698,7 @@ public class MainActivity extends Activity {
         ((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Firebase UID",uid48));toast("UID скопирован");
     }
     private void showCloudGate48(String title,String message){
+        identityStarting433=false;
         clearNotice4973();
         dismissTeamDialogs493();
         if(cloudAllowed48&&draftCapture!=null)try{draftCapture.run();}catch(Exception ignored){}
@@ -709,7 +710,7 @@ public class MainActivity extends Activity {
         LinearLayout outer=vertical();outer.setBackgroundColor(BG);outer.setGravity(Gravity.CENTER);outer.setPadding(dp(24),dp(24),dp(24),dp(24));
         ScrollView sv=new ScrollView(this);sv.setFillViewport(true);sv.addView(outer);setContentView(sv);
         LinearLayout brandRow=horizontal();brandRow.setGravity(Gravity.CENTER);ImageView brandMark=new ImageView(this);brandMark.setImageResource(R.drawable.masterpro_brand_mark);brandMark.setScaleType(ImageView.ScaleType.FIT_CENTER);brandRow.addView(brandMark,new LinearLayout.LayoutParams(dp(54),dp(54)));TextView brand=text("Мастер PRO",28,true);brand.setTextColor(BLUE);brand.setGravity(Gravity.CENTER);brandRow.addView(brand);outer.addView(brandRow);
-        TextView caption=text("GOOGLE CLOUD · 4.11.0",12,true);caption.setTextColor(MUTED);caption.setGravity(Gravity.CENTER);outer.addView(caption);
+        TextView caption=text("Управление заказами и командой",12,true);caption.setTextColor(MUTED);caption.setGravity(Gravity.CENTER);outer.addView(caption);
         LinearLayout panel=vertical();panel.setPadding(dp(20),dp(22),dp(20),dp(22));panel.setBackground(shape(surface,18));
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.setMargins(0,dp(22),0,0);outer.addView(panel,cp);
         panel.addView(text(title,21,true));TextView msg=muted(message,14);msg.setPadding(0,dp(8),0,dp(12));panel.addView(msg);
@@ -735,7 +736,7 @@ public class MainActivity extends Activity {
             retryGate493=true;showCloudGate48("Нет соединения","Для первого входа или обновления лицензии подключись к интернету.");scheduleAccess493();return;
         }
         if(!hasInternet48())return;
-        if(foreground&&!cloudAllowed48)showCloudGate48("Проверка доступа","Получаем лицензию и разрешения из Firebase.");
+        if(foreground&&!cloudAllowed48){if(identityStarting433)showIdentity433();else showCloudGate48("Проверка доступа","Получаем лицензию и разрешения из Firebase.");}
         final String accountUid=uid48;final int epoch=++accessEpoch493;
         final long started=elapsed493();checking493=true;lastAttempt493=started;
         cloudHandler48.postDelayed(()->{if(current493(accountUid,epoch)&&checking493){accessEpoch493++;checking493=false;networkFailure493("Не удалось подтвердить доступ. Проверь подключение.",null);}},25000);
@@ -912,10 +913,27 @@ public class MainActivity extends Activity {
             WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
 
         startupState48=state;
-        setupCloud48();
+        showIdentity433();
+        getWindow().getDecorView().post(()->{if(!isFinishing()&&!isDestroyed())setupCloud48();});
+    }
+
+    private boolean identityStarting433;
+    private void showIdentity433(){
+        identityStarting433=true;
+        FrameLayout shell=new FrameLayout(this);
+        View backdrop=new View(this){final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);@Override protected void onDraw(Canvas c){float w=getWidth(),h=getHeight();p.setShader(new LinearGradient(0,0,w,h,darkMode?0xff101827:0xfff5f7fd,darkMode?0xff192b46:0xffe4ecfc,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);p.setShader(null);p.setColor(darkMode?0xff203a60:0xffcbdff9);c.drawOval(w*.45f,-h*.29f,w*1.65f,h*.27f,p);p.setColor(darkMode?0xff24466a:0xffb7d9fa);c.drawOval(-w*.65f,h*.77f,w*1.08f,h*1.45f,p);p.setColor(darkMode?0xff173957:0xffd0e9fa);c.drawOval(w*.24f,h*.86f,w*1.7f,h*1.42f,p);}};
+        shell.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
+        LinearLayout group=vertical();group.setGravity(Gravity.CENTER);group.setPadding(dp(20),0,dp(20),0);
+        ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.masterpro_brand_mark);mark.setScaleType(ImageView.ScaleType.FIT_CENTER);group.addView(mark,new LinearLayout.LayoutParams(dp(132),dp(132)));
+        TextView brand=text("Мастер PRO",32,true);brand.setGravity(Gravity.CENTER);SpannableString name=new SpannableString("Мастер PRO");name.setSpan(new android.text.style.ForegroundColorSpan(darkMode?0xff82aaff:0xff2563eb),7,10,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);brand.setText(name);brand.setPadding(0,dp(18),0,0);group.addView(brand);
+        TextView subtitle=muted("Управление заказами и командой",14);subtitle.setGravity(Gravity.CENTER);subtitle.setPadding(0,dp(8),0,dp(24));group.addView(subtitle);
+        ProgressBar spin=new ProgressBar(this);spin.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(darkMode?0xff82aaff:0xff2563eb));spin.setContentDescription("Загрузка приложения");group.addView(spin,new LinearLayout.LayoutParams(dp(32),dp(32)));
+        FrameLayout.LayoutParams gp=new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER);shell.addView(group,gp);setContentView(shell);
+        if(motionEnabled47()){mark.setAlpha(0.65f);mark.setScaleX(.94f);mark.setScaleY(.94f);mark.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(240).start();}
     }
 
     private void loadLocal48() {
+        identityStarting433=false;
         final Bundle state=startupState48;
 
         try {
@@ -5152,7 +5170,7 @@ public class MainActivity extends Activity {
         if(settings39.isEmpty()){
             LinearLayout brand=horizontal(); brand.setBackground(shape(0xff193a70,16)); brand.setPadding(dp(12),dp(12),dp(12),dp(12));
             ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.masterpro_brand_mark); logo.setBackground(shape(0xfff4f7fc,14)); brand.addView(logo,new LinearLayout.LayoutParams(dp(48),dp(48)));
-            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия 4.13.2 Magic Storage Pro",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
+            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия 4.13.3 Magic Identity",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
             LinearLayout accountGroup=settingsGroup39("Google Cloud");settingsRow39(accountGroup,4,"Учётная запись","Google · "+(cloudOwner48?"Владелец":"Мастер"));
             if(cloudOwner48)settingsRow39(accountGroup,4,"Управление доступом","Мастера, лицензии и блокировка");
             if(cloudOwner48)settingsRow39(accountGroup,4,"Облачное хранилище","Оценка и очистка переписки");
@@ -5165,7 +5183,7 @@ public class MainActivity extends Activity {
         if(settings39.startsWith("tf496/")){tfPage();return;}
         if(settings39.startsWith("team496/")){if(cloudOwner48)teamPage496();return;}
         if(settings39.equals("Управление доступом")){if(cloudOwner48){content.addView(action453("‹ Настройки",()->onBackPressed()));adminSettings48();}return;}
-        content.addView(secondary("‹ Все настройки",()->onBackPressed()));
+        content.addView(settings39.equals("Облачное хранилище")?action453("‹ Все настройки",()->onBackPressed()):secondary("‹ Все настройки",()->onBackPressed()));
         if(settings39.equals("Учётная запись")){accountSettings48();return;}
         if(settings39.equals("Управление доступом")){if(cloudOwner48)adminSettings48();return;}
         if(settings39.equals("Синхронизация")){cloudSyncSettings49();return;}
@@ -6465,19 +6483,19 @@ public class MainActivity extends Activity {
     }
     private void drawStorage432(String status){
         if(!storageCurrent432(uid48))return;
-        LinearLayout panel=storagePanel432;panel.removeAllViews();LinearLayout top=card(panel);top.addView(muted("Использовано перепиской",13));
+        LinearLayout panel=storagePanel432;panel.removeAllViews();LinearLayout top=card(panel);pearl496(top);top.addView(muted("Использовано перепиской",13));
         long[] sums=new long[4];long total=0;boolean known=storageResult432!=null;
         if(known)for(StorageRoom432 r:storageResult432){for(int i=0;i<4;i++)sums[i]+=r.sizes[i];total+=r.total();}
-        LinearLayout heading=horizontal();TextView amount=text(known?storageSize432(total):"—",32,true);amount.setTextColor(link456());heading.addView(amount,new LinearLayout.LayoutParams(0,-2,1));heading.addView(muted("из 1 ГиБ",13));top.addView(heading);
-        top.addView(storageBar432(sums,STORAGE_LIMIT432,14));for(int i:new int[]{0,2,1,3})storageLegend432(top,STORAGE_LABELS432[i],known?storageSize432(sums[i]):"—",STORAGE_COLORS432[i]);
+        LinearLayout heading=horizontal();TextView amount=text(known?storageSize432(total):"—",32,true);amount.setTextColor(BLUE);heading.setGravity(Gravity.CENTER_VERTICAL);heading.addView(amount,new LinearLayout.LayoutParams(0,-2,1));heading.addView(muted("из 1 ГиБ",13));top.addView(heading);
+        top.addView(storageBar432(sums,STORAGE_LIMIT432,10));for(int i:new int[]{0,2,1,3})storageLegend432(top,STORAGE_LABELS432[i],known?storageSize432(sums[i]):"—",STORAGE_COLORS432[i]);
         storageLegend432(top,"Остаток по оценке",known?storageSize432(Math.max(0,STORAGE_LIMIT432-total)):"—",darkMode?0xff394353:0xffe4e9f1);
-        if(known){double percent=100d*total/STORAGE_LIMIT432;TextView note=muted(percent>=90?"90%+: ограничение новых вложений":percent>=85?"Рекомендуется очистить чаты":percent>=70?"Предупреждение о заполнении": "Занято по оценке: "+String.format(new Locale("ru","RU"),"%.1f%%",percent),12);if(percent>=70)note.setTextColor(RED);top.addView(note);}
+        if(known){double percent=100d*total/STORAGE_LIMIT432;TextView note=muted(percent>=90?"90%+: ограничение новых вложений":percent>=85?"Рекомендуется очистить чаты":percent>=70?"Предупреждение о заполнении": "Занято по оценке: "+(percent>0&&percent<0.1?"менее 0,1%":String.format(new Locale("ru","RU"),"%.1f%%",percent)),12);if(percent>=70)note.setTextColor(RED);top.addView(note);}
         storageInfo413=muted(status.isEmpty()?(known?"Обновлено: "+new java.text.SimpleDateFormat("dd.MM HH:mm",new Locale("ru","RU")).format(new Date(storageTime432)):"Нажмите «Обновить», чтобы рассчитать объём."):status,12);top.addView(storageInfo413);
-        Button refresh=secondary(storageScan413?"Расчёт…":"↻ Обновить статистику",()->scanStorage413());refresh.setEnabled(!storageScan413&&!cleaning413);top.addView(refresh);
+        Button refresh=action453(storageScan413?"Расчёт…":"↻ Обновить статистику",()->scanStorage413());refresh.setGravity(Gravity.CENTER);refresh.setEnabled(!storageScan413&&!cleaning413);top.addView(refresh);
         panel.addView(text("Использование по чатам",18,true));LinearLayout list=card(panel);
         if(!known||storageResult432.isEmpty())list.addView(muted(known?"Чатов нет":"Статистика появится после расчёта",13));
-        else{ArrayList<StorageRoom432> sorted=new ArrayList<>(storageResult432);sorted.sort((a,b)->Long.compare(b.total(),a.total()));for(int j=0;j<sorted.size();j++){StorageRoom432 room=sorted.get(j);if(j>0)line452(list);LinearLayout row=horizontal();row.setPadding(0,dp(6),0,dp(6));TextView avatar=new TextView(this);avatar.setText("team".equals(room.id)?"♧":room.name.isEmpty()?"?":room.name.substring(0,1).toUpperCase(new Locale("ru","RU")));avatar.setTextSize(20);avatar.setGravity(Gravity.CENTER);avatar.setTextColor(link456());avatar.setBackground(shape(soft455(0),24));LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(dp(44),dp(44));ap.rightMargin=dp(12);row.addView(avatar,ap);LinearLayout labels=vertical();LinearLayout title=horizontal();TextView n=text(room.name,15,true);n.setMaxLines(1);n.setEllipsize(android.text.TextUtils.TruncateAt.END);title.addView(n,new LinearLayout.LayoutParams(0,-2,1));title.addView(text(storageSize432(room.total()),13,true));labels.addView(title);labels.addView(storageBar432(new long[]{room.total()},Math.max(1,total),5));row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));TextView arrow=new TextView(this);arrow.setText("›");arrow.setTextSize(24);arrow.setTextColor(MUTED);arrow.setPadding(dp(10),0,0,0);row.addView(arrow);list.addView(row);row.setOnClickListener(v->storageRoomDetail432(room));arrow.setOnClickListener(v->storageRoomDetail432(room));}}
-        LinearLayout actions=card(panel);Button clean=secondary("Очистка переписок ›",()->storageRooms413());clean.setEnabled(!storageScan413&&!cleaning413);clean.setTextColor(RED);actions.addView(clean);actions.addView(muted("Заказы, клиенты и финансы не затрагиваются.",12));panel.addView(muted("Firebase Spark · Бесплатный тариф\nОценка только переписки, без остальных коллекций и индексов. Точный объём — в Firebase Console. Расчёт расходует лимит чтений.",11));
+        else{ArrayList<StorageRoom432> sorted=new ArrayList<>(storageResult432);sorted.sort((a,b)->Long.compare(b.total(),a.total()));for(int j=0;j<sorted.size();j++){StorageRoom432 room=sorted.get(j);if(j>0)line452(list);LinearLayout row=horizontal();row.setPadding(0,dp(4),0,dp(4));row.setGravity(Gravity.CENTER_VERTICAL);TextView avatar=new TextView(this);avatar.setText("team".equals(room.id)?"":room.name.isEmpty()?"?":room.name.substring(0,1).toUpperCase(new Locale("ru","RU")));avatar.setTextSize(20);avatar.setGravity(Gravity.CENTER);avatar.setTextColor(link456());avatar.setBackground(shape(soft455(0),24));LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(dp(44),dp(44));ap.rightMargin=dp(12);if("team".equals(room.id)){FrameLayout group=new FrameLayout(this);group.setBackground(shape(soft455(0),22));group.addView(new TeamIcon498(2,link456()),new FrameLayout.LayoutParams(dp(24),dp(24),Gravity.CENTER));row.addView(group,ap);}else row.addView(avatar,ap);LinearLayout labels=vertical();LinearLayout title=horizontal();TextView n=text(room.name,15,true);n.setMaxLines(1);n.setEllipsize(android.text.TextUtils.TruncateAt.END);title.addView(n,new LinearLayout.LayoutParams(0,-2,1));title.addView(text(storageSize432(room.total()),13,true));labels.addView(title);labels.addView(storageBar432(new long[]{room.total()},Math.max(1,total),5));row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));TextView arrow=new TextView(this);arrow.setText("›");arrow.setTextSize(24);arrow.setTextColor(MUTED);arrow.setPadding(dp(10),0,0,0);row.addView(arrow);list.addView(row);row.setOnClickListener(v->storageRoomDetail432(room));arrow.setOnClickListener(v->storageRoomDetail432(room));}}
+        LinearLayout actions=card(panel);Button clean=action453("Очистка переписок ›",()->storageRooms413());clean.setEnabled(!storageScan413&&!cleaning413);clean.setTextColor(RED);actions.addView(clean);actions.addView(muted("Заказы, клиенты и финансы не затрагиваются.",12));panel.addView(muted("Firebase Spark · Бесплатный тариф\nОценка только переписки, без остальных коллекций и индексов. Точный объём — в Firebase Console. Расчёт расходует лимит чтений.",11));
     }
     private void storageRoomDetail432(StorageRoom432 r){if(!storageCurrent432(uid48))return;LinearLayout p=vertical();p.setPadding(dp(20),dp(8),dp(20),dp(8));p.addView(text(storageSize432(r.total()),26,true));p.addView(storageBar432(r.sizes,Math.max(1,r.total()),12));for(int i:new int[]{0,2,1,3})storageLegend432(p,STORAGE_LABELS432[i],storageSize432(r.sizes[i]),STORAGE_COLORS432[i]);dialog4().setTitle(r.name).setView(p).setNegativeButton("Закрыть",null).setPositiveButton("Пересоздать чат",(d,w)->confirmClear413(r.id)).show();}
     private void scanStorage413(){
