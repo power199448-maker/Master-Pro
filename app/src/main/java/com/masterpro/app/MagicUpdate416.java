@@ -44,7 +44,13 @@ final class MagicUpdate416 {
         static Meta read(DocumentSnapshot d)throws IOException{if(!d.exists())return null;Long c=d.getLong("code"),s=d.getLong("size"),n=d.getLong("count");if(c==null||s==null||n==null||n<1||n>112)throw new IOException("Некорректные данные обновления");return new Meta(d.getString("id"),d.getString("version"),c,s,n.intValue(),d.getString("sha"),d.getString("notes"),Boolean.TRUE.equals(d.getBoolean("required")));}
         Map<String,Object> data(){Map<String,Object> m=new HashMap<>();m.put("id",id);m.put("version",version);m.put("code",code);m.put("size",size);m.put("count",count);m.put("sha",sha);m.put("notes",notes);m.put("required",required);return m;}
     }
-    File copy(Uri uri)throws Exception{space(MAX);File f=File.createTempFile("publish-",".apk",directory());try(InputStream in=a.getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(f)){if(in==null)throw new IOException("Не удалось открыть APK");byte[] b=new byte[65536];long total=0;int n;while((n=in.read(b))!=-1){total+=n;if(total>MAX)throw new IOException("Максимальный размер APK — 64 МиБ");out.write(b,0,n);}}catch(Exception e){f.delete();throw e;}return f;}
+    File copy(Uri uri)throws Exception{
+        space((long)UpdateArchive4161.MAX_INPUT+MAX);
+        try(InputStream in=a.getContentResolver().openInputStream(uri)){
+            if(in==null)throw new IOException("Не удалось открыть APK или ZIP");
+            return UpdateArchive4161.prepare(in,directory());
+        }
+    }
     Meta current()throws Exception{return Meta.read(waitFor(pointer().get(Source.SERVER)));}
     void publish(String uid,File f,String notes,boolean mandatory,Progress progress)throws Exception{
         guard(uid);PackageInfo p=verify(f);long size=f.length();Meta m=new Meta(UUID.randomUUID().toString(),p.versionName,code(p),size,(int)((size+CHUNK-1)/CHUNK),hash(f),notes,mandatory);
