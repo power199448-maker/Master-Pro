@@ -1,6 +1,6 @@
 package com.masterpro.app;
 
-// Мастер PRO 4.11.0 Magic Messenger. Основа: MainActivity 4.9.6.3.
+// Мастер PRO 4.11.1 Magic Messenger UI. Основа: MainActivity 4.9.6.3.
 // Основа: проверенная версия 4.9 (296 заказов в Firestore); финансы и лицензии сохранены.
 
 import android.app.*;
@@ -5147,7 +5147,7 @@ public class MainActivity extends Activity {
         if(settings39.isEmpty()){
             LinearLayout brand=horizontal(); brand.setBackground(shape(0xff193a70,16)); brand.setPadding(dp(12),dp(12),dp(12),dp(12));
             ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.masterpro_brand_mark); logo.setBackground(shape(0xfff4f7fc,14)); brand.addView(logo,new LinearLayout.LayoutParams(dp(48),dp(48)));
-            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия 4.11.0 Magic Messenger",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
+            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия 4.11.1 Magic Messenger UI",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
             LinearLayout accountGroup=settingsGroup39("Google Cloud");settingsRow39(accountGroup,4,"Учётная запись","Google · "+(cloudOwner48?"Владелец":"Мастер"));
             if(cloudOwner48)settingsRow39(accountGroup,4,"Управление доступом","Мастера, лицензии и блокировка");
             settingsRow39(accountGroup,4,"Синхронизация",cloudOwner48?"Автоматически · Firebase Firestore":"Назначенные заявки · Team Sync");
@@ -5763,6 +5763,7 @@ public class MainActivity extends Activity {
     private LinearLayout chatList411;
     private String chatRoom411="", chatAccount411="";
     private TextView chatTitle411;
+    private String chatSearch411="";
     private Timestamp chatOtherRead411;
     private QuerySnapshot chatSnapshot411;
     private int chatLimit411=40;
@@ -5781,15 +5782,326 @@ public class MainActivity extends Activity {
     private void refreshChatOwnName411(){final String account=uid48;db48.collection("users").document(account).get(Source.SERVER).addOnSuccessListener(doc->{if(chatValid411()&&account.equals(uid48)){String n=doc.getString("displayName495");chatOwnName411=n!=null&&!n.trim().isEmpty()&&n.length()<=100?n:"Мастер";}});}
     private void refreshChatRoster411(){if(!chatValid411()||!cloudOwner48||chatRosterBusy411)return;chatRosterBusy411=true;final String account=uid48;db48.collection("users").get(Source.SERVER).addOnCompleteListener(users->{if(!chatValid411()||!account.equals(uid48))return;if(!users.isSuccessful()){chatRosterBusy411=false;return;}db48.collection("licenses").get(Source.SERVER).addOnCompleteListener(licenses->{if(!chatValid411()||!account.equals(uid48))return;chatRosterBusy411=false;if(!licenses.isSuccessful())return;Map<String,DocumentSnapshot> byId=new HashMap<>();for(DocumentSnapshot l:licenses.getResult().getDocuments())byId.put(l.getId(),l);Set<String> active=new HashSet<>();active.add("team");for(DocumentSnapshot u:users.getResult().getDocuments())if("master".equals(u.getString("role"))&&active495(u,byId.get(u.getString("licenseHash")))){active.add(u.getId());chatNames411.put(u.getId(),masterName495(u));chatSummary411(u.getId());}for(String room:new ArrayList<>(chatNames411.keySet()))if(!active.contains(room)){chatNames411.remove(room);chatLatest411.remove(room);ListenerRegistration old=chatSummaries411.remove(room);if(old!=null)old.remove();if(room.equals(chatRoom411)&&chatOpen411())showChatList411();}chatBadge411();if(chatOpen411()&&chatRoom411.isEmpty())drawChatList411();});});}
     private void openMessenger411(){if(!cloudAllowed48||blocked36)return;startChatSummaries411();if(cloudOwner48)refreshChatRoster411();else refreshChatOwnName411();if(messenger411!=null&&messenger411.isShowing())return;final Dialog d=new Dialog(this,android.R.style.Theme_Material_Light_NoActionBar);messenger411=d;d.setOnDismissListener(x->{if(messenger411==d){stopChatRoom411();messenger411=null;chatList411=null;chatBadge411();}});d.show();Window w=d.getWindow();if(w!=null){w.setLayout(-1,-1);w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);w.setStatusBarColor(BG);w.setNavigationBarColor(BG);w.getDecorView().setSystemUiVisibility(darkMode?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);}showChatList411();}
-    private LinearLayout chatShell411(String title,Runnable back){LinearLayout shell=vertical();shell.setBackgroundColor(BG);LinearLayout bar=horizontal();bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(8),dp(6),dp(10),dp(6));bar.addView(noticeAction4973("‹",back),new LinearLayout.LayoutParams(dp(44),dp(44)));chatTitle411=text(title,21,true);chatTitle411.setPadding(dp(10),0,0,0);bar.addView(chatTitle411,new LinearLayout.LayoutParams(0,-2,1));shell.addView(bar);return shell;}
-    private void showChatList411(){if(!chatOpen411())return;stopChatRoom411();LinearLayout shell=chatShell411("Сообщения",()->messenger411.dismiss());ScrollView scroll=new ScrollView(this);chatList411=vertical();chatList411.setPadding(dp(12),dp(6),dp(12),dp(12));scroll.addView(chatList411);shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));messenger411.setContentView(shell);drawChatList411();}
-    private void drawChatList411(){if(!chatOpen411()||chatList411==null||!chatRoom411.isEmpty())return;chatList411.removeAllViews();ArrayList<String> rooms=new ArrayList<>(chatNames411.keySet());rooms.sort((a,b)->{if(a.equals(b))return 0;if(a.equals("team"))return -1;if(b.equals("team"))return 1;DocumentSnapshot x=chatLatest411.get(a),y=chatLatest411.get(b);return Long.compare(y==null?0:chatMillis411(y.getTimestamp("at")),x==null?0:chatMillis411(x.getTimestamp("at")));});for(String room:rooms){LinearLayout c=card(chatList411);LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);NoticeIcon4973 icon=new NoticeIcon4973(5,link456());row.addView(icon,new LinearLayout.LayoutParams(dp(44),dp(44)));LinearLayout info=vertical();info.addView(text(chatNames411.get(room),17,true));DocumentSnapshot last=chatLatest411.get(room);String preview=last==null?null:last.getString("text");TextView p=muted(preview==null?"Начать переписку":preview,13);p.setMaxLines(1);p.setEllipsize(android.text.TextUtils.TruncateAt.END);info.addView(p);row.addView(info,new LinearLayout.LayoutParams(0,-2,1));if(last!=null&&!uid48.equals(last.getString("sender"))&&chatMillis411(last.getTimestamp("at"))>chatPrefs411().getLong(room,0)){TextView dot=text("●",16,true);dot.setTextColor(link456());row.addView(dot);}row.addView(muted("›",23));c.addView(row);c.setOnClickListener(v->openChatRoom411(room));}}
+    private LinearLayout chatShell411(String title,String subtitle,Runnable back,View leading){
+        LinearLayout shell=vertical();
+        shell.setBackgroundColor(BG);
+        LinearLayout bar=horizontal();
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(dp(10),dp(8),dp(10),dp(8));
+        bar.addView(noticeAction4973("‹",back),new LinearLayout.LayoutParams(dp(44),dp(44)));
+        if(leading!=null){
+            LinearLayout.LayoutParams alp=new LinearLayout.LayoutParams(dp(44),dp(44));
+            alp.setMargins(dp(6),0,dp(10),0);
+            bar.addView(leading,alp);
+        }
+        LinearLayout labels=vertical();
+        chatTitle411=text(title,23,true);
+        labels.addView(chatTitle411);
+        if(subtitle!=null&&!subtitle.trim().isEmpty()){
+            TextView sub=muted(subtitle,12);
+            sub.setPadding(0,dp(2),0,0);
+            labels.addView(sub);
+        }
+        bar.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+        shell.addView(bar);
+        return shell;
+    }
+    private String chatSubtitle411(String room){
+        if("team".equals(room))return "Рабочая переписка команды";
+        return cloudOwner48?"Мастер":"Владелец";
+    }
+    private String chatInitial411(String room){
+        String name=chatNames411.get(room);
+        if(name==null||name.trim().isEmpty())name="team".equals(room)?"Команда":"Мастер";
+        name=name.trim();
+        return name.substring(0,1).toUpperCase(new Locale("ru","RU"));
+    }
+    private View chatAvatar411(String room,int sizeDp){
+        FrameLayout box=new FrameLayout(this);
+        box.setBackground(shape(darkMode?0xff2b3446:0xffe8f0ff,sizeDp/2));
+        if("team".equals(room)){
+            NoticeIcon4973 icon=new NoticeIcon4973(6,link456());
+            FrameLayout.LayoutParams ip=new FrameLayout.LayoutParams(dp(Math.max(22,sizeDp-18)),dp(Math.max(22,sizeDp-18)),Gravity.CENTER);
+            box.addView(icon,ip);
+        }else{
+            TextView t=new TextView(this);
+            t.setText(chatInitial411(room));
+            t.setTextColor(link456());
+            t.setTextSize(sizeDp>=44?20:16);
+            t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+            t.setGravity(Gravity.CENTER);
+            box.addView(t,new FrameLayout.LayoutParams(-1,-1));
+            if(cloudOwner48){
+                View dot=new View(this);
+                dot.setBackground(shape(0xff22c55e,5));
+                FrameLayout.LayoutParams dp2=new FrameLayout.LayoutParams(dp(10),dp(10),Gravity.BOTTOM|Gravity.END);
+                dp2.setMargins(0,0,dp(1),dp(1));
+                box.addView(dot,dp2);
+            }
+        }
+        return box;
+    }
+    private String chatPreview411(String room,DocumentSnapshot last){
+        if(last==null)return "Начать переписку";
+        String preview=last.getString("text");
+        if(preview==null||preview.trim().isEmpty())preview="Сообщение";
+        String sender=last.getString("sender");
+        if(uid48.equals(sender))return "Вы: "+preview;
+        if("team".equals(room)){
+            String name=chatNames411.get(sender);
+            if(name==null||name.trim().isEmpty())name=last.getString("name");
+            if(name!=null&&!name.trim().isEmpty())return name+": "+preview;
+        }
+        return preview;
+    }
+    private String chatTime411(Timestamp at){return at==null?"":formatDate(at.toDate(),"HH:mm");}
+    private boolean chatUnreadRoom411(String room){DocumentSnapshot last=chatLatest411.get(room);return last!=null&&!uid48.equals(last.getString("sender"))&&chatMillis411(last.getTimestamp("at"))>chatPrefs411().getLong(room,0);}
+    private View chatUnreadBadge411(int count){
+        TextView t=new TextView(this);
+        t.setText(count>99?"99+":String.valueOf(count));
+        t.setTextColor(WHITE);
+        t.setTextSize(11);
+        t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        t.setGravity(Gravity.CENTER);
+        t.setBackground(shape(BLUE,10));
+        t.setMinWidth(dp(20));
+        t.setMinimumWidth(dp(20));
+        t.setPadding(dp(5),0,dp(5),0);
+        return t;
+    }
+    private String chatDayLabel411(Date d){
+        String key=formatDate(d,"yyyy-MM-dd");
+        String today=formatDate(new Date(),"yyyy-MM-dd");
+        Calendar c=Calendar.getInstance();c.add(Calendar.DAY_OF_YEAR,-1);
+        String yesterday=formatDate(c.getTime(),"yyyy-MM-dd");
+        String label=formatDate(d,"d MMMM");
+        if(key.equals(today))return "Сегодня, "+label;
+        if(key.equals(yesterday))return "Вчера, "+label;
+        return label;
+    }
+    private View chatDayDivider411(String label){
+        TextView t=muted(label,12);
+        t.setPadding(dp(12),dp(6),dp(12),dp(6));
+        t.setBackground(shape(darkMode?0xff293e60:0xffedf2fb,12));
+        LinearLayout wrap=horizontal();
+        wrap.setGravity(Gravity.CENTER);
+        wrap.addView(t);
+        return wrap;
+    }
+    private View chatSendButton411(Runnable action){
+        FrameLayout box=new FrameLayout(this);
+        box.setBackground(shape(BLUE,24));
+        feedback47(box);
+        TextView t=new TextView(this);
+        t.setText("➤");
+        t.setTextColor(WHITE);
+        t.setTextSize(18);
+        t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        t.setGravity(Gravity.CENTER);
+        box.addView(t,new FrameLayout.LayoutParams(-1,-1));
+        box.setOnClickListener(v->action.run());
+        box.setFocusable(true);
+        return box;
+    }
+    private void showChatList411(){
+        if(!chatOpen411())return;
+        stopChatRoom411();
+        LinearLayout shell=chatShell411("Сообщения",cloudOwner48?"Чаты с мастерами и командой":"Чаты с владельцем и командой",()->messenger411.dismiss(),null);
+        LinearLayout head=vertical();
+        head.setPadding(dp(12),dp(2),dp(12),dp(6));
+        EditText search=new EditText(this);
+        styleInput(search);
+        search.setHint("Поиск сообщений и мастеров");
+        search.setText(chatSearch411);
+        search.setSingleLine(true);
+        search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int b,int c){chatSearch411=s==null?"":s.toString();drawChatList411();}public void afterTextChanged(Editable s){}});
+        head.addView(search,new LinearLayout.LayoutParams(-1,dp(46)));
+        shell.addView(head);
+        ScrollView scroll=new ScrollView(this);
+        chatList411=vertical();
+        chatList411.setPadding(dp(12),dp(0),dp(12),dp(12));
+        scroll.addView(chatList411);
+        shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        messenger411.setContentView(shell);
+        drawChatList411();
+    }
+    private void drawChatList411(){
+        if(!chatOpen411()||chatList411==null||!chatRoom411.isEmpty())return;
+        chatList411.removeAllViews();
+        ArrayList<String> rooms=new ArrayList<>(chatNames411.keySet());
+        rooms.sort((a,b)->{if(a.equals(b))return 0;if(a.equals("team"))return -1;if(b.equals("team"))return 1;DocumentSnapshot x=chatLatest411.get(a),y=chatLatest411.get(b);return Long.compare(y==null?0:chatMillis411(y.getTimestamp("at")),x==null?0:chatMillis411(x.getTimestamp("at")));});
+        String q=chatSearch411==null?"":chatSearch411.trim().toLowerCase(new Locale("ru","RU"));
+        int shown=0;
+        for(String room:rooms){
+            DocumentSnapshot last=chatLatest411.get(room);
+            String title=chatNames411.get(room);
+            String preview=chatPreview411(room,last);
+            if(!q.isEmpty()){
+                String blob=((title==null?"":title)+" "+preview).toLowerCase(new Locale("ru","RU"));
+                if(!blob.contains(q))continue;
+            }
+            shown++;
+            LinearLayout c=card(chatList411);
+            c.setPadding(dp(12),dp(12),dp(12),dp(12));
+            LinearLayout row=horizontal();
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.addView(chatAvatar411(room,48),new LinearLayout.LayoutParams(dp(48),dp(48)));
+            LinearLayout info=vertical();
+            info.setPadding(dp(12),0,dp(8),0);
+            LinearLayout top=horizontal();
+            TextView titleView=text(title==null?"Чат":title,17,true);
+            top.addView(titleView,new LinearLayout.LayoutParams(0,-2,1));
+            TextView time=muted(last==null?"":chatTime411(last.getTimestamp("at")),12);
+            top.addView(time);
+            info.addView(top);
+            TextView p=muted(preview,13);
+            p.setMaxLines(2);
+            p.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            if(chatUnreadRoom411(room))p.setTextColor(DARK);
+            info.addView(p);
+            row.addView(info,new LinearLayout.LayoutParams(0,-2,1));
+            LinearLayout trail=vertical();
+            trail.setGravity(Gravity.CENTER_HORIZONTAL);
+            if(chatUnreadRoom411(room))trail.addView(chatUnreadBadge411(1));
+            TextView chevron=muted("›",22);
+            chevron.setPadding(0,dp(4),0,0);
+            trail.addView(chevron);
+            row.addView(trail);
+            c.addView(row);
+            c.setOnClickListener(v->openChatRoom411(room));
+        }
+        if(shown==0){
+            LinearLayout empty=card(chatList411);
+            empty.addView(text(q.isEmpty()?"Сообщений пока нет":"Ничего не найдено",17,true));
+            empty.addView(muted(q.isEmpty()?"Переписка с мастерами и владельцем появится здесь.":"Попробуй изменить запрос поиска.",13));
+        }
+    }
     private LinearLayout chatBubbles411;private ScrollView chatScroll411;private EditText chatInput411;private TextView chatState411;
-    private void openChatRoom411(String room){if(!chatOpen411())return;stopChatRoom411();chatRoom411=room;chatLimit411=40;LinearLayout shell=chatShell411(chatNames411.get(room),()->showChatList411());chatState411=muted("Загрузка…",12);chatState411.setPadding(dp(14),0,dp(14),dp(4));shell.addView(chatState411);chatScroll411=new ScrollView(this);chatScroll411.setFillViewport(true);chatBubbles411=vertical();chatBubbles411.setPadding(dp(10),dp(6),dp(10),dp(8));chatScroll411.addView(chatBubbles411);shell.addView(chatScroll411,new LinearLayout.LayoutParams(-1,0,1));LinearLayout compose=horizontal();compose.setGravity(Gravity.BOTTOM);compose.setPadding(dp(8),dp(5),dp(8),dp(8));chatInput411=new EditText(this);styleInput(chatInput411);chatInput411.setHint("Сообщение…");chatInput411.setMaxLines(4);chatInput411.setFilters(new InputFilter[]{new InputFilter.LengthFilter(4000)});compose.addView(chatInput411,new LinearLayout.LayoutParams(0,-2,1));Button send=noticeAction4973("➤",()->sendChat411(room));send.setContentDescription("Отправить");compose.addView(send,new LinearLayout.LayoutParams(dp(48),dp(48)));shell.addView(compose);messenger411.setContentView(shell);shell.setFocusableInTouchMode(true);shell.requestFocus();listenChat411(room);if(!room.equals("team")){String other=cloudOwner48?"master":"owner";chatReceipt411=chatRef411(room).collection("receipts").document(other).addSnapshotListener((doc,e)->{if(chatOpen411()&&room.equals(chatRoom411)&&e==null&&doc!=null){chatOtherRead411=doc.getTimestamp("readAt");drawChatMessages411(false);}});}}
+    private void openChatRoom411(String room){
+        if(!chatOpen411())return;
+        stopChatRoom411();
+        chatRoom411=room;
+        chatLimit411=40;
+        LinearLayout shell=chatShell411(chatNames411.get(room),chatSubtitle411(room),()->showChatList411(),chatAvatar411(room,44));
+        chatState411=muted("Загрузка…",12);
+        chatState411.setPadding(dp(14),0,dp(14),dp(4));
+        shell.addView(chatState411);
+        chatScroll411=new ScrollView(this);
+        chatScroll411.setFillViewport(true);
+        chatBubbles411=vertical();
+        chatBubbles411.setPadding(dp(10),dp(6),dp(10),dp(8));
+        chatScroll411.addView(chatBubbles411);
+        shell.addView(chatScroll411,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout composeWrap=horizontal();
+        composeWrap.setGravity(Gravity.CENTER_VERTICAL);
+        composeWrap.setPadding(dp(10),dp(4),dp(10),dp(10));
+        LinearLayout compose=horizontal();
+        compose.setGravity(Gravity.CENTER_VERTICAL);
+        compose.setBackground(shape(surface,18));
+        compose.setPadding(dp(6),dp(6),dp(6),dp(6));
+        chatInput411=new EditText(this);
+        styleInput(chatInput411);
+        chatInput411.setBackgroundColor(Color.TRANSPARENT);
+        chatInput411.setHint("Сообщение…");
+        chatInput411.setMaxLines(4);
+        chatInput411.setMinLines(1);
+        chatInput411.setFilters(new InputFilter[]{new InputFilter.LengthFilter(4000)});
+        compose.addView(chatInput411,new LinearLayout.LayoutParams(0,-2,1));
+        View send=chatSendButton411(()->sendChat411(room));
+        send.setContentDescription("Отправить");
+        LinearLayout.LayoutParams slp=new LinearLayout.LayoutParams(dp(44),dp(44));
+        slp.setMargins(dp(8),0,0,0);
+        compose.addView(send,slp);
+        composeWrap.addView(compose,new LinearLayout.LayoutParams(-1,-2));
+        shell.addView(composeWrap);
+        messenger411.setContentView(shell);
+        shell.setFocusableInTouchMode(true);
+        shell.requestFocus();
+        listenChat411(room);
+        if(!room.equals("team")){
+            String other=cloudOwner48?"master":"owner";
+            chatReceipt411=chatRef411(room).collection("receipts").document(other).addSnapshotListener((doc,e)->{if(chatOpen411()&&room.equals(chatRoom411)&&e==null&&doc!=null){chatOtherRead411=doc.getTimestamp("readAt");drawChatMessages411(false);}});
+        }
+    }
     private void listenChat411(String room){if(chatMessages411!=null)chatMessages411.remove();chatMessages411=chatRef411(room).collection("messages").orderBy("at",Query.Direction.DESCENDING).limit(chatLimit411).addSnapshotListener(MetadataChanges.INCLUDE,(snap,error)->{if(!chatOpen411()||!room.equals(chatRoom411))return;if(error!=null){chatState411.setText("Не удалось загрузить сообщения");return;}if(snap==null)return;chatSnapshot411=snap;chatState411.setText(snap.getMetadata().isFromCache()?"Локальные данные · ожидание сети":"");drawChatMessages411(true);if(!snap.getMetadata().isFromCache())markChatRead411(room,snap);});}
     private void markChatRead411(String room,QuerySnapshot snap){long latest=0;Timestamp ts=null;for(DocumentSnapshot d:snap.getDocuments())if(!uid48.equals(d.getString("sender"))&&chatMillis411(d.getTimestamp("at"))>latest){ts=d.getTimestamp("at");latest=chatMillis411(ts);}if(latest>chatPrefs411().getLong(room,0)){chatPrefs411().edit().putLong(room,latest).apply();chatBadge411();}if(!room.equals("team")&&latest>chatReadSent411){final long sent=latest;chatReadSent411=sent;Map<String,Object> data=new HashMap<>();data.put("readAt",ts);chatRef411(room).collection("receipts").document(cloudOwner48?"owner":"master").set(data).addOnFailureListener(e->{if(room.equals(chatRoom411)&&chatReadSent411==sent)chatReadSent411=0;});}}
-    private void drawChatMessages411(boolean bottom){if(!chatOpen411()||chatSnapshot411==null||chatBubbles411==null)return;chatBubbles411.removeAllViews();if(chatSnapshot411.size()>=chatLimit411&&chatLimit411<200)chatBubbles411.addView(noticeAction4973("Загрузить предыдущие",()->{chatLimit411+=40;listenChat411(chatRoom411);}));List<DocumentSnapshot> docs=new ArrayList<>(chatSnapshot411.getDocuments());Collections.reverse(docs);for(DocumentSnapshot d:docs){boolean mine=uid48.equals(d.getString("sender"));LinearLayout row=horizontal();row.setGravity(mine?Gravity.RIGHT:Gravity.LEFT);LinearLayout bubble=vertical();bubble.setPadding(dp(11),dp(7),dp(11),dp(7));bubble.setBackground(shape(mine?(darkMode?0xff293e60:0xffdce8fa):surface,15));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.setMargins(dp(mine?48:0),dp(3),dp(mine?0:48),dp(3));if(!mine&&chatRoom411.equals("team")){String sender=d.getString("sender");String name=chatNames411.get(sender);if(name==null){name=d.getString("name");if(name==null||name.equals("Мастер"))name="Мастер · "+shortUid48(sender==null?"":sender);}bubble.addView(muted(name==null?"Мастер":name,12));}String body=d.getString("text");TextView bodyView=text(body==null?"":body,16,false);bodyView.setMaxWidth(getResources().getDisplayMetrics().widthPixels-dp(95));bodyView.setTextIsSelectable(true);bubble.addView(bodyView);Timestamp at=d.getTimestamp("at");String tick=mine?(d.getMetadata().hasPendingWrites()?" · …":chatOtherRead411!=null&&at!=null&&chatOtherRead411.compareTo(at)>=0?" · ✓✓":" · ✓"):"";TextView meta=muted((at==null?"Отправляется":formatDate(at.toDate(),"dd.MM HH:mm"))+tick,11);meta.setGravity(Gravity.RIGHT);bubble.addView(meta);row.addView(bubble,lp);chatBubbles411.addView(row);}if(docs.isEmpty())chatBubbles411.addView(muted("Сообщений пока нет",14));if(bottom)chatScroll411.post(()->{if(chatScroll411!=null)chatScroll411.fullScroll(View.FOCUS_DOWN);});}
-    private void sendChat411(String room){if(!chatOpen411()||!room.equals(chatRoom411)||chatInput411==null)return;String body=chatInput411.getText().toString().trim();if(body.isEmpty()||body.length()>4000)return;final String account=uid48;final EditText input=chatInput411;input.setText("");DocumentReference ref=chatRef411(room);DocumentReference msg=ref.collection("messages").document();Map<String,Object> data=new HashMap<>();data.put("sender",account);data.put("name",cloudOwner48?"Владелец":chatOwnName411);data.put("text",body);data.put("at",FieldValue.serverTimestamp());Map<String,Object> summary=new HashMap<>(data);summary.put("messageId",msg.getId());WriteBatch batch=db48.batch();batch.set(msg,data);batch.set(ref,summary);batch.commit().addOnFailureListener(e->{if(chatOpen411()&&account.equals(uid48)&&room.equals(chatRoom411)){toast("Не удалось отправить сообщение");if(input==chatInput411&&input.getText().length()==0)input.setText(body);}});}
+    private void drawChatMessages411(boolean bottom){
+        if(!chatOpen411()||chatSnapshot411==null||chatBubbles411==null)return;
+        chatBubbles411.removeAllViews();
+        if(chatSnapshot411.size()>=chatLimit411&&chatLimit411<200){
+            LinearLayout top=horizontal();
+            top.setGravity(Gravity.CENTER);
+            top.addView(noticeAction4973("Загрузить предыдущие",()->{chatLimit411+=40;listenChat411(chatRoom411);}));
+            chatBubbles411.addView(top);
+        }
+        List<DocumentSnapshot> docs=new ArrayList<>(chatSnapshot411.getDocuments());
+        Collections.reverse(docs);
+        String lastDay="";
+        for(DocumentSnapshot d:docs){
+            Timestamp at=d.getTimestamp("at");
+            String dayKey=at==null?"":formatDate(at.toDate(),"yyyy-MM-dd");
+            if(!dayKey.equals(lastDay)&&at!=null){
+                chatBubbles411.addView(chatDayDivider411(chatDayLabel411(at.toDate())));
+                lastDay=dayKey;
+            }
+            boolean mine=uid48.equals(d.getString("sender"));
+            LinearLayout row=horizontal();
+            row.setGravity(mine?Gravity.RIGHT:Gravity.LEFT);
+            row.setPadding(0,dp(2),0,dp(2));
+            LinearLayout bubble=vertical();
+            bubble.setPadding(dp(11),dp(8),dp(11),dp(7));
+            bubble.setBackground(shape(mine?(darkMode?0xff2c4366:0xffdce8fa):surface,16));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);
+            lp.setMargins(dp(mine?52:0),dp(2),dp(mine?0:52),dp(2));
+            if(!mine&&chatRoom411.equals("team")){
+                String sender=d.getString("sender");
+                String name=chatNames411.get(sender);
+                if(name==null||name.trim().isEmpty()){name=d.getString("name");if(name==null||name.trim().isEmpty())name="Мастер";}
+                TextView who=muted(name,12);
+                who.setTextColor(link456());
+                bubble.addView(who);
+            }
+            String body=d.getString("text");
+            TextView bodyView=text(body==null?"":body,16,false);
+            bodyView.setMaxWidth(getResources().getDisplayMetrics().widthPixels-dp(112));
+            bodyView.setTextIsSelectable(true);
+            bubble.addView(bodyView);
+            String tick=mine?(d.getMetadata().hasPendingWrites()?"  ·  …":chatOtherRead411!=null&&at!=null&&chatOtherRead411.compareTo(at)>=0?"  ·  ✓✓":"  ·  ✓"):"";
+            TextView meta=muted(at==null?"Отправляется":chatTime411(at)+tick,11);
+            meta.setGravity(Gravity.RIGHT);
+            bubble.addView(meta);
+            row.addView(bubble,lp);
+            chatBubbles411.addView(row);
+        }
+        if(docs.isEmpty()){
+            LinearLayout empty=card(chatBubbles411);
+            empty.addView(text("Сообщений пока нет",16,true));
+            empty.addView(muted("Напиши первое сообщение в этот чат.",13));
+        }
+        if(bottom)chatScroll411.post(()->{if(chatScroll411!=null)chatScroll411.fullScroll(View.FOCUS_DOWN);});
+    }
+    private void sendChat411(String room){
+        if(!chatOpen411()||!room.equals(chatRoom411)||chatInput411==null)return;
+        String body=chatInput411.getText().toString().trim();
+        if(body.isEmpty()||body.length()>4000)return;
+        final String account=uid48;
+        final EditText input=chatInput411;
+        input.setText("");
+        DocumentReference ref=chatRef411(room);
+        DocumentReference msg=ref.collection("messages").document();
+        Map<String,Object> data=new HashMap<>();
+        data.put("sender",account);
+        data.put("name",cloudOwner48?"Владелец":chatOwnName411);
+        data.put("text",body);
+        data.put("at",FieldValue.serverTimestamp());
+        Map<String,Object> summary=new HashMap<>(data);
+        summary.put("messageId",msg.getId());
+        WriteBatch batch=db48.batch();
+        batch.set(msg,data);
+        batch.set(ref,summary);
+        batch.commit().addOnFailureListener(e->{if(chatOpen411()&&account.equals(uid48)&&room.equals(chatRoom411)){toast("Не удалось отправить сообщение");if(input==chatInput411&&input.getText().length()==0)input.setText(body);}});
+    }
 
     private static final String NOTICE_BELL_TAG4973="mp_notice_bell_4973";
     private class NoticeIcon4973 extends View {
@@ -5802,6 +6114,8 @@ public class MainActivity extends Activity {
             else if(kind==1){c.drawRoundRect(13,13,35,37,3,3,pen);c.drawRoundRect(19,9,29,16,2,2,pen);c.drawLine(19,23,29,23,pen);c.drawLine(19,29,29,29,pen);}
             else if(kind==2){c.drawArc(12,12,36,36,-145,145,false,pen);c.drawArc(12,12,36,36,35,145,false,pen);c.drawLine(36,24,36,17,pen);c.drawLine(36,24,29,24,pen);c.drawLine(12,24,12,31,pen);c.drawLine(12,24,19,24,pen);}
             else if(kind==3){c.drawCircle(24,24,13,pen);c.drawLine(17,24,22,29,pen);c.drawLine(22,29,31,19,pen);}
+            else if(kind==5){Path bubble=new Path();bubble.moveTo(12,16);bubble.lineTo(36,16);bubble.quadTo(40,16,40,20);bubble.lineTo(40,28);bubble.quadTo(40,32,36,32);bubble.lineTo(23,32);bubble.lineTo(17,37);bubble.lineTo(18,32);bubble.lineTo(12,32);bubble.quadTo(8,32,8,28);bubble.lineTo(8,20);bubble.quadTo(8,16,12,16);c.drawPath(bubble,pen);c.drawLine(15,22,33,22,pen);c.drawLine(15,27,27,27,pen);}
+            else if(kind==6){c.drawCircle(18,20,5,pen);c.drawCircle(30,20,5,pen);c.drawCircle(24,16,5,pen);c.drawArc(10,23,26,37,180,180,false,pen);c.drawArc(22,23,38,37,180,180,false,pen);c.drawArc(14,19,34,39,180,180,false,pen);}
             else {c.drawLine(32,12,20,24,pen);c.drawLine(20,24,32,36,pen);c.drawLine(20,24,38,24,pen);}
             if((kind==0||kind==5)&&count>0){pen.setStyle(Paint.Style.FILL);pen.setColor(0xff28569a);c.drawCircle(37,10,10,pen);pen.setColor(Color.WHITE);pen.setTextSize(count>99?8:11);pen.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));pen.setTextAlign(Paint.Align.CENTER);c.drawText(count>99?"99+":String.valueOf(count),37,10-(pen.ascent()+pen.descent())/2,pen);}
             c.restore();
