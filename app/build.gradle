@@ -11,8 +11,8 @@ android {
         applicationId 'com.masterpro.app'
         minSdk 26
         targetSdk 34
-        versionCode 72
-        versionName '4.14.4'
+        versionCode 79
+        versionName '4.15.4'
     }
 
     signingConfigs {
@@ -31,7 +31,9 @@ android {
         }
         release {
             signingConfig signingConfigs.permanent
-            minifyEnabled false
+            debuggable false
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 

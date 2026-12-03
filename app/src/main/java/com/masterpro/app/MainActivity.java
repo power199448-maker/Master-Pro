@@ -316,7 +316,7 @@ public class MainActivity extends Activity {
     private String prettyPhone4(String value){String raw=value.trim(); if(!raw.matches("[+0-9() .-]+"))return raw; String n=normalizePhone(raw); if(n.length()==10 && !raw.startsWith("+"))n="7"+n; if(n.length()==11 && n.startsWith("7"))return "+7 ("+n.substring(1,4)+") "+n.substring(4,7)+"-"+n.substring(7,9)+"-"+n.substring(9);return raw;}
     private String attentionPhone434(JSONObject o){ArrayList<String> numbers=phoneNumbers(o.optString("phone", ""));return numbers.isEmpty()?"Контакты не указаны":prettyPhone4(numbers.get(0));}
     private String prettyPhones4(String value){ArrayList<String> out=new ArrayList<>();for(String n:phoneNumbers(value))out.add(prettyPhone4(n));return android.text.TextUtils.join("; ",out);}
-    private AlertDialog.Builder dialog4(){return new AlertDialog.Builder(this,darkMode?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert){
+    private AlertDialog.Builder dialog4(){return new AlertDialog.Builder(this,darkMode?R.style.MagicAlertDark:R.style.MagicAlertLight){
         @Override public AlertDialog create(){AlertDialog d=super.create();dialogMotion47(d);if(!cloudOwner48)teamDialogs493.add(d);return d;}
         @Override public AlertDialog show(){AlertDialog d=create();d.show();return d;}
     };}
@@ -646,7 +646,7 @@ public class MainActivity extends Activity {
         baselineReady491=false;syncOwnerUid491="";lastLocal491.clear();pendingCloud491.clear();versionsCloud491.clear();conflicts435.clear();bases435.clear();
         deferredOrders491=null;deferredExpenses491=null;deferredClients491=null;
         orders=new JSONArray();expenses=new JSONArray();deletedClients411=new JSONObject();nextId=1;
-        returnChat4141="";returnAccount4141="";returnNew4141=false;returnDepth4141=-1;workerFilter495="*";profiles495.clear();licenses496.clear();seen496.clear();history466.clear();ready473.clear();detailOrder451=-1;selectedClient="";settings39="";page="Главная";editing=false;
+        returnChat4141="";returnAccount4141="";returnNew4141=false;returnDepth4141=-1;pendingChatScrollRoom466="";pendingChatScrollY466=-1;workerFilter495="*";profiles495.clear();licenses496.clear();seen496.clear();history466.clear();ready473.clear();detailOrder451=-1;selectedClient="";settings39="";page="Главная";editing=false;
         cloudPrefs48().edit().remove("activeUid48").remove("activeScope48").putBoolean("accessOk48",false).apply();
     }
     private void setupCloud48(){
@@ -899,7 +899,7 @@ public class MainActivity extends Activity {
     public void onCreate(Bundle state) {
         String theme = prefs().getString("theme26", "Системная");
         darkMode = theme.equals("Тёмная") || (theme.equals("Системная") && (getResources().getConfiguration().uiMode & 48) == 32);
-        setTheme(darkMode ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar);
+        setTheme(darkMode ? R.style.MagicThemeDark : R.style.MagicThemeLight);
         if (darkMode) { DARK=0xffe5eaf2; BG=0xff101114; surface=0xff1c1c1e; MUTED=0xffa1a1aa; BLUE=0xff82aaff; GREEN=0xff65d68a; RED=0xffff9292; }
         super.onCreate(state);
         if (android.os.Build.VERSION.SDK_INT >= 31) {
@@ -917,14 +917,44 @@ public class MainActivity extends Activity {
 
         startupState48=state;
         showIdentity433();
-        // Start potentially expensive initialization only after the welcome screen is drawn.
+        // Keep the existing animated welcome visible for three seconds on the first
+        // launch of an installed build. Store the marker outside account-scoped data.
+        final SharedPreferences launchPrefs = getSharedPreferences("masterpro_launch4154", MODE_PRIVATE);
+        long installedAt;
+        try { installedAt = getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime; }
+        catch (Exception ignored) { installedAt = 79L; }
+        final long installStamp = installedAt;
+        final boolean firstLaunch = launchPrefs.getLong("shown_install", -1L) != installStamp;
+        final long welcomeDelay = firstLaunch ? 3000L : 180L;
         final View welcome = findViewById(android.R.id.content);
         final java.util.concurrent.atomic.AtomicBoolean initialized = new java.util.concurrent.atomic.AtomicBoolean(false);
-        final Runnable initialize = () -> { if (!isFinishing() && !isDestroyed() && initialized.compareAndSet(false, true)) setupCloud48(); };
-        // Recovery if the compositor never reports a frame (e.g. activity immediately backgrounded).
-        cloudHandler48.postDelayed(initialize, 1500);
+        final java.util.concurrent.atomic.AtomicBoolean frameSeen = new java.util.concurrent.atomic.AtomicBoolean(false);
+        final Runnable initialize = new Runnable() {
+            @Override public void run() {
+                if (isFinishing() || isDestroyed() || initialized.get()) return;
+                // Do not consume the first-launch welcome while the activity is backgrounded.
+                if (firstLaunch && paused473) {
+                    cloudHandler48.postDelayed(this, 250L);
+                    return;
+                }
+                if (!initialized.compareAndSet(false, true)) return;
+                if (firstLaunch && frameSeen.get()) launchPrefs.edit().putLong("shown_install", installStamp).apply();
+                setupCloud48();
+            }
+        };
+        final Runnable fallback = () -> {
+            if (!frameSeen.get()) initialize.run();
+        };
+        final Runnable afterFrame = () -> {
+            if (initialized.get() || !frameSeen.compareAndSet(false, true)) return;
+            cloudHandler48.removeCallbacks(fallback);
+            cloudHandler48.removeCallbacks(initialize);
+            cloudHandler48.postDelayed(initialize, welcomeDelay);
+        };
+        // Fallback if no frame callback is delivered; do not mark the welcome as seen.
+        cloudHandler48.postDelayed(fallback, firstLaunch ? 5000L : 1500L);
         if (android.os.Build.VERSION.SDK_INT >= 29 && welcome.isHardwareAccelerated()) {
-            welcome.getViewTreeObserver().registerFrameCommitCallback(() -> welcome.postDelayed(initialize, 180));
+            welcome.getViewTreeObserver().registerFrameCommitCallback(() -> cloudHandler48.post(afterFrame));
         } else {
             welcome.getViewTreeObserver().addOnDrawListener(new android.view.ViewTreeObserver.OnDrawListener() {
                 private boolean started;
@@ -933,7 +963,7 @@ public class MainActivity extends Activity {
                     started = true;
                     welcome.post(() -> {
                         if (welcome.getViewTreeObserver().isAlive()) welcome.getViewTreeObserver().removeOnDrawListener(this);
-                        welcome.postDelayed(initialize, 180);
+                        welcome.postOnAnimation(afterFrame);
                     });
                 }
             });
@@ -1050,7 +1080,7 @@ public class MainActivity extends Activity {
             warrantyScreen = false;
             render();
         } else if (page.equals("Настройки") && !settings39.isEmpty()) {
-            openSettings39("");
+            settings39="";render();
         } else if (!page.equals("Главная")) {
             page = "Главная";
             render();
@@ -1229,7 +1259,7 @@ public class MainActivity extends Activity {
         b.setElevation(0);
         b.setStateListAnimator(null);
         b.setMinHeight(dp(44));
-        b.setBackground(shape(darkMode ? 0xff28569a : BLUE, 12));
+        b.setBackground(shape(MagicDesign.primary(darkMode,BLUE), MagicDesign.BUTTON_RADIUS));
         feedback47(b);
         b.setOnClickListener(v -> action.run());
 
@@ -1244,7 +1274,7 @@ public class MainActivity extends Activity {
 
     private Button secondary(String label, Runnable action) {
         Button b = button(label, action);
-        b.setBackground(shape(darkMode ? 0xff34445e : 0xffeaf0ff, 12));
+        b.setBackground(shape(MagicDesign.secondary(darkMode), MagicDesign.BUTTON_RADIUS));
         b.setTextColor(BLUE);
         return b;
     }
@@ -1252,8 +1282,8 @@ public class MainActivity extends Activity {
     private LinearLayout card(LinearLayout parent) {
         LinearLayout c = vertical();
 
-        c.setPadding(dp(14), dp(12), dp(14), dp(12));
-        c.setBackground(shape(surface, 16));
+        c.setPadding(dp(MagicDesign.CARD_HORIZONTAL), dp(MagicDesign.CARD_VERTICAL), dp(MagicDesign.CARD_HORIZONTAL), dp(MagicDesign.CARD_VERTICAL));
+        c.setBackground(shape(surface, MagicDesign.CARD_RADIUS));
 
         LinearLayout.LayoutParams p =
             new LinearLayout.LayoutParams(-1, -2);
@@ -1322,32 +1352,40 @@ public class MainActivity extends Activity {
         final String tab=page, client=selectedClient, settings=settings39, search=searchQuery, cs=clientSearch, f=filter, sort=sort34, per=period, q=query443, cat=expenseCategory42;
         final String worker=workerFilter495;
         final boolean warranty=warrantyScreen, expense=expenseScreen42, detail=detail443, home=homeDetail458;
-        final int order=detailOrder451, y=orderScroll466==null?0:orderScroll466.getScrollY(), ef=filter443, es=sort443, clientSort=clientSort44();
+        final long orderId=navOrderId466(detailOrder451);
+        final int y=orderScroll466==null?0:orderScroll466.getScrollY(), ef=filter443, es=sort443, clientSort=clientSort44();
         final long[] range=range443==null?null:range443.clone();
         final long from=expenseFrom42,to=expenseTo42;
     }
+    private long navOrderId466(int index){JSONObject o=orders.optJSONObject(index);return o==null?-1:o.optLong("id",-1);}
+    private int navOrderIndex466(long id){if(id<0)return -1;for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(o!=null&&o.optLong("id",-1)==id&&!deleted401(o))return i;}return -1;}
     private void push466(){
         rememberList41();rememberScroll4();
-        if(history466.size()>=100)history466.removeFirst();
+        if(history466.size()>=100){history466.removeFirst();if(returnDepth4141>=0)returnDepth4141=Math.max(0,returnDepth4141-1);}
         history466.addLast(new Nav466());
     }
     private boolean pop466(){
         if(history466.isEmpty())return false;
         Nav466 n=history466.removeLast();
+        while(n.orderId>=0&&navOrderIndex466(n.orderId)<0&&!history466.isEmpty())n=history466.removeLast();
+        final int restoreY=n.y;
         hideKeyboard();rememberList41();rememberScroll4();list41=null;mainScroll=null;orderScroll466=null;
         workerFilter495=n.worker;page=n.tab;selectedClient=n.client;settings39=n.settings;searchQuery=n.search;clientSearch=n.cs;filter=n.f;sort34=n.sort;period=n.per;
-        warrantyScreen=n.warranty;expenseScreen42=n.expense;detail443=n.detail;homeDetail458=n.home;detailOrder451=n.order;
+        warrantyScreen=n.warranty;expenseScreen42=n.expense;detail443=n.detail;homeDetail458=n.home;detailOrder451=navOrderIndex466(n.orderId);
         query443=n.q;filter443=n.ef;sort443=n.es;range443=n.range;expenseCategory42=n.cat;expenseFrom42=n.from;expenseTo42=n.to;
         prefs().edit().putString("filter34",filter).putString("sort34",sort34).putInt("clientSort44",n.clientSort).apply();savePeriod();
         editing=false;motionBack47=true;render();
-        if(detailOrder451>=0&&orderScroll466!=null){ScrollView v=orderScroll466;v.post(()->v.scrollTo(0,n.y));}
+        if(detailOrder451>=0&&orderScroll466!=null){ScrollView v=orderScroll466;v.post(()->v.scrollTo(0,restoreY));}
         return true;
     }
     private String returnChat4141="",returnAccount4141="";
     private int returnDepth4141=-1;
     private boolean returnNew4141;
-    private void rememberChat4141(boolean create){returnChat4141=chatRoom411;returnAccount4141=uid48;returnDepth4141=history466.size();returnNew4141=create;}
-    private boolean restoreChat4141(){if(returnChat4141.isEmpty())return false;String room=returnChat4141,account=returnAccount4141;returnChat4141="";returnAccount4141="";returnDepth4141=-1;returnNew4141=false;if(!account.equals(uid48)||!cloudAllowed48||blocked36)return false;openMessenger411();if(chatNames411.containsKey(room))openChatRoom411(room);return true;}
+    private int returnChatY466,returnChatLimit466=40;
+    private String pendingChatScrollRoom466="";
+    private int pendingChatScrollY466=-1;
+    private void rememberChat4141(boolean create){returnChat4141=chatRoom411;returnAccount4141=uid48;returnDepth4141=history466.size();returnNew4141=create;returnChatY466=nearBottom415()?-1:chatScroll411.getScrollY();returnChatLimit466=chatLimit411;}
+    private boolean restoreChat4141(){if(returnChat4141.isEmpty())return false;String room=returnChat4141,account=returnAccount4141;returnChat4141="";returnAccount4141="";returnDepth4141=-1;returnNew4141=false;if(!account.equals(uid48)||!cloudAllowed48||blocked36)return false;openMessenger411();if(chatNames411.containsKey(room)){pendingChatScrollRoom466=room;pendingChatScrollY466=returnChatY466;openChatRoom411(room);}return true;}
     private void exitEditor4141(){hideKeyboard();render();if(returnNew4141)restoreChat4141();}
     private int detailOrder451=-1;
     private String originPage451="", originClient451="";
@@ -1355,7 +1393,7 @@ public class MainActivity extends Activity {
         JSONObject o=orders.optJSONObject(index);if(o==null)return;if(deleted401(o)){archiveDialog401(o);return;}
         push466();originPage451=page;originClient451=selectedClient;detailOrder451=index;render();
     }
-    private void closeOrder451(){if(!returnChat4141.isEmpty()&&!returnNew4141&&history466.size()<=returnDepth4141+1){if(!pop466()){detailOrder451=-1;render();}if(restoreChat4141())return;}if(pop466())return;detailOrder451=-1;page=originPage451;selectedClient=originClient451;editing=true;render();}
+    private void closeOrder451(){if(!returnChat4141.isEmpty()&&!returnNew4141&&history466.size()<=returnDepth4141+1){if(!pop466()){detailOrder451=-1;render();}if(restoreChat4141())return;}if(pop466())return;detailOrder451=-1;page=originPage451.isEmpty()?"Заказы":originPage451;selectedClient=originClient451;editing=false;render();}
     private void tint452(LinearLayout box){box.setBackground(shape(0xff193a70,16));}
     private void white452(View v){if(v instanceof TextView){TextView t=(TextView)v;int c=t.getCurrentTextColor();t.setTextColor(c==RED?0xffffb8b2:c==MUTED?0xffc7d7ef:0xffffffff);}else if(v instanceof android.view.ViewGroup){android.view.ViewGroup g=(android.view.ViewGroup)v;for(int i=0;i<g.getChildCount();i++)white452(g.getChildAt(i));}}
     private void line452(LinearLayout p){View v=new View(this);v.setBackgroundColor(darkMode?0xff394353:0xffe4e9f0);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(1));lp.setMargins(0,dp(6),0,dp(6));p.addView(v,lp);}
@@ -1883,7 +1921,7 @@ public class MainActivity extends Activity {
         int color=statusColor(status);
         TextView chip=text(status+" ▾",11,true);
         chip.setTextColor(color);
-        chip.setBackground(shape((color&0xffffff)|(darkMode?0x30000000:0x18000000),14));
+        chip.setBackground(shape((color&0xffffff)|(darkMode?0x30000000:0x18000000),MagicDesign.CHIP_RADIUS));
         chip.setPadding(dp(9),dp(5),dp(9),dp(5));
         chip.setGravity(Gravity.CENTER);
         chip.setMinHeight(dp(26));
@@ -2068,16 +2106,7 @@ public class MainActivity extends Activity {
     }
 
     private int statusColor(String s) {
-        switch (s) {
-            case "Выполнен": return GREEN;
-            case "Готов к выдаче": return 0xff0f766e;
-            case "Отказ от ремонта":
-            case "Отменён": return RED;
-            case "Ожидает запчасти": return 0xffa16207;
-            case "В работе": return 0xff7040b5;
-            case "Согласован": return 0xff0369a1;
-            default: return BLUE;
-        }
+        return MagicDesign.status(s,darkMode,BLUE,GREEN,RED);
     }
 
     private void showOrder(LinearLayout parent, int index) { JSONObject o=orders.optJSONObject(index);if(o!=null&&deleted401(o))archived401(parent,o);else showCompactOrder391(parent,index); }
@@ -2302,9 +2331,9 @@ public class MainActivity extends Activity {
     }
 
     private void styleInput(EditText e) {
-        GradientDrawable d = shape(darkMode ? 0xff172337 : 0xfff8fafc, 10);
+        GradientDrawable d = shape(MagicDesign.input(darkMode), MagicDesign.INPUT_RADIUS);
 
-        d.setStroke(dp(1), darkMode ? 0xff52617a : 0xffdce3ed);
+        d.setStroke(dp(1), MagicDesign.border(darkMode));
         e.setBackground(d);
         e.setTextColor(DARK);
         e.setHintTextColor(MUTED);
@@ -4419,6 +4448,16 @@ public class MainActivity extends Activity {
     private final LinkedHashMap<String,Long> pendingCloud491=new LinkedHashMap<>();
     private final Map<String,Long> versionsCloud491=new HashMap<>();
     private final Set<String> conflicts435=new HashSet<>();
+    // A failed record must not monopolize the owner queue. Cooldowns are transient, not data.
+    private final Map<String,Long> retryAt4151=new HashMap<>();
+    private final Map<String,Integer> retryCount4151=new HashMap<>();
+    private void postpone4151(String key,String message){
+        int n=Math.min(5,retryCount4151.getOrDefault(key,0)+1);
+        retryCount4151.put(key,n);
+        retryAt4151.put(key,android.os.SystemClock.elapsedRealtime()+Math.min(300000L,15000L*(1L<<(n-1))));
+        ownerSyncMessage491=message;refreshSyncLabel491();
+        cloudHandler48.post(()->sendPending491());
+    }
     private final Map<String,String> bases435=new HashMap<>();
     private boolean resolving435;
     private boolean hasConflict435(){return ownerSyncConflict491||!conflicts435.isEmpty();}
@@ -4463,6 +4502,7 @@ public class MainActivity extends Activity {
         }
     }
     private boolean loadQueue491(){
+        retryAt4151.clear();retryCount4151.clear();
         pendingCloud491.clear();versionsCloud491.clear();conflicts435.clear();bases435.clear();
         try{
             JSONObject p=new JSONObject(prefs().getString("cloudPending491","{}"));
@@ -4626,6 +4666,7 @@ public class MainActivity extends Activity {
         JSONArray originalOrders=orders,originalExpenses=expenses;
         JSONObject originalClients=deletedClients411;
         long originalNextId=nextId;
+        int originalNavIndex=detailOrder451;
         Map<String,Long> previousVersions=new HashMap<>(versionsCloud491);
         LinkedHashMap<String,Long> previousPending=new LinkedHashMap<>(pendingCloud491);
         try{
@@ -4663,7 +4704,9 @@ public class MainActivity extends Activity {
             if(changed){
                 // Копия делается именно из СТАРОЙ локальной базы.
                 writeLocal36("before-live-491-"+System.currentTimeMillis()+".json");
+                long openedNavId=navOrderId466(detailOrder451);
                 orders=nextOrders;expenses=nextExpenses;deletedClients411=nextDeleted;
+                detailOrder451=navOrderIndex466(openedNavId);
                 nextId=Math.max(nextId,max+1);
                 save();
             }
@@ -4677,7 +4720,7 @@ public class MainActivity extends Activity {
                 cloudHandler48.post(()->{sendPending491();startOwnerTeam494();processOwnerTeam494();});
             }
         }catch(Exception e){log36("liveMerge491",e);ownerSyncMessage491="Конфликт данных. Локальная база сохранена";
-            orders=originalOrders;expenses=originalExpenses;deletedClients411=originalClients;nextId=originalNextId;
+            orders=originalOrders;expenses=originalExpenses;deletedClients411=originalClients;nextId=originalNextId;detailOrder451=originalNavIndex;
             versionsCloud491.clear();versionsCloud491.putAll(previousVersions);
             pendingCloud491.clear();pendingCloud491.putAll(previousPending);bases435.clear();
             ownerSyncReady491=false;ownerSyncConflict491=true;
@@ -4694,16 +4737,18 @@ public class MainActivity extends Activity {
         flushOrderChat4140();
         if(!cloudOwner48||!cloudAllowed48||!ownerSyncReady491||ownerSyncBusy491||teamApplyBusy494||ownerSyncConflict491||resolving435||pendingCloud491.isEmpty()||!hasInternet48())return;
         final String account=uid48;
-        String candidate=null;for(String k:pendingCloud491.keySet())if(!conflicts435.contains(k)){candidate=k;break;}if(candidate==null)return;
+        retryAt4151.keySet().retainAll(pendingCloud491.keySet());retryCount4151.keySet().retainAll(pendingCloud491.keySet());
+        long now=android.os.SystemClock.elapsedRealtime();
+        String candidate=null;for(String k:pendingCloud491.keySet())if(!conflicts435.contains(k)&&retryAt4151.getOrDefault(k,0L)<=now){candidate=k;break;}if(candidate==null)return;
         final String key=candidate;
         final long baseVersion=pendingCloud491.get(key);
         final String payload=currentLocal491().get(key);
         final long legacyId;
         if(payload!=null)try{
             if(payload.getBytes("UTF-8").length>900000)throw new IOException();
-        }catch(Exception e){ownerSyncReady491=false;ownerSyncMessage491="Слишком большой документ. Изменения сохранены локально";refreshSyncLabel491();return;}
+        }catch(Exception e){postpone4151(key,"Документ слишком большой. Сохранён локально; остальные записи продолжают отправку");return;}
         try{legacyId=key.startsWith("o:")&&payload!=null?new JSONObject(payload).getLong("id"):0;}
-        catch(Exception e){ownerSyncReady491=false;ownerSyncMessage491="Не удалось прочитать номер заявки. Отправка остановлена";refreshSyncLabel491();return;}
+        catch(Exception e){postpone4151(key,"Некорректный номер заявки. Запись сохранена локально");return;}
         ownerSyncBusy491=true;
         final DocumentReference ref=docForKey491(key);
         db48.runTransaction(tx->{
@@ -4748,10 +4793,11 @@ public class MainActivity extends Activity {
                     ownerSyncMessage491="Конфликт отдельной записи. Остальная очередь продолжает отправку";
                     cloudHandler48.post(()->sendPending491());
                     autoResolve435(key);
-                }else ownerSyncMessage491="Нет соединения или ошибка отправки. Повторим позже";
+                }else {String code=e instanceof FirebaseFirestoreException?((FirebaseFirestoreException)e).getCode().name():"UNKNOWN";postpone4151(key,"Ошибка отправки ("+code+"). Повторим позже");return;}
                 refreshSyncLabel491();
                 return;
             }
+            retryAt4151.remove(key);retryCount4151.remove(key);
             long newRev=t.getResult()==null?baseVersion+1:t.getResult();
             versionsCloud491.put(key,newRev);
             String current=currentLocal491().get(key);
@@ -5094,8 +5140,9 @@ public class MainActivity extends Activity {
             if(!prefs().edit().putString("orders",incoming.toString()).putString(TEAM_QUEUE494,queue.toString()).putString("expenses","[]").putString("deletedClients411","{}").putLong("nextId",max+1).commit())throw new IOException("Не удалось сохранить назначенные заявки");
             String openedId=detailOrder451>=0&&orders.optJSONObject(detailOrder451)!=null?orders.optJSONObject(detailOrder451).optString("cloudId49"):"";
             dismissTeamDialogs493();orders=incoming;expenses=new JSONArray();deletedClients411=new JSONObject();nextId=max+1;
-            invalidate473();groups4=null;history466.clear();detailOrder451=openedId.isEmpty()?-1:teamIndex494(openedId);balanceNext497=0;selectedClient="";selected401.clear();
-            render();
+            invalidate473();groups4=null;detailOrder451=openedId.isEmpty()?-1:teamIndex494(openedId);balanceNext497=0;selected401.clear();
+            if(!openedId.isEmpty()&&detailOrder451<0){if(!pop466())render();if(!returnChat4141.isEmpty()&&history466.size()<=returnDepth4141)restoreChat4141();}
+            else render();
         }catch(Exception e){log36("team493",e);deferredTeam493=null;clearLease493(uid48);retryGate493=true;showCloudGate48("Ошибка базы мастера","Не удалось безопасно обновить назначенные заявки. Повтори проверку.");scheduleAccess493();}
     }
     private String version434(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "Не определена";}}
@@ -5103,14 +5150,14 @@ public class MainActivity extends Activity {
     private boolean systemCenter434(){return "О приложении".equals(settings39)||"Резервное копирование".equals(settings39)||"Синхронизация".equals(settings39);}
     private LinearLayout hero434(String label,String value,int color){LinearLayout c=card(content);pearl496(c);c.addView(center456(label,14,false));TextView v=center456(value,26,true);v.setTextColor(color);c.addView(v);return c;}
     private void row434(LinearLayout c,int kind,String label,String value,int color){if(c.getChildCount()>0)line454(c);LinearLayout r=horizontal();r.setGravity(Gravity.CENTER_VERTICAL);r.setPadding(0,dp(7),0,dp(7));View icon=new SettingsIcon39(kind);r.addView(icon,new LinearLayout.LayoutParams(dp(30),dp(30)));TextView t=text(label,14,false);t.setPadding(dp(9),0,dp(8),0);r.addView(t,new LinearLayout.LayoutParams(0,-2,1));TextView v=text(value,13,true);v.setTextColor(color);v.setGravity(Gravity.END);v.setMaxWidth(dp(160));r.addView(v);c.addView(r);}
-    private void about434(){LinearLayout h=card(content);pearl496(h);h.setGravity(Gravity.CENTER);ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.masterpro_brand_mark);h.addView(logo,new LinearLayout.LayoutParams(dp(88),dp(88)));h.addView(center456("Мастер PRO",28,true));h.addView(center456("Управление заказами и командой",14,false));h.addView(center456("Magic Master Access · "+version434(),14,true));LinearLayout c=card(content);row434(c,7,"Версия приложения",version434(),BLUE);row434(c,7,"Номер сборки",build434(),DARK);row434(c,4,"Облачная платформа","Firebase Firestore",DARK);row434(c,0,"Платформа","Android "+android.os.Build.VERSION.RELEASE,DARK);row434(c,5,"Тариф проекта","Spark (настроен)",DARK);LinearLayout a=card(content);a.addView(secondary("История обновлений",()->dialog4().setTitle("История обновлений").setMessage("4.14.4 · Magic Master Access\n4.14.3 · Magic Order Cards\n4.14.2 · Magic Unified Chat Style\n4.14.1 · Magic Chat Navigation\n4.14.0 · Magic Order Connect\n4.13.9 · Magic Identity 2\n4.13.6 · Magic Unified Launch\n4.13.5 · Magic Smart Sync\n4.13.4 · Magic System Center\n4.13.3 · Magic Identity\n4.13.2 · Magic Storage Pro\n4.13.1 · Magic Photo Zoom\n4.13.0 · Magic Attachments\n4.12.0 · Magic Voice\n4.11.5 · Magic Messenger UI Pro\n4.11.3 · Magic Messenger Notifications").setPositiveButton("Закрыть",null).show()));a.addView(secondary("Возможности приложения",()->dialog4().setTitle("Мастер PRO").setMessage("Заказы, клиенты, финансы, управление командой, рабочий мессенджер, голосовые сообщения, фото, документы и уведомления. Рабочая база хранится на устройстве и синхронизируется с Firestore при доступном соединении. Переписка хранится в облаке; резервные копии рабочих данных — отдельно на устройстве или в выбранном файле.").setPositiveButton("Закрыть",null).show()));}
+    private void about434(){LinearLayout h=card(content);pearl496(h);h.setGravity(Gravity.CENTER);ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.masterpro_brand_mark);h.addView(logo,new LinearLayout.LayoutParams(dp(88),dp(88)));h.addView(center456("Мастер PRO",28,true));h.addView(center456("Управление заказами и командой",14,false));h.addView(center456("Magic Welcome · "+version434(),14,true));LinearLayout c=card(content);row434(c,7,"Версия приложения",version434(),BLUE);row434(c,7,"Номер сборки",build434(),DARK);row434(c,4,"Облачная платформа","Firebase Firestore",DARK);row434(c,0,"Платформа","Android "+android.os.Build.VERSION.RELEASE,DARK);row434(c,5,"Тариф проекта","Spark (настроен)",DARK);LinearLayout a=card(content);a.addView(secondary("История обновлений",()->dialog4().setTitle("История обновлений").setMessage("4.15.3 · Magic Security & Quality\n4.15.2 · Magic Security (в составе 4.15.3)\n4.15.1 · Magic Stability\n4.15.0 · Magic Performance\n4.14.6 · Magic Navigation Pro\n4.14.5 · Magic Design System\n4.14.4 · Magic Master Access\n4.14.3 · Magic Order Cards\n4.14.2 · Magic Unified Chat Style\n4.14.1 · Magic Chat Navigation\n4.14.0 · Magic Order Connect\n4.13.9 · Magic Identity 2\n4.13.6 · Magic Unified Launch\n4.13.5 · Magic Smart Sync\n4.13.4 · Magic System Center\n4.13.3 · Magic Identity\n4.13.2 · Magic Storage Pro\n4.13.1 · Magic Photo Zoom\n4.13.0 · Magic Attachments\n4.12.0 · Magic Voice\n4.11.5 · Magic Messenger UI Pro\n4.11.3 · Magic Messenger Notifications").setPositiveButton("Закрыть",null).show()));a.addView(secondary("Возможности приложения",()->dialog4().setTitle("Мастер PRO").setMessage("Заказы, клиенты, финансы, управление командой, рабочий мессенджер, голосовые сообщения, фото, документы и уведомления. Рабочая база хранится на устройстве и синхронизируется с Firestore при доступном соединении. Переписка хранится в облаке; резервные копии рабочих данных — отдельно на устройстве или в выбранном файле.").setPositiveButton("Закрыть",null).show()));}
     private File[] copies434(){File[] f=backupDir48().listFiles((d,n)->n.endsWith(".json"));if(f==null)return new File[0];Arrays.sort(f,(a,b)->Long.compare(b.lastModified(),a.lastModified()));return f;}
     private void backup434(){File[] fs=copies434();File latest=null;long stamp=0;for(File f:fs)try{JSONObject b=readLocal36(f);checkCopy36(b);if(b.optLong("createdAt",f.lastModified())>stamp){stamp=b.optLong("createdAt",f.lastModified());latest=f;}}catch(Exception ignored){}LinearLayout h=hero434("Последняя проверенная локальная копия",latest==null?"Нет копии":formatDate(new Date(stamp),"dd.MM.yyyy HH:mm"),latest==null?attentionColor44(7):GREEN);if(latest!=null)h.addView(center456(String.format(Locale.US,"%.1f КБ · На устройстве",latest.length()/1024.0),13,false));if(prefs().getBoolean("backupError36",false))h.addView(muted("Последнее автоматическое копирование завершилось ошибкой",13));LinearLayout c=card(content);row434(c,7,"Заказы",String.valueOf(orders.length()),DARK);row434(c,7,"Клиенты",String.valueOf(clientCount411(false)),DARK);row434(c,7,"Доп. расходы",String.valueOf(expenses.length()),DARK);if(cloudOwner48){LinearLayout a=card(content);Switch sw=new Switch(this);sw.setText("Ежедневная копия при запуске");sw.setTextColor(DARK);sw.setChecked(prefs().getBoolean("auto26",true));a.addView(sw);sw.setOnCheckedChangeListener((v,on)->{prefs().edit().putBoolean("auto26",on).apply();if(on){autoBackup();render();}});a.addView(muted("До 7 ежедневных копий; страховочные копии хранятся отдельно.",12));}if(can48("backupExport")){content.addView(button("Создать резервную копию",()->{try{writeLocal36("manual-"+System.currentTimeMillis()+".json");toast("Локальная копия создана");render();}catch(Exception e){log36("manualBackup434",e);toast("Не удалось создать копию");}}));content.addView(secondary("Экспорт в файл",()->createBackup()));}if(can48("backupExport")||can48("backupImport"))content.addView(secondary("История резервных копий · "+fs.length,()->backupHistory434()));if(can48("backupImport"))content.addView(secondary("Восстановить из файла",()->selectBackup()));content.addView(muted("Копии содержат персональные данные. Переписка и вложения не включаются. При восстановлении облачная база может измениться.",12));}
     private void backupHistory434(){File[] fs=copies434();if(fs.length==0){toast("Копий пока нет");return;}String[] names=new String[fs.length];for(int i=0;i<fs.length;i++)names[i]=formatDate(new Date(fs[i].lastModified()),"dd.MM.yyyy HH:mm")+" · "+String.format(Locale.US,"%.1f КБ",fs[i].length()/1024.0)+"\n"+fs[i].getName();dialog4().setTitle("История резервных копий").setItems(names,(d,i)->{File f=fs[i];try{JSONObject b=readLocal36(f);checkCopy36(b);AlertDialog.Builder a=dialog4().setTitle("Копия проверена").setMessage(names[i]+"\nЗаказов: "+b.getJSONArray("orders").length()+"\nРасходов: "+(b.optJSONArray("expenses")==null?0:b.optJSONArray("expenses").length())).setNegativeButton("Закрыть",null);if(can48("backupImport"))a.setPositiveButton("Просмотр и восстановление",(x,w)->preview36(b));if(can48("backupExport"))a.setNeutralButton("Экспорт",(x,w)->{dailyExport=f;Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.addCategory(Intent.CATEGORY_OPENABLE);intent.setType("application/json");intent.putExtra(Intent.EXTRA_TITLE,f.getName());try{startActivityForResult(intent,203);}catch(Exception e){dailyExport=null;toast("Ошибка экспорта");}});a.show();}catch(Exception e){toast("Копия повреждена или несовместима");}}).show();}
     private String syncLastEvent434=""; private String syncLogAccount434="";
     private void syncLog434(){if(!cloudOwner48||!localReady48)return;String event=ownerSyncMessage491+" · очередь: "+pendingCloud491.size();if(event.equals(syncLastEvent434)&&uid48.equals(syncLogAccount434))return;syncLastEvent434=event;syncLogAccount434=uid48;String old=prefs().getString("syncLog434","");String next=formatDate(new Date(),"dd.MM HH:mm:ss")+" · "+event+"\n"+old;prefs().edit().putString("syncLog434",next.substring(0,Math.min(12000,next.length()))).apply();}
-    private void cloudSyncSettings49(){boolean online=hasInternet48();int waiting=pendingCloud491.size(),rejected=0;boolean queueOk=true;if(!cloudOwner48){waiting=0;try{JSONObject q=teamQueue494();Iterator<String> it=q.keys();while(it.hasNext()){String st=q.getJSONObject(it.next()).optString("state");if("rejected".equals(st))rejected++;else if(!"accepted".equals(st))waiting++;}}catch(Exception e){queueOk=false;}}String status=!online?"Нет интернета":cloudOwner48&&hasConflict435()?"Конфликт синхронизации":!queueOk?"Ошибка очереди":rejected>0?"Есть отклонённые правки":waiting>0?"Ожидают отправки":cloudOwner48&&ownerSyncReady491?"Очередь пуста":"Проверка подключения";LinearLayout h=hero434("Magic Cloud",status,(!online||hasConflict435()||rejected>0)?attentionColor44(3):BLUE);syncStatusLabel491=muted(cloudOwner48?ownerSyncMessage491+" · Ожидают отправки: "+pendingCloud491.size():"Назначенные заявки синхронизируются при подключении",13);h.addView(syncStatusLabel491);long last=prefs().getLong("syncConfirmed434",0);h.addView(center456(last==0?"Подтверждение сервера ещё не записано":"Последнее подтверждение: "+formatDate(new Date(last),"dd.MM HH:mm:ss"),12,false));LinearLayout c=card(content);row434(c,4,"Сеть",online?"Доступна":"Нет сети",online?GREEN:attentionColor44(3));TextView server=muted("Firestore: проверка…",13);c.addView(server);row434(c,4,"Локальная база",localReady48&&!blocked36?"Доступна":"Недоступна",localReady48&&!blocked36?GREEN:attentionColor44(7));row434(c,4,"Ожидают отправки",queueOk?String.valueOf(waiting):"Неизвестно",waiting>0?attentionColor44(3):DARK);row434(c,5,"Конфликты",cloudOwner48?(hasConflict435()?"Обнаружен":"Не обнаружен"):queueOk?String.valueOf(rejected):"Неизвестно",hasConflict435()||rejected>0?attentionColor44(3):DARK);LinearLayout data=card(content);data.addView(text("Локальные рабочие данные",17,true));row434(data,7,cloudOwner48?"Заказы":"Назначенные заявки",String.valueOf(orders.length()),DARK);if(cloudOwner48){row434(data,7,"Клиенты",String.valueOf(clientCount411(false)),DARK);row434(data,7,"Доп. расходы",String.valueOf(expenses.length()),DARK);}content.addView(button("Синхронизировать сейчас",()->retrySync434()));if(cloudOwner48&&hasConflict435())content.addView(secondary("Разрешить конфликт",()->checkConflict434()));content.addView(secondary("Журнал синхронизации",()->dialog4().setTitle("Журнал синхронизации").setMessage(prefs().getString("syncLog434","События ещё не записаны")).setPositiveButton("Закрыть",null).show()));content.addView(secondary("Технические ошибки",()->journal36()));final String account=uid48;if(!online){server.setText("Firestore: не проверен без сети");return;}DocumentReference ref=cloudOwner48?ownerState49():db48.collection("users").document(account);ref.get(Source.SERVER).addOnCompleteListener(t->{if(!account.equals(uid48)||!server.isAttachedToWindow())return;server.setText(t.isSuccessful()?"Firestore: сервер ответил":"Firestore: нет подтверждения сервера");if(cloudOwner48&&t.isSuccessful()&&(!t.getResult().exists()||!"ready".equals(t.getResult().getString("phase")))){Button b=button("Первый перенос / продолжить перенос",()->confirmImport49());if(!prefs().getBoolean("cloudImported49",false))c.addView(b);}if(t.isSuccessful())prefs().edit().putLong("syncConfirmed434",System.currentTimeMillis()).apply();});syncLog434();}
-    private void retrySync434(){if(!hasInternet48()){toast("Нет интернета");return;}if(!cloudOwner48){nextTeamPoll494=0;pumpMaster494();render();return;}if(hasConflict435()){checkConflict434();return;}if(ownerSyncBusy491||teamApplyBusy494||ownerSyncStarting491){toast("Синхронизация уже выполняется");return;}stopOwnerSync491();startOwnerSync491();toast("Запрошена повторная синхронизация");render();}
+    private void cloudSyncSettings49(){boolean online=hasInternet48();int waiting=pendingCloud491.size(),rejected=0;boolean queueOk=true;if(!cloudOwner48){waiting=0;try{JSONObject q=teamQueue494();Iterator<String> it=q.keys();while(it.hasNext()){String st=q.getJSONObject(it.next()).optString("state");if("rejected".equals(st))rejected++;else if(!"accepted".equals(st))waiting++;}}catch(Exception e){queueOk=false;}}String status=!online?"Нет интернета":cloudOwner48&&hasConflict435()?"Конфликт синхронизации":!queueOk?"Ошибка очереди":rejected>0?"Есть отклонённые правки":waiting>0?"Ожидают отправки":cloudOwner48&&ownerSyncReady491?"Очередь пуста":"Проверка подключения";LinearLayout h=hero434("Magic Cloud",status,(!online||hasConflict435()||rejected>0)?attentionColor44(3):BLUE);syncStatusLabel491=muted(cloudOwner48?ownerSyncMessage491+" · Ожидают отправки: "+pendingCloud491.size():"Назначенные заявки синхронизируются при подключении",13);h.addView(syncStatusLabel491);long last=prefs().getLong("syncConfirmed434",0);h.addView(center456(last==0?"Подтверждение сервера ещё не записано":"Последнее подтверждение: "+formatDate(new Date(last),"dd.MM HH:mm:ss"),12,false));LinearLayout c=card(content);row434(c,4,"Сеть",online?"Доступна":"Нет сети",online?GREEN:attentionColor44(3));TextView server=muted("Firestore: проверка…",13);c.addView(server);row434(c,4,"Локальная база",localReady48&&!blocked36?"Доступна":"Недоступна",localReady48&&!blocked36?GREEN:attentionColor44(7));row434(c,4,"Ожидают отправки",queueOk?String.valueOf(waiting):"Неизвестно",waiting>0?attentionColor44(3):DARK);row434(c,5,"Конфликты",cloudOwner48?(hasConflict435()?"Обнаружен":"Не обнаружен"):queueOk?String.valueOf(rejected):"Неизвестно",hasConflict435()||rejected>0?attentionColor44(3):DARK);LinearLayout data=card(content);data.addView(text("Локальные рабочие данные",17,true));row434(data,7,cloudOwner48?"Заказы":"Назначенные заявки",String.valueOf(orders.length()),DARK);if(cloudOwner48){row434(data,7,"Клиенты",String.valueOf(clientCount411(false)),DARK);row434(data,7,"Доп. расходы",String.valueOf(expenses.length()),DARK);}content.addView(button("Синхронизировать сейчас",()->retrySync434()));if(cloudOwner48&&hasConflict435())content.addView(secondary("Разрешить конфликт",()->checkConflict434()));content.addView(secondary("Журнал синхронизации",()->dialog4().setTitle("Журнал синхронизации").setMessage(prefs().getString("syncLog434","События ещё не записаны")).setPositiveButton("Закрыть",null).show()));content.addView(secondary("Диагностика уведомлений",()->dialog4().setTitle("Уведомления").setMessage(ChatPushService413.diagnostics(this,uid48)).setPositiveButton("Закрыть",null).show()));content.addView(secondary("Технические ошибки",()->journal36()));final String account=uid48;if(!online){server.setText("Firestore: не проверен без сети");return;}DocumentReference ref=cloudOwner48?ownerState49():db48.collection("users").document(account);ref.get(Source.SERVER).addOnCompleteListener(t->{if(!account.equals(uid48)||!server.isAttachedToWindow())return;server.setText(t.isSuccessful()?"Firestore: сервер ответил":"Firestore: нет подтверждения сервера");if(cloudOwner48&&t.isSuccessful()&&(!t.getResult().exists()||!"ready".equals(t.getResult().getString("phase")))){Button b=button("Первый перенос / продолжить перенос",()->confirmImport49());if(!prefs().getBoolean("cloudImported49",false))c.addView(b);}if(t.isSuccessful())prefs().edit().putLong("syncConfirmed434",System.currentTimeMillis()).apply();});syncLog434();}
+    private void retrySync434(){if(!hasInternet48()){toast("Нет интернета");return;}if(!cloudOwner48){nextTeamPoll494=0;pumpMaster494();render();return;}if(hasConflict435()){checkConflict434();return;}if(ownerSyncBusy491||teamApplyBusy494||ownerSyncStarting491){toast("Синхронизация уже выполняется");return;}retryAt4151.clear();retryCount4151.clear();stopOwnerSync491();startOwnerSync491();toast("Запрошена повторная синхронизация");render();}
     private static boolean same435(Object a,Object b){
         if(a==b)return true;if(a==null||b==null)return false;
         if(a instanceof JSONObject&&b instanceof JSONObject){JSONObject x=(JSONObject)a,y=(JSONObject)b;if(x.length()!=y.length())return false;Iterator<String> it=x.keys();while(it.hasNext()){String k=it.next();if(!y.has(k)||!same435(x.opt(k),y.opt(k)))return false;}return true;}
@@ -6011,7 +6058,7 @@ public class MainActivity extends Activity {
     private int chatUnread411(){int n=0;for(Map.Entry<String,DocumentSnapshot> entry:chatLatest411.entrySet()){DocumentSnapshot d=entry.getValue();if(d.exists()&&!uid48.equals(d.getString("sender"))&&chatMillis411(d.getTimestamp("at"))>chatPrefs411().getLong(entry.getKey(),0))n++;}return n;}
     private void chatBadge411(){View contentView=findViewById(android.R.id.content);if(contentView==null)return;View v=contentView.findViewWithTag("mp_chat411");if(v instanceof NoticeIcon4973)((NoticeIcon4973)v).count(chatUnread411());}
     private View chatIcon411(){NoticeIcon4973 v=new NoticeIcon4973(5,link456());v.setTag("mp_chat411");v.count(chatUnread411());v.setContentDescription("Сообщения");v.setOnClickListener(x->openMessenger411());return v;}
-    private void stopChatRoom411(){if(resetWatch413!=null){resetWatch413.remove();resetWatch413=null;}finishVoice412(false);stopVoicePlayer412();voiceButton412=null;voiceStatus412=null;searching415=false;normalHeader415=null;searchHeader415=null;searchInput415=null;searchCount415=null;jump415=null;matches415.clear();match415=-1;chatReply414=null;chatReplyBar414=null;chatFilter414="";if(chatMessages411!=null){chatMessages411.remove();chatMessages411=null;}if(chatReceipt411!=null){chatReceipt411.remove();chatReceipt411=null;}chatSnapshot411=null;chatOtherRead411=null;chatReadSent411=0;chatRoom411="";}
+    private void stopChatRoom411(){thumbnailCache4150.evictAll();deletedCacheHandled4150.clear();if(resetWatch413!=null){resetWatch413.remove();resetWatch413=null;}finishVoice412(false);stopVoicePlayer412();voiceButton412=null;voiceStatus412=null;searching415=false;normalHeader415=null;searchHeader415=null;searchInput415=null;searchCount415=null;jump415=null;matches415.clear();match415=-1;chatReply414=null;chatReplyBar414=null;chatFilter414="";if(chatMessages411!=null){chatMessages411.remove();chatMessages411=null;}if(chatReceipt411!=null){chatReceipt411.remove();chatReceipt411=null;}chatSnapshot411=null;chatOtherRead411=null;chatReadSent411=0;chatRoom411="";}
     private void stopMessenger411(){stopChatRoom411();for(ListenerRegistration r:chatSummaries411.values())r.remove();chatSummaries411.clear();for(String room:new ArrayList<>(presenceWatches412.keySet()))unwatchPresence412(room);chatLatest411.clear();chatNames411.clear();chatAccount411="";chatRosterBusy411=false;chatOwnName411="Мастер";Dialog d=messenger411;messenger411=null;if(d!=null)d.dismiss();chatList411=null;}
     private void chatSummary411(String room){if(chatSummaries411.containsKey(room))return;chatSummaries411.put(room,chatRef411(room).addSnapshotListener((doc,error)->{if(!chatValid411())return;if(error==null&&doc!=null){chatLatest411.put(room,doc);chatBadge411();if(chatOpen411()&&chatRoom411.isEmpty())drawChatList411();}}));}
     private void startChatSummaries411(){if(!cloudAllowed48||uid48.isEmpty()||db48==null)return;if(uid48.equals(chatAccount411)&&!chatSummaries411.isEmpty())return;stopMessenger411();chatAccount411=uid48;chatNames411.put("team","Общий чат команды");chatSummary411("team");if(!cloudOwner48){chatNames411.put(uid48,"Владелец");chatSummary411(uid48);watchPresence412(uid48);refreshChatOwnName411();return;}refreshChatRoster411();}
@@ -6232,7 +6279,7 @@ public class MainActivity extends Activity {
         if(!chatOpen411())return;
         stopChatRoom411();
         chatRoom411=room;
-        chatLimit411=40;
+        chatLimit411=room.equals(pendingChatScrollRoom466)?Math.max(40,Math.min(200,returnChatLimit466)):40;
         LinearLayout shell=chatShell411(chatNames411.get(room),chatSubtitle411(room),()->showChatList411(),chatAvatar411(room,44));
         normalHeader415=shell.getChildAt(0);
         LinearLayout bar=(LinearLayout)normalHeader415;bar.setBackgroundColor(surface);bar.setPadding(dp(4),dp(4),dp(6),dp(4));
@@ -6293,13 +6340,16 @@ public class MainActivity extends Activity {
         watchReset413(room);
         if(!room.equals("team")){
             String other=cloudOwner48?"master":"owner";
-            chatReceipt411=chatRef411(room).collection("receipts").document(other).addSnapshotListener((doc,e)->{if(chatOpen411()&&room.equals(chatRoom411)&&e==null&&doc!=null){chatOtherRead411=doc.getTimestamp("readAt");drawChatMessages411(false);}});
+            chatReceipt411=chatRef411(room).collection("receipts").document(other).addSnapshotListener((doc,e)->{if(chatOpen411()&&room.equals(chatRoom411)&&e==null&&doc!=null){Timestamp read=doc.getTimestamp("readAt");if(!Objects.equals(chatOtherRead411,read)){chatOtherRead411=read;drawChatMessages411(false);}}});
         }
     }
-    private void listenChat411(String room){if(chatMessages411!=null)chatMessages411.remove();chatMessages411=chatRef411(room).collection("messages").orderBy("at",Query.Direction.DESCENDING).limit(chatLimit411).addSnapshotListener(MetadataChanges.INCLUDE,(snap,error)->{if(!chatOpen411()||!room.equals(chatRoom411))return;if(error!=null){chatState411.setText("Не удалось загрузить сообщения");return;}if(snap==null)return;boolean follow=chatSnapshot411==null||nearBottom415();chatSnapshot411=snap;chatState411.setText(snap.getMetadata().isFromCache()?"Локальные данные · ожидание сети":"");drawChatMessages411(follow&&!searching415);if(!snap.getMetadata().isFromCache())markChatRead411(room,snap);});}
+    private void listenChat411(String room){if(chatMessages411!=null)chatMessages411.remove();chatMessages411=chatRef411(room).collection("messages").orderBy("at",Query.Direction.DESCENDING).limit(chatLimit411).addSnapshotListener(MetadataChanges.INCLUDE,(snap,error)->{if(!chatOpen411()||!room.equals(chatRoom411))return;if(error!=null){chatState411.setText("Не удалось загрузить сообщения");return;}if(snap==null)return;boolean first=chatSnapshot411==null;boolean follow=first||nearBottom415();boolean changed=first||!snap.getDocumentChanges(MetadataChanges.INCLUDE).isEmpty()||chatRenderedLimit4150!=chatLimit411;chatSnapshot411=snap;String state=snap.getMetadata().isFromCache()?"Локальные данные · ожидание сети":"";if(!state.contentEquals(chatState411.getText()))chatState411.setText(state);if(changed)drawChatMessages411(follow&&!searching415);if(!snap.getMetadata().isFromCache())markChatRead411(room,snap);});}
     private void markChatRead411(String room,QuerySnapshot snap){long latest=0;Timestamp ts=null;for(DocumentSnapshot d:snap.getDocuments())if(!uid48.equals(d.getString("sender"))&&chatMillis411(d.getTimestamp("at"))>latest){ts=d.getTimestamp("at");latest=chatMillis411(ts);}if(latest>chatPrefs411().getLong(room,0)){chatPrefs411().edit().putLong(room,latest).apply();chatBadge411();}if(!room.equals("team")&&latest>chatReadSent411){final long sent=latest;chatReadSent411=sent;Map<String,Object> data=new HashMap<>();data.put("readAt",ts);chatRef411(room).collection("receipts").document(cloudOwner48?"owner":"master").set(data).addOnFailureListener(e->{if(room.equals(chatRoom411)&&chatReadSent411==sent)chatReadSent411=0;});}}
+    private int chatRenderedLimit4150;
+    private final Set<String> deletedCacheHandled4150=new HashSet<>();
     private void drawChatMessages411(boolean bottom){
         if(!chatOpen411()||chatSnapshot411==null||chatBubbles411==null)return;
+        chatRenderedLimit4150=chatLimit411;
         if(voicePlayingId412!=null){boolean found=false;for(DocumentSnapshot vd:chatSnapshot411.getDocuments())if(vd.getId().equals(voicePlayingId412)&&isVoice412(vd))found=true;if(!found)stopVoicePlayer412();}voiceRows412.clear();int oldY=chatScroll411.getScrollY();matches415.clear();chatBubbles411.removeAllViews();
         if(chatSnapshot411.size()>=chatLimit411&&chatLimit411<200){
             LinearLayout top=horizontal();
@@ -6335,7 +6385,7 @@ public class MainActivity extends Activity {
                 who.setTextColor(link456());
                 bubble.addView(who);
             }
-            if(Boolean.TRUE.equals(d.getBoolean("deleted")))deleteCacheTree413(new File(getCacheDir(),"mpattachments413/"+sha48(uid48)+"/"+sha48(chatRoom411)+"/"+d.getId()));
+            if(Boolean.TRUE.equals(d.getBoolean("deleted"))&&deletedCacheHandled4150.add(d.getId()))deleteCacheTree413(new File(getCacheDir(),"mpattachments413/"+sha48(uid48)+"/"+sha48(chatRoom411)+"/"+d.getId()));
             String body=d.getString("text");
             TextView bodyView=text(body==null?"":body,14,false);bodyView.setPadding(0,0,0,0);
             bodyView.setMaxWidth(getResources().getDisplayMetrics().widthPixels-dp(112));
@@ -6360,6 +6410,7 @@ public class MainActivity extends Activity {
             empty.addView(muted("Напиши первое сообщение в этот чат.",13));
         }
         if(searchCount415!=null)searchCount415.setText(chatFilter414.isEmpty()?"":matches415.isEmpty()?"0":(Math.max(0,Math.min(match415,matches415.size()-1))+1)+"/"+matches415.size());
+        if(chatRoom411.equals(pendingChatScrollRoom466)){final int y=pendingChatScrollY466;pendingChatScrollRoom466="";pendingChatScrollY466=-1;if(y>=0){final ScrollView sc=chatScroll411;sc.post(()->{if(sc==chatScroll411){sc.scrollTo(0,y);jumpState415();}});return;}}
         if(bottom)jumpBottom415();else{final ScrollView sc=chatScroll411;sc.post(()->{if(sc==chatScroll411){sc.scrollTo(0,oldY);jumpState415();}});}
     }
     private void sendChat411(String room){
@@ -6630,7 +6681,10 @@ public class MainActivity extends Activity {
     private void previewAttachments413(String account,String room,ArrayList<Attachment413> files,int index){if(!activeRoom413(account,room)||index>=files.size())return;Attachment413 a=files.get(index);LinearLayout panel=vertical();panel.setPadding(dp(16),dp(8),dp(16),dp(8));if(a.thumb!=null){ImageView image=new ImageView(this);image.setImageBitmap(BitmapFactory.decodeByteArray(a.thumb,0,a.thumb.length));image.setScaleType(ImageView.ScaleType.FIT_CENTER);panel.addView(image,new LinearLayout.LayoutParams(-1,dp(180)));}panel.addView(text(a.name,15,true));panel.addView(muted(size413(a.bytes.length),12));EditText caption=new EditText(this);styleInput(caption);caption.setHint("Подпись (необязательно)");caption.setFilters(new InputFilter[]{new InputFilter.LengthFilter(500)});caption.setText(a.caption);panel.addView(caption);AlertDialog dialog=dialog4().setTitle(files.size()>1?"Вложение "+(index+1)+" из "+files.size():"Отправить вложение?").setView(panel).setNegativeButton("Отмена",null).setPositiveButton("Отправить",null).create();dialog.setOnShowListener(v->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(x->{a.caption=caption.getText().toString().trim();dialog.dismiss();sendAttachmentUI413(account,room,a,chatReply414,()->previewAttachments413(account,room,files,index+1));}));dialog.show();}
     private com.google.android.gms.tasks.Task<Void> commitChat413(String room,String account,DocumentReference msg,Map<String,Object> data,Map<String,Object> summary,Attachment413 attachment){return resetRef413(room).get(Source.SERVER).continueWithTask(t->{if(!t.isSuccessful())throw t.getException();if(!account.equals(uid48)||!cloudAllowed48)throw new IllegalStateException("account");DocumentSnapshot reset=t.getResult();if(Boolean.TRUE.equals(reset.getBoolean("clearing")))throw new IllegalStateException("Чат очищается");String epoch=reset.getString("epoch");if(epoch!=null)data.put("epoch413",epoch);WriteBatch b=db48.batch();b.set(msg,data);b.set(chatRef411(room),summary);if(attachment!=null){for(int i=0,offset=0;offset<attachment.bytes.length;i++,offset+=PART413){Map<String,Object> chunk=new HashMap<>();chunk.put("messageId",msg.getId());chunk.put("index",i);chunk.put("bytes",Blob.fromBytes(Arrays.copyOfRange(attachment.bytes,offset,Math.min(attachment.bytes.length,offset+PART413))));b.set(chatRef411(room).collection("files413").document(msg.getId()+"_"+i),chunk);}}return b.commit();});}
     private void sendAttachmentUI413(String account,String room,Attachment413 a,DocumentSnapshot quote,Runnable next){if(!activeRoom413(account,room))return;DocumentReference msg=chatRef411(room).collection("messages").document();Map<String,Object> data=new HashMap<>();data.put("sender",account);data.put("name",cloudOwner48?"Владелец":chatOwnName411);data.put("text",a.kind.equals("photo")?"Фотография":"Документ: "+a.name);data.put("at",FieldValue.serverTimestamp());if(quote!=null&&quote.getString("text")!=null){String q=quote.getString("text");if(!q.isEmpty()){data.put("replyId",quote.getId());data.put("replyText",q.substring(0,Math.min(180,q.length())));}}Map<String,Object> summary=new HashMap<>(data);summary.put("messageId",msg.getId());data.put("fileKind413",a.kind);data.put("fileName413",a.name);data.put("fileMime413",a.mime);data.put("fileSize413",a.bytes.length);data.put("fileParts413",(a.bytes.length+PART413-1)/PART413);if(a.thumb!=null)data.put("fileThumb413",Blob.fromBytes(a.thumb));if(!a.caption.isEmpty())data.put("fileCaption413",a.caption);ProgressDialog p=ProgressDialog.show(this,null,"Отправка "+size413(a.bytes.length)+"…",true,false);commitChat413(room,account,msg,data,summary,a).addOnCompleteListener(t->{p.dismiss();if(t.isSuccessful()){ChatPushService413.dispatch(this,account,room,msg.getId());if(activeRoom413(account,room)){chatReply414(null);next.run();}}else if(activeRoom413(account,room)){dialog4().setTitle("Не удалось отправить").setMessage("Проверьте интернет, заполнение хранилища и состояние чата.").setNegativeButton("Отмена",null).setPositiveButton("Повторить",(d,w)->sendAttachmentUI413(account,room,a,quote,next)).show();}});}
-    private View attachmentRow413(DocumentSnapshot d){LinearLayout box=vertical();int width=richChatWidth4142();box.setLayoutParams(new LinearLayout.LayoutParams(width,-2));Blob thumbnail=d.getBlob("fileThumb413");if(thumbnail!=null){byte[] bytes=thumbnail.toBytes();Bitmap preview=BitmapFactory.decodeByteArray(bytes,0,bytes.length);if(preview!=null){ImageView photo=new ImageView(this);photo.setScaleType(ImageView.ScaleType.FIT_CENTER);photo.setImageBitmap(preview);box.addView(photo,new LinearLayout.LayoutParams(width,dp(155)));photo.setOnClickListener(v->openAttachment413(d));photo.setOnLongClickListener(v->{chatMenu414(d);return true;});}}LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);TextView icon=text("▤",24,true);icon.setTextColor(link456());icon.setGravity(Gravity.CENTER);row.addView(icon,new LinearLayout.LayoutParams(dp(34),dp(42)));LinearLayout labels=vertical();TextView name=text("photo".equals(d.getString("fileKind413"))?"Фотография":d.getString("fileName413"),14,true);name.setMaxLines(2);labels.addView(name);Long size=d.getLong("fileSize413");labels.addView(muted(size413(size==null?0:size)+" · Открыть",11));row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));TextView download=attachmentIcon413("↓","Открыть или сохранить",()->openAttachment413(d));row.addView(download,new LinearLayout.LayoutParams(dp(34),dp(42)));box.addView(row);String caption=d.getString("fileCaption413");if(caption!=null&&!caption.isEmpty())box.addView(text(caption,14,false));box.setOnClickListener(v->openAttachment413(d));row.setOnClickListener(v->openAttachment413(d));box.setOnLongClickListener(v->{chatMenu414(d);return true;});row.setOnLongClickListener(v->{chatMenu414(d);return true;});return box;}
+    private static final class Thumbnail4150 { final Blob blob; final Bitmap bitmap; Thumbnail4150(Blob b,Bitmap m){blob=b;bitmap=m;} }
+    private final android.util.LruCache<String,Thumbnail4150> thumbnailCache4150=new android.util.LruCache<String,Thumbnail4150>(8*1024*1024){@Override protected int sizeOf(String key,Thumbnail4150 entry){return entry.bitmap.getAllocationByteCount()+entry.blob.toBytes().length;}};
+    private Bitmap thumbnail4150(DocumentSnapshot d,Blob blob){String key=d.getId();Thumbnail4150 cached=thumbnailCache4150.get(key);if(cached!=null&&cached.blob.equals(blob))return cached.bitmap;byte[] bytes=blob.toBytes();Bitmap preview=BitmapFactory.decodeByteArray(bytes,0,bytes.length);if(preview!=null)thumbnailCache4150.put(key,new Thumbnail4150(blob,preview));return preview;}
+    private View attachmentRow413(DocumentSnapshot d){LinearLayout box=vertical();int width=richChatWidth4142();box.setLayoutParams(new LinearLayout.LayoutParams(width,-2));Blob thumbnail=d.getBlob("fileThumb413");if(thumbnail!=null){Bitmap preview=thumbnail4150(d,thumbnail);if(preview!=null){ImageView photo=new ImageView(this);photo.setScaleType(ImageView.ScaleType.FIT_CENTER);photo.setImageBitmap(preview);box.addView(photo,new LinearLayout.LayoutParams(width,dp(155)));photo.setOnClickListener(v->openAttachment413(d));photo.setOnLongClickListener(v->{chatMenu414(d);return true;});}}LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);TextView icon=text("▤",24,true);icon.setTextColor(link456());icon.setGravity(Gravity.CENTER);row.addView(icon,new LinearLayout.LayoutParams(dp(34),dp(42)));LinearLayout labels=vertical();TextView name=text("photo".equals(d.getString("fileKind413"))?"Фотография":d.getString("fileName413"),14,true);name.setMaxLines(2);labels.addView(name);Long size=d.getLong("fileSize413");labels.addView(muted(size413(size==null?0:size)+" · Открыть",11));row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));TextView download=attachmentIcon413("↓","Открыть или сохранить",()->openAttachment413(d));row.addView(download,new LinearLayout.LayoutParams(dp(34),dp(42)));box.addView(row);String caption=d.getString("fileCaption413");if(caption!=null&&!caption.isEmpty())box.addView(text(caption,14,false));box.setOnClickListener(v->openAttachment413(d));row.setOnClickListener(v->openAttachment413(d));box.setOnLongClickListener(v->{chatMenu414(d);return true;});row.setOnLongClickListener(v->{chatMenu414(d);return true;});return box;}
     private File attachmentCache413(String account,String room,DocumentSnapshot d)throws IOException{File dir=new File(getCacheDir(),"mpattachments413/"+sha48(account)+"/"+sha48(room)+"/"+d.getId());if(!dir.exists()&&!dir.mkdirs())throw new IOException();return new File(dir,cleanName413(d.getString("fileName413")));}
     private void loadAttachment413(DocumentSnapshot d,java.util.function.Consumer<File> done){final String room=chatRoom411,account=uid48;if(!activeRoom413(account,room)||roomClearing413||!isAttachment413(d))return;Long expected=d.getLong("fileSize413"),parts=d.getLong("fileParts413");if(expected==null||expected<=0||expected>DOC_MAX413||parts==null||parts<1||parts>10){toast("Повреждённое вложение");return;}ProgressDialog p=new ProgressDialog(this);p.setTitle("Загрузка файла");p.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);p.setMax(parts.intValue());p.setCancelable(false);p.show();new Thread(()->{File f=null;try{DocumentSnapshot live=com.google.android.gms.tasks.Tasks.await(d.getReference().get(Source.SERVER),20,TimeUnit.SECONDS);if(!isAttachment413(live)||!account.equals(uid48))throw new IOException();f=attachmentCache413(account,room,d);if(!f.exists()||f.length()!=expected){File temp=new File(f.getParentFile(),".part_"+UUID.randomUUID());try(OutputStream out=new FileOutputStream(temp)){long total=0;for(int i=0;i<parts;i++){DocumentSnapshot chunk=com.google.android.gms.tasks.Tasks.await(chatRef411(room).collection("files413").document(d.getId()+"_"+i).get(Source.SERVER),25,TimeUnit.SECONDS);Blob blob=chunk.getBlob("bytes");if(blob==null||!d.getId().equals(chunk.getString("messageId"))||!Objects.equals(chunk.getLong("index"),(long)i))throw new IOException();byte[] bytes=blob.toBytes();total+=bytes.length;if(total>expected)throw new IOException();out.write(bytes);final int loaded=i+1;runOnUiThread(()->p.setProgress(loaded));}if(total!=expected)throw new IOException();}catch(Exception e){temp.delete();throw e;}if(!temp.renameTo(f)){temp.delete();throw new IOException();}}final File result=f;runOnUiThread(()->{p.dismiss();if(activeRoom413(account,room))done.accept(result);});}catch(Exception e){runOnUiThread(()->{p.dismiss();if(activeRoom413(account,room))toast("Не удалось загрузить файл");});}}).start();}
     private void openAttachment413(DocumentSnapshot d){loadAttachment413(d,file->{if("photo".equals(d.getString("fileKind413")))photoViewer413(file,d.getString("fileMime413"));else dialog4().setTitle(d.getString("fileName413")).setItems(new String[]{"Открыть","Сохранить на телефон"},(x,i)->{if(i==0)externalAttachment413(file,d.getString("fileMime413"));else saveAttachment413(file,d.getString("fileMime413"));}).show();});}

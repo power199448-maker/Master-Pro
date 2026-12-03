@@ -30,17 +30,34 @@ public class ChatPushService413 extends FirebaseMessagingService {
         FirebaseUser u=FirebaseAuth.getInstance().getCurrentUser();
         return u!=null&&uid.equals(u.getUid())&&uid.equals(p.getString("activeUid48",""))&&p.getBoolean("accessOk48",false);
     }
+    private static void record(Context c,String uid,String type,String status){
+        if(!allowed(c,uid))return;
+        c.getSharedPreferences("mp_push413",0).edit().putString(uid+":"+type,status).putLong(uid+":"+type+":at",System.currentTimeMillis()).apply();
+    }
+    static String diagnostics(Context c,String uid){
+        android.content.SharedPreferences p=c.getSharedPreferences("mp_push413",0);
+        NotificationManager nm=c.getSystemService(NotificationManager.class);
+        NotificationChannel ch=nm==null?null:nm.getNotificationChannel(CHANNEL);
+        boolean enabled=nm!=null&&nm.areNotificationsEnabled()&&(ch==null||ch.getImportance()!=NotificationManager.IMPORTANCE_NONE);
+        StringBuilder b=new StringBuilder("Уведомления Android: "+(enabled?"разрешены":"отключены"));
+        for(String[] row:new String[][]{{"registration","Регистрация устройства"},{"relay","Последняя отправка на сервер"},{"received","Последнее входящее уведомление"}}){
+            long at=p.getLong(uid+":"+row[0]+":at",0);
+            b.append("\n\n").append(row[1]).append(": ").append(p.getString(uid+":"+row[0],"Нет сведений"));
+            if(at>0)b.append("\n").append(android.text.format.DateFormat.format("dd.MM HH:mm:ss",at));
+        }
+        return b.append("\n\nОтвет сервера не гарантирует доставку на телефон получателя.").toString();
+    }
     static void register(Context c,String uid){
         Context app=c.getApplicationContext();channel(app);
         if(!allowed(app,uid))return;
-        FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token->save(app,uid,token));
+        FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token->save(app,uid,token)).addOnFailureListener(e->record(app,uid,"registration","Не удалось получить токен"));
     }
     private static void save(Context c,String uid,String token){
         if(!allowed(c,uid)||token==null||token.isEmpty())return;
         android.content.SharedPreferences p=c.getSharedPreferences("mp_push413",0);
         if(uid.equals(p.getString("uid",""))&&token.equals(p.getString("token",""))&&System.currentTimeMillis()-p.getLong("registered",0)<3600000L)return;
         Map<String,Object> data=new HashMap<>();data.put("token",token);
-        FirebaseFirestore.getInstance().collection("workPushDevices413").document(uid).set(data).addOnSuccessListener(v->{if(allowed(c,uid))p.edit().putString("uid",uid).putString("token",token).putLong("registered",System.currentTimeMillis()).apply();});
+        FirebaseFirestore.getInstance().collection("workPushDevices413").document(uid).set(data).addOnSuccessListener(v->{if(allowed(c,uid)){p.edit().putString("uid",uid).putString("token",token).putLong("registered",System.currentTimeMillis()).apply();record(c,uid,"registration","Сервер подтвердил регистрацию");}}).addOnFailureListener(e->record(c,uid,"registration","Сервер не подтвердил регистрацию"));
     }
     @Override public void onNewToken(String token){FirebaseUser u=FirebaseAuth.getInstance().getCurrentUser();if(u!=null)save(this,u.getUid(),token);}
     static void dispatch(Context c,String uid,String room,String messageId){
@@ -51,9 +68,9 @@ public class ChatPushService413 extends FirebaseMessagingService {
                 conn=(HttpURLConnection)new URL(ENDPOINT).openConnection();conn.setConnectTimeout(12000);conn.setReadTimeout(20000);conn.setRequestMethod("POST");conn.setDoOutput(true);conn.setRequestProperty("Authorization","Bearer "+jwt);conn.setRequestProperty("Content-Type","application/json");
                 JSONObject payload=new JSONObject();payload.put("room",room);payload.put("messageId",messageId);
                 try(OutputStream out=conn.getOutputStream()){out.write(payload.toString().getBytes(StandardCharsets.UTF_8));}
-                int status=conn.getResponseCode();if(status<200||status>=300)android.util.Log.w("MasterPROPush","Relay status "+status);
-            }catch(Exception e){android.util.Log.w("MasterPROPush","Relay unavailable");}finally{if(conn!=null)conn.disconnect();}},"mp-chat-push").start();
-        });
+                int status=conn.getResponseCode();record(app,uid,"relay",status>=200&&status<300?"Ответ HTTP "+status+" (доставка не подтверждена)":"Ошибка HTTP "+status);if(status<200||status>=300)android.util.Log.w("MasterPROPush","Relay status "+status);
+            }catch(Exception e){record(app,uid,"relay","Нет подтверждения от сервера");android.util.Log.w("MasterPROPush","Relay unavailable");}finally{if(conn!=null)conn.disconnect();}},"mp-chat-push").start();
+        }).addOnFailureListener(e->record(app,uid,"relay","Не удалось получить авторизацию"));
     }
     @Override public void onMessageReceived(RemoteMessage message){
         Map<String,String> d=message.getData();String uid=d.get("recipient"),room=d.get("room"),id=d.get("messageId");
@@ -67,6 +84,6 @@ public class ChatPushService413 extends FirebaseMessagingService {
         Notification publicNotice=new Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.stat_notify_chat).setContentTitle("Мастер PRO").setContentText("Новое сообщение").build();
         Notification n=new Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.stat_notify_chat).setContentTitle(title).setContentText(body).setStyle(new Notification.BigTextStyle().bigText(body)).setContentIntent(pi).setAutoCancel(true).setCategory(Notification.CATEGORY_MESSAGE).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(publicNotice).build();
         // Identical message ID replaces, rather than duplicates, an existing notification.
-        nm.notify("chat413:"+uid+":"+id,0,n);
+        nm.notify("chat413:"+uid+":"+id,0,n);record(this,uid,"received","Передано системе Android");
     }
 }
