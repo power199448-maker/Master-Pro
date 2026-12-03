@@ -1,0 +1,7 @@
+Master PRO 4.13.0 Magic Attachments (versionCode 58)
+Base: 4.12.0 Magic Voice. Existing Cloudflare endpoint unchanged.
+Before use: publish firestore_4.13.0_Magic_Attachments.txt in Firebase, then update all devices. Do not clear important chats until test chat is validated.
+New media: photo gallery (up to 10, confirmed individually), camera, PDF/Office/text/image documents. Photo JPEG <=512000 bytes, longest side <=1920 px. Documents <=5242880 bytes, chunks <=600000 bytes. Atomic upload, progress indicator (indeterminate upload; download by chunks), retry dialog, preview, captions, file forwarding, opening/saving, owner-only clear. File library limited to 200 matching records.
+Owner reset: locks room; deletes chunk documents, messages, receipts, push claims, summary; unlocks room with new epoch. If interrupted, owner repeats reset. Old APK cannot write in reset rooms; update all participants first. Files separately saved to device are not revoked.
+Owner storage: manual estimate of message payloads across known user rooms; not full Firestore usage. Protection flag for new media is updated after a successful scan; 70/85/90 thresholds are estimates, not a guarantee of remaining space. Scan after clearing to unblock. Scans themselves consume read/traffic quota; check exact usage in Firebase Console.
+Checks: Java syntax parsed via JDK 17, XML parsed, zip integrity. No Android SDK/Gradle/Firebase emulator available; APK build, Firestore rule publication and device tests are required.
