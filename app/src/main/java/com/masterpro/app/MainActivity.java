@@ -5766,6 +5766,37 @@ public class MainActivity extends Activity {
     private String chatRoom411="", chatAccount411="";
     private TextView chatTitle411;
     private String chatSearch411="";
+    private String chatFilter414="";
+    private TextView chatReplyBar414;
+    private DocumentSnapshot chatReply414;
+    private String chatDraftKey414(String room){return "draft414_"+room;}
+    private void chatReply414(DocumentSnapshot d){
+        chatReply414=d;
+        if(chatReplyBar414!=null){chatReplyBar414.setText(d==null?"":"Ответ: "+d.getString("text")+"   ×");chatReplyBar414.setVisibility(d==null?View.GONE:View.VISIBLE);}
+    }
+    private void chatMenu414(DocumentSnapshot d){
+        if(!chatOpen411()||Boolean.TRUE.equals(d.getBoolean("deleted")))return;
+        final String room=chatRoom411, account=uid48;
+        boolean mine=account.equals(d.getString("sender"));
+        ArrayList<String> actions=new ArrayList<>(Arrays.asList("Ответить","Копировать","Переслать"));
+        if(mine){actions.add("Редактировать");actions.add("Удалить");}
+        dialog4().setItems(actions.toArray(new String[0]),(dlg,i)->{
+            if(!chatOpen411()||!room.equals(chatRoom411)||!account.equals(uid48))return;
+            String value=d.getString("text");if(value==null)value="";
+            switch(actions.get(i)){
+                case "Ответить":chatReply414(d);chatInput411.requestFocus();break;
+                case "Копировать":copyValue499(value);break;
+                case "Переслать":final String forward="Пересланное сообщение: "+value;ArrayList<String> rooms=new ArrayList<>(chatNames411.keySet());String[] names=new String[rooms.size()];for(int j=0;j<names.length;j++)names[j]=chatNames411.get(rooms.get(j));dialog4().setTitle("Переслать в чат").setItems(names,(x,j)->{if(chatOpen411()&&account.equals(uid48)){openChatRoom411(rooms.get(j));chatInput411.setText(forward.substring(0,Math.min(4000,forward.length())));chatInput411.setSelection(chatInput411.length());}}).show();break;
+                case "Редактировать":EditText e=new EditText(this);styleInput(e);e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(4000)});e.setText(value);dialog4().setTitle("Редактировать сообщение").setView(e).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",(x,j)->{String v=e.getText().toString().trim();if(!v.isEmpty()&&account.equals(uid48))chatChange414(room,d,v,false);}).show();break;
+                case "Удалить":dialog4().setTitle("Удалить сообщение у всех?").setNegativeButton("Отмена",null).setPositiveButton("Удалить",(x,j)->{if(account.equals(uid48))chatChange414(room,d,"Сообщение удалено",true);}).show();break;
+            }
+        }).show();
+    }
+    private void chatChange414(String room,DocumentSnapshot d,String value,boolean deleted){
+        DocumentReference ref=chatRef411(room);DocumentReference message=ref.collection("messages").document(d.getId());final String account=uid48;
+        db48.runTransaction(tx->{DocumentSnapshot current=tx.get(message), summary=tx.get(ref);if(!account.equals(current.getString("sender"))||Boolean.TRUE.equals(current.getBoolean("deleted")))throw new IllegalStateException("message");Map<String,Object> changes=new HashMap<>();changes.put("text",value);changes.put("editedAt",FieldValue.serverTimestamp());changes.put("deleted",deleted);tx.update(message,changes);if(d.getId().equals(summary.getString("messageId")))tx.update(ref,changes);return null;}).addOnFailureListener(e->toast("Не удалось изменить сообщение"));
+    }
+
     private Timestamp chatOtherRead411;
     private QuerySnapshot chatSnapshot411;
     private int chatLimit411=40;
@@ -5823,7 +5854,7 @@ public class MainActivity extends Activity {
     private int chatUnread411(){int n=0;for(Map.Entry<String,DocumentSnapshot> entry:chatLatest411.entrySet()){DocumentSnapshot d=entry.getValue();if(d.exists()&&!uid48.equals(d.getString("sender"))&&chatMillis411(d.getTimestamp("at"))>chatPrefs411().getLong(entry.getKey(),0))n++;}return n;}
     private void chatBadge411(){View contentView=findViewById(android.R.id.content);if(contentView==null)return;View v=contentView.findViewWithTag("mp_chat411");if(v instanceof NoticeIcon4973)((NoticeIcon4973)v).count(chatUnread411());}
     private View chatIcon411(){NoticeIcon4973 v=new NoticeIcon4973(5,link456());v.setTag("mp_chat411");v.count(chatUnread411());v.setContentDescription("Сообщения");v.setOnClickListener(x->openMessenger411());return v;}
-    private void stopChatRoom411(){if(chatMessages411!=null){chatMessages411.remove();chatMessages411=null;}if(chatReceipt411!=null){chatReceipt411.remove();chatReceipt411=null;}chatSnapshot411=null;chatOtherRead411=null;chatReadSent411=0;chatRoom411="";}
+    private void stopChatRoom411(){chatReply414=null;chatReplyBar414=null;chatFilter414="";if(chatMessages411!=null){chatMessages411.remove();chatMessages411=null;}if(chatReceipt411!=null){chatReceipt411.remove();chatReceipt411=null;}chatSnapshot411=null;chatOtherRead411=null;chatReadSent411=0;chatRoom411="";}
     private void stopMessenger411(){stopChatRoom411();for(ListenerRegistration r:chatSummaries411.values())r.remove();chatSummaries411.clear();for(String room:new ArrayList<>(presenceWatches412.keySet()))unwatchPresence412(room);chatLatest411.clear();chatNames411.clear();chatAccount411="";chatRosterBusy411=false;chatOwnName411="Мастер";Dialog d=messenger411;messenger411=null;if(d!=null)d.dismiss();chatList411=null;}
     private void chatSummary411(String room){if(chatSummaries411.containsKey(room))return;chatSummaries411.put(room,chatRef411(room).addSnapshotListener((doc,error)->{if(!chatValid411())return;if(error==null&&doc!=null){chatLatest411.put(room,doc);chatBadge411();if(chatOpen411()&&chatRoom411.isEmpty())drawChatList411();}}));}
     private void startChatSummaries411(){if(!cloudAllowed48||uid48.isEmpty()||db48==null)return;if(uid48.equals(chatAccount411)&&!chatSummaries411.isEmpty())return;stopMessenger411();chatAccount411=uid48;chatNames411.put("team","Общий чат команды");chatSummary411("team");if(!cloudOwner48){chatNames411.put(uid48,"Владелец");chatSummary411(uid48);watchPresence412(uid48);refreshChatOwnName411();return;}refreshChatRoster411();}
@@ -6046,6 +6077,9 @@ public class MainActivity extends Activity {
         chatRoom411=room;
         chatLimit411=40;
         LinearLayout shell=chatShell411(chatNames411.get(room),chatSubtitle411(room),()->showChatList411(),chatAvatar411(room,44));
+        LinearLayout tools=horizontal();tools.setPadding(dp(10),0,dp(10),0);
+        tools.addView(noticeAction4973("Поиск",()->{EditText q=new EditText(this);styleInput(q);q.setText(chatFilter414);dialog4().setTitle("Поиск в загруженных сообщениях").setView(q).setNegativeButton("Сброс",(x,j)->{chatFilter414="";drawChatMessages411(false);}).setPositiveButton("Найти",(x,j)->{chatFilter414=q.getText().toString().trim();drawChatMessages411(false);}).show();}),new LinearLayout.LayoutParams(0,dp(36),1));
+        tools.addView(noticeAction4973("↓ К последнему",()->{chatFilter414="";drawChatMessages411(true);}),new LinearLayout.LayoutParams(0,dp(36),1));shell.addView(tools);
         chatState411=muted("Загрузка…",12);
         chatState411.setPadding(dp(14),0,dp(14),dp(4));
         shell.addView(chatState411);
@@ -6055,6 +6089,7 @@ public class MainActivity extends Activity {
         chatBubbles411.setPadding(dp(10),dp(4),dp(10),dp(6));chatBubbles411.setGravity(Gravity.BOTTOM);
         chatScroll411.addView(chatBubbles411);
         shell.addView(chatScroll411,new LinearLayout.LayoutParams(-1,0,1));
+        chatReplyBar414=muted("",12);chatReplyBar414.setPadding(dp(12),dp(6),dp(12),dp(6));chatReplyBar414.setMaxLines(2);chatReplyBar414.setVisibility(View.GONE);chatReplyBar414.setOnClickListener(v->chatReply414(null));shell.addView(chatReplyBar414);
         LinearLayout composeWrap=horizontal();
         composeWrap.setGravity(Gravity.CENTER_VERTICAL);
         composeWrap.setPadding(dp(10),dp(4),dp(10),dp(10));
@@ -6069,6 +6104,9 @@ public class MainActivity extends Activity {
         chatInput411.setMaxLines(4);
         chatInput411.setMinLines(1);
         chatInput411.setFilters(new InputFilter[]{new InputFilter.LengthFilter(4000)});
+        final android.content.SharedPreferences drafts=chatPrefs411();final String draftKey=chatDraftKey414(room);
+        chatInput411.setText(drafts.getString(draftKey,""));chatInput411.setSelection(chatInput411.length());
+        chatInput411.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int b,int c){drafts.edit().putString(draftKey,s.toString()).apply();}public void afterTextChanged(Editable e){}});
         compose.addView(chatInput411,new LinearLayout.LayoutParams(0,-2,1));
         View send=chatSendButton411(()->sendChat411(room));
         send.setContentDescription("Отправить");
@@ -6101,6 +6139,7 @@ public class MainActivity extends Activity {
         Collections.reverse(docs);
         String lastDay="";
         for(DocumentSnapshot d:docs){
+            String searchable=d.getString("text");if(!chatFilter414.isEmpty()&&(searchable==null||!searchable.toLowerCase(Locale.ROOT).contains(chatFilter414.toLowerCase(Locale.ROOT))))continue;
             Timestamp at=d.getTimestamp("at");
             String dayKey=at==null?"":formatDate(at.toDate(),"yyyy-MM-dd");
             if(!dayKey.equals(lastDay)&&at!=null){
@@ -6127,9 +6166,11 @@ public class MainActivity extends Activity {
             String body=d.getString("text");
             TextView bodyView=text(body==null?"":body,14,false);bodyView.setPadding(0,0,0,0);
             bodyView.setMaxWidth(getResources().getDisplayMetrics().widthPixels-dp(112));
-            bodyView.setTextIsSelectable(true);
+            bodyView.setTextIsSelectable(false);
+            View.OnLongClickListener menu=v->{chatMenu414(d);return true;};bodyView.setOnLongClickListener(menu);bubble.setOnLongClickListener(menu);
+            if(d.getString("replyText")!=null){TextView quote=muted("↪ "+d.getString("replyText"),12);quote.setMaxLines(2);quote.setTextColor(link456());bubble.addView(quote);}
             String tick=mine?(d.getMetadata().hasPendingWrites()?"  ·  …":chatOtherRead411!=null&&at!=null&&chatOtherRead411.compareTo(at)>=0?"  ·  ✓✓":"  ·  ✓"):"";
-            TextView meta=muted(at==null?"…":chatTime411(at)+tick,10);
+            TextView meta=muted(at==null?"…":chatTime411(at)+(d.getTimestamp("editedAt")!=null&&!Boolean.TRUE.equals(d.getBoolean("deleted"))?" · изм.":"")+tick,10);
             meta.setPadding(0,0,0,0);meta.setGravity(Gravity.RIGHT);meta.setSingleLine(true);
             if(mine&&tick.contains("✓✓"))meta.setTextColor(link456());
             int available=getResources().getDisplayMetrics().widthPixels-dp(90);
@@ -6152,6 +6193,7 @@ public class MainActivity extends Activity {
         if(body.isEmpty()||body.length()>4000)return;
         final String account=uid48;
         final EditText input=chatInput411;
+        final DocumentSnapshot quoted=chatReply414;chatReply414(null);
         input.setText("");
         DocumentReference ref=chatRef411(room);
         DocumentReference msg=ref.collection("messages").document();
@@ -6160,6 +6202,7 @@ public class MainActivity extends Activity {
         data.put("name",cloudOwner48?"Владелец":chatOwnName411);
         data.put("text",body);
         data.put("at",FieldValue.serverTimestamp());
+        if(quoted!=null){String q=quoted.getString("text");if(q!=null&&!q.isEmpty()){data.put("replyId",quoted.getId());data.put("replyText",q.substring(0,Math.min(180,q.length())));}}
         Map<String,Object> summary=new HashMap<>(data);
         summary.put("messageId",msg.getId());
         WriteBatch batch=db48.batch();
