@@ -1,0 +1,72 @@
+package com.masterpro.app;
+
+import android.app.*;
+import android.content.*;
+import android.os.Build;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.messaging.FirebaseMessaging;
+import com.google.firebase.messaging.FirebaseMessagingService;
+import com.google.firebase.messaging.RemoteMessage;
+import java.util.*;
+import java.net.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import org.json.JSONObject;
+
+public class ChatPushService413 extends FirebaseMessagingService {
+    static final String CHANNEL="mp_chat_messages_413";
+    static final String ROOM="mp_push_room_413", ACCOUNT="mp_push_account_413";
+    private static final String ENDPOINT="https://masterpro-notifications.power199448.workers.dev/notify";
+    static void channel(Context c){
+        NotificationManager nm=c.getSystemService(NotificationManager.class);
+        if(nm==null)return;
+        NotificationChannel channel=new NotificationChannel(CHANNEL,"Сообщения Мастер PRO",NotificationManager.IMPORTANCE_HIGH);
+        channel.enableVibration(true);channel.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);nm.createNotificationChannel(channel);
+    }
+    static boolean allowed(Context c,String uid){
+        android.content.SharedPreferences p=c.getSharedPreferences("masterpro_cloud48",0);
+        FirebaseUser u=FirebaseAuth.getInstance().getCurrentUser();
+        return u!=null&&uid.equals(u.getUid())&&uid.equals(p.getString("activeUid48",""))&&p.getBoolean("accessOk48",false);
+    }
+    static void register(Context c,String uid){
+        Context app=c.getApplicationContext();channel(app);
+        if(!allowed(app,uid))return;
+        FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token->save(app,uid,token));
+    }
+    private static void save(Context c,String uid,String token){
+        if(!allowed(c,uid)||token==null||token.isEmpty())return;
+        android.content.SharedPreferences p=c.getSharedPreferences("mp_push413",0);
+        if(uid.equals(p.getString("uid",""))&&token.equals(p.getString("token",""))&&System.currentTimeMillis()-p.getLong("registered",0)<3600000L)return;
+        Map<String,Object> data=new HashMap<>();data.put("token",token);
+        FirebaseFirestore.getInstance().collection("workPushDevices413").document(uid).set(data).addOnSuccessListener(v->{if(allowed(c,uid))p.edit().putString("uid",uid).putString("token",token).putLong("registered",System.currentTimeMillis()).apply();});
+    }
+    @Override public void onNewToken(String token){FirebaseUser u=FirebaseAuth.getInstance().getCurrentUser();if(u!=null)save(this,u.getUid(),token);}
+    static void dispatch(Context c,String uid,String room,String messageId){
+        Context app=c.getApplicationContext();FirebaseUser u=FirebaseAuth.getInstance().getCurrentUser();
+        if(u==null||!allowed(app,uid))return;
+        u.getIdToken(false).addOnSuccessListener(result->{String jwt=result.getToken();if(jwt==null||!allowed(app,uid))return;
+            new Thread(()->{HttpURLConnection conn=null;try{
+                conn=(HttpURLConnection)new URL(ENDPOINT).openConnection();conn.setConnectTimeout(12000);conn.setReadTimeout(20000);conn.setRequestMethod("POST");conn.setDoOutput(true);conn.setRequestProperty("Authorization","Bearer "+jwt);conn.setRequestProperty("Content-Type","application/json");
+                JSONObject payload=new JSONObject();payload.put("room",room);payload.put("messageId",messageId);
+                try(OutputStream out=conn.getOutputStream()){out.write(payload.toString().getBytes(StandardCharsets.UTF_8));}
+                int status=conn.getResponseCode();if(status<200||status>=300)android.util.Log.w("MasterPROPush","Relay status "+status);
+            }catch(Exception e){android.util.Log.w("MasterPROPush","Relay unavailable");}finally{if(conn!=null)conn.disconnect();}},"mp-chat-push").start();
+        });
+    }
+    @Override public void onMessageReceived(RemoteMessage message){
+        Map<String,String> d=message.getData();String uid=d.get("recipient"),room=d.get("room"),id=d.get("messageId");
+        if(!"chat413".equals(d.get("kind"))||uid==null||room==null||id==null||!allowed(this,uid))return;
+        if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)return;
+        channel(this);NotificationManager nm=getSystemService(NotificationManager.class);if(nm==null||!nm.areNotificationsEnabled())return;
+        String title=d.get("title"),body=d.get("body");if(title==null)title="Мастер PRO";if(body==null)body="Новое сообщение";
+        Intent intent=new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(ROOM,room).putExtra(ACCOUNT,uid);
+        int req=(uid+":"+room).hashCode()&0x7fffffff;
+        PendingIntent pi=PendingIntent.getActivity(this,req,intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+        Notification publicNotice=new Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.stat_notify_chat).setContentTitle("Мастер PRO").setContentText("Новое сообщение").build();
+        Notification n=new Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.stat_notify_chat).setContentTitle(title).setContentText(body).setStyle(new Notification.BigTextStyle().bigText(body)).setContentIntent(pi).setAutoCancel(true).setCategory(Notification.CATEGORY_MESSAGE).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(publicNotice).build();
+        // Identical message ID replaces, rather than duplicates, an existing notification.
+        nm.notify("chat413:"+uid+":"+id,0,n);
+    }
+}

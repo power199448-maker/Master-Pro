@@ -441,7 +441,7 @@ public class MainActivity extends Activity {
         intent.removeExtra("remOrder35");
         for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(o!=null&&o.optLong("id")==id){page="Заказы";editOrder(i);return;}}
     }
-    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(cloudAllowed48&&localReady48&&!blocked36){openReminder35(intent);openNotice4972(intent);}}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(cloudAllowed48&&localReady48&&!blocked36){openReminder35(intent);openNotice4972(intent);openChatPush413(intent);}}
 
     private TextView dailyAmount, dailyProfit444, dailyDate, homeDate393;
     private LinearLayout recentHome392;
@@ -820,7 +820,7 @@ public class MainActivity extends Activity {
         if(!localReady48){if(!owner)startupState48=null;loadLocal48();}else if(!wasAllowed||anotherProfile||(changedRights&&!editing&&!dragging471&&!settling471))render();
         if(localReady48&&online&&!owner){watchLicense48();startTeam493();}
         if(owner&&localReady48){if(!hasInternet48())ownerSyncMessage491="Без интернета · изменения сохранены локально";startOwnerSync491();cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);}
-        if(online&&localReady48)NotificationWorker.schedule(this);
+        if(online&&localReady48){NotificationWorker.schedule(this);ChatPushService413.register(this,uid48);openChatPush413(getIntent());}
         scheduleAccess493();
     }
     private void watchLicense48(){
@@ -959,6 +959,7 @@ public class MainActivity extends Activity {
         render();
         openReminder35(getIntent());
         openNotice4972(getIntent());
+        openChatPush413(getIntent());
     }
 
     @Override
@@ -5148,7 +5149,7 @@ public class MainActivity extends Activity {
         if(settings39.isEmpty()){
             LinearLayout brand=horizontal(); brand.setBackground(shape(0xff193a70,16)); brand.setPadding(dp(12),dp(12),dp(12),dp(12));
             ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.masterpro_brand_mark); logo.setBackground(shape(0xfff4f7fc,14)); brand.addView(logo,new LinearLayout.LayoutParams(dp(48),dp(48)));
-            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия 4.11.2 Magic Messenger Compact",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
+            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия 4.11.3 Magic Messenger Notifications",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
             LinearLayout accountGroup=settingsGroup39("Google Cloud");settingsRow39(accountGroup,4,"Учётная запись","Google · "+(cloudOwner48?"Владелец":"Мастер"));
             if(cloudOwner48)settingsRow39(accountGroup,4,"Управление доступом","Мастера, лицензии и блокировка");
             settingsRow39(accountGroup,4,"Синхронизация",cloudOwner48?"Автоматически · Firebase Firestore":"Назначенные заявки · Team Sync");
@@ -5827,7 +5828,20 @@ public class MainActivity extends Activity {
     private void chatSummary411(String room){if(chatSummaries411.containsKey(room))return;chatSummaries411.put(room,chatRef411(room).addSnapshotListener((doc,error)->{if(!chatValid411())return;if(error==null&&doc!=null){chatLatest411.put(room,doc);chatBadge411();if(chatOpen411()&&chatRoom411.isEmpty())drawChatList411();}}));}
     private void startChatSummaries411(){if(!cloudAllowed48||uid48.isEmpty()||db48==null)return;if(uid48.equals(chatAccount411)&&!chatSummaries411.isEmpty())return;stopMessenger411();chatAccount411=uid48;chatNames411.put("team","Общий чат команды");chatSummary411("team");if(!cloudOwner48){chatNames411.put(uid48,"Владелец");chatSummary411(uid48);watchPresence412(uid48);refreshChatOwnName411();return;}refreshChatRoster411();}
     private void refreshChatOwnName411(){final String account=uid48;db48.collection("users").document(account).get(Source.SERVER).addOnSuccessListener(doc->{if(chatValid411()&&account.equals(uid48)){String n=doc.getString("displayName495");chatOwnName411=n!=null&&!n.trim().isEmpty()&&n.length()<=100?n:"Мастер";}});}
-    private void refreshChatRoster411(){if(!chatValid411()||!cloudOwner48||chatRosterBusy411)return;chatRosterBusy411=true;final String account=uid48;db48.collection("users").get(Source.SERVER).addOnCompleteListener(users->{if(!chatValid411()||!account.equals(uid48))return;if(!users.isSuccessful()){chatRosterBusy411=false;return;}db48.collection("licenses").get(Source.SERVER).addOnCompleteListener(licenses->{if(!chatValid411()||!account.equals(uid48))return;chatRosterBusy411=false;if(!licenses.isSuccessful())return;Map<String,DocumentSnapshot> byId=new HashMap<>();for(DocumentSnapshot l:licenses.getResult().getDocuments())byId.put(l.getId(),l);Set<String> active=new HashSet<>();active.add("team");for(DocumentSnapshot u:users.getResult().getDocuments())if("master".equals(u.getString("role"))&&active495(u,byId.get(u.getString("licenseHash")))){active.add(u.getId());chatNames411.put(u.getId(),masterName495(u));chatSummary411(u.getId());watchPresence412(u.getId());}for(String room:new ArrayList<>(chatNames411.keySet()))if(!active.contains(room)){chatNames411.remove(room);unwatchPresence412(room);chatLatest411.remove(room);ListenerRegistration old=chatSummaries411.remove(room);if(old!=null)old.remove();if(room.equals(chatRoom411)&&chatOpen411())showChatList411();}chatBadge411();if(chatOpen411()&&chatRoom411.isEmpty())drawChatList411();});});}
+    private void refreshChatRoster411(){if(!chatValid411()||!cloudOwner48||chatRosterBusy411)return;chatRosterBusy411=true;final String account=uid48;db48.collection("users").get(Source.SERVER).addOnCompleteListener(users->{if(!chatValid411()||!account.equals(uid48))return;if(!users.isSuccessful()){chatRosterBusy411=false;return;}db48.collection("licenses").get(Source.SERVER).addOnCompleteListener(licenses->{if(!chatValid411()||!account.equals(uid48))return;chatRosterBusy411=false;if(!licenses.isSuccessful())return;Map<String,DocumentSnapshot> byId=new HashMap<>();for(DocumentSnapshot l:licenses.getResult().getDocuments())byId.put(l.getId(),l);Set<String> active=new HashSet<>();active.add("team");for(DocumentSnapshot u:users.getResult().getDocuments())if("master".equals(u.getString("role"))&&active495(u,byId.get(u.getString("licenseHash")))){active.add(u.getId());chatNames411.put(u.getId(),masterName495(u));chatSummary411(u.getId());watchPresence412(u.getId());}for(String room:new ArrayList<>(chatNames411.keySet()))if(!active.contains(room)){chatNames411.remove(room);unwatchPresence412(room);chatLatest411.remove(room);ListenerRegistration old=chatSummaries411.remove(room);if(old!=null)old.remove();if(room.equals(chatRoom411)&&chatOpen411())showChatList411();}chatBadge411();if(chatOpen411()&&chatRoom411.isEmpty())drawChatList411();maybeOpenPushRoom413();});});}
+    private String pendingPushRoom413="",pendingPushUid413="";
+    private void openChatPush413(Intent intent){
+        if(intent==null||!cloudAllowed48||!localReady48||blocked36)return;
+        String room=intent.getStringExtra(ChatPushService413.ROOM),account=intent.getStringExtra(ChatPushService413.ACCOUNT);
+        if(room==null||account==null)return;
+        intent.removeExtra(ChatPushService413.ROOM);intent.removeExtra(ChatPushService413.ACCOUNT);
+        if(!uid48.equals(account))return;
+        pendingPushRoom413=room;pendingPushUid413=account;openMessenger411();maybeOpenPushRoom413();
+    }
+    private void maybeOpenPushRoom413(){
+        if(pendingPushRoom413.isEmpty()||!uid48.equals(pendingPushUid413)||!chatOpen411()||!chatNames411.containsKey(pendingPushRoom413))return;
+        String room=pendingPushRoom413;pendingPushRoom413="";pendingPushUid413="";if(!room.equals(chatRoom411))openChatRoom411(room);
+    }
     private void openMessenger411(){if(!cloudAllowed48||blocked36)return;startChatSummaries411();if(cloudOwner48)refreshChatRoster411();else refreshChatOwnName411();if(messenger411!=null&&messenger411.isShowing())return;final Dialog d=new Dialog(this,android.R.style.Theme_Material_Light_NoActionBar);messenger411=d;d.setOnDismissListener(x->{if(messenger411==d){stopChatRoom411();messenger411=null;chatList411=null;chatBadge411();}});d.show();Window w=d.getWindow();if(w!=null){w.setLayout(-1,-1);w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);w.setStatusBarColor(BG);w.setNavigationBarColor(BG);w.getDecorView().setSystemUiVisibility(darkMode?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);}showChatList411();}
     private LinearLayout chatShell411(String title,String subtitle,Runnable back,View leading){
         LinearLayout shell=vertical();
@@ -6151,7 +6165,7 @@ public class MainActivity extends Activity {
         WriteBatch batch=db48.batch();
         batch.set(msg,data);
         batch.set(ref,summary);
-        batch.commit().addOnFailureListener(e->{if(chatOpen411()&&account.equals(uid48)&&room.equals(chatRoom411)){toast("Не удалось отправить сообщение");if(input==chatInput411&&input.getText().length()==0)input.setText(body);}});
+        batch.commit().addOnSuccessListener(v->ChatPushService413.dispatch(this,account,room,msg.getId())).addOnFailureListener(e->{if(chatOpen411()&&account.equals(uid48)&&room.equals(chatRoom411)){toast("Не удалось отправить сообщение");if(input==chatInput411&&input.getText().length()==0)input.setText(body);}});
     }
 
     private static final String NOTICE_BELL_TAG4973="mp_notice_bell_4973";
