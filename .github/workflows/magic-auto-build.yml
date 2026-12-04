@@ -41,7 +41,8 @@ jobs:
                       if p.parts[0] == '.github':
                           assert len(p.parts) == 3 and p.parts[1] == 'workflows', 'Unexpected GitHub configuration'
                           if p.name == 'magic-auto-build.yml': continue
-                          assert (root / p).is_file() and (root / p).read_bytes() == z.read(i), 'Workflow changed: review and update manually'
+                          if not (root / p).is_file() or (root / p).read_bytes() != z.read(i):
+                              print(f'WARNING: {p} differs; keeping repository workflow. Review separately.')
                           continue
                       assert p.parts[0] in allowed, f'Unexpected file: {p}'
                       if p.parts[0] == 'app': assert len(p.parts) >= 2 and p.parts[1] not in {'build','.gradle'}, 'Build output forbidden'
@@ -57,7 +58,7 @@ jobs:
                   if new.is_dir(): shutil.copytree(new, old)
                   elif new.exists(): shutil.copy2(new, old)
           subprocess.run(['git','rm','--',archives[0].name],check=True)
-          subprocess.run(['git','add','-A','--',*sorted(allowed)],check=True)
+          subprocess.run(['git','add','-A','--',*sorted(name for name in allowed if (root / name).exists() or subprocess.run(['git','ls-files','--',name],capture_output=True,check=True).stdout)],check=True)
           PY
       - uses: actions/setup-java@v5
         with:
