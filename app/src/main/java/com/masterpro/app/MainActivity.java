@@ -312,8 +312,7 @@ public class MainActivity extends Activity {
     private String renderedKey4 = "";
     private String viewKey4(){return page+"|"+(page.equals("Клиенты")?selectedClient:"")+"|"+warrantyScreen+"|"+(page.equals("Настройки")?settings39:"")+(page.equals("Финансы")&&expenseScreen42?(detail443?"|detail443":"|expenses42"):"");}
     private void rememberScroll4(){if(!editing && mainScroll!=null && !renderedKey4.isEmpty())scroll4.put(renderedKey4,mainScroll.getScrollY());}
-    private static final java.util.regex.Pattern SEARCH41=java.util.regex.Pattern.compile("[\\s\\p{Pd}]+");
-    private String search4(String value){return SEARCH41.matcher(value.toLowerCase(Locale.ROOT)).replaceAll("");}
+    private String search4(String value){return MagicSearch.normalize(value);}
     private String prettyPhone4(String value){String raw=value.trim(); if(!raw.matches("[+0-9() .-]+"))return raw; String n=normalizePhone(raw); if(n.length()==10 && !raw.startsWith("+"))n="7"+n; if(n.length()==11 && n.startsWith("7"))return "+7 ("+n.substring(1,4)+") "+n.substring(4,7)+"-"+n.substring(7,9)+"-"+n.substring(9);return raw;}
     private String attentionPhone434(JSONObject o){ArrayList<String> numbers=phoneNumbers(o.optString("phone", ""));return numbers.isEmpty()?"Контакты не указаны":prettyPhone4(numbers.get(0));}
     private String prettyPhones4(String value){ArrayList<String> out=new ArrayList<>();for(String n:phoneNumbers(value))out.add(prettyPhone4(n));return android.text.TextUtils.join("; ",out);}
@@ -2098,7 +2097,7 @@ public class MainActivity extends Activity {
         String q = searchQuery.trim()
             .toLowerCase(Locale.ROOT);
 
-        final String normalized464=search4(q);
+        final String normalized464=search4(q), phoneQuery180=MagicSearch.phoneQuery(q);
         ArrayList<Integer> indices=new ArrayList<>();for(int j=orders.length()-1;j>=0;j--)indices.add(j);
         final long[] times464=new long[orders.length()];for(int j:indices)times464[j]=effectiveTime441(orders.optJSONObject(j));
         indices.sort((a,b)->{int c=Long.compare(times464[b],times464[a]);return c!=0?c:Integer.compare(b,a);});
@@ -2116,6 +2115,9 @@ public class MainActivity extends Activity {
                     isActive(status)) ||
                 filter.equals(status) || (filter.equals("Требуют внимания") && staleDays(o)>=3);
 
+            if(!matchesFilter || !matchWorker495(o))continue;
+            boolean matchesSearch=normalized464.isEmpty();
+            if(!matchesSearch){
             String searchable =
                 orderNumber(o) + " " +
                 o.optString("name") + " " +
@@ -2125,11 +2127,11 @@ public class MainActivity extends Activity {
                 o.optString("problem") + " " +
                 o.optString("notes");
 
-            boolean matchesSearch =
-                search4(searchable).contains(normalized464) ||
-                matchesPhone(o.optString("phone"), q);
+            matchesSearch = search4(searchable).contains(normalized464) ||
+                MagicSearch.matchesPhoneDigits(o.optString("phone"),phoneQuery180);
+            }
 
-            if (matchesFilter && matchesSearch && matchWorker495(o)) {
+            if (matchesSearch) {
                 visible401.add(o.optLong("id"));rows.add(p->showCompactOrder391(p,i));
             }
         }
@@ -2429,63 +2431,8 @@ public class MainActivity extends Activity {
             pattern, Locale.ROOT).format(date);
     }
 
-    private final LinkedHashMap<String,Long> dates499=new LinkedHashMap<>(128,.75f,true);
-    private String dateZone499="";
-    private synchronized Date parseDate(String value){
-        if(value==null)return null;
-        String zone=TimeZone.getDefault().getID();if(!zone.equals(dateZone499)){dates499.clear();dateZone499=zone;}
-        String key=value.trim();Long cached=dates499.get(key);
-        if(cached!=null)return cached==Long.MIN_VALUE?null:new Date(cached);
-        Date parsed=parseDateUncached499(key);dates499.put(key,parsed==null?Long.MIN_VALUE:parsed.getTime());
-        if(dates499.size()>2048)dates499.remove(dates499.keySet().iterator().next());return parsed;
-    }
-    private Date parseDateUncached499(String value) {
-        if (value == null) return null;
-
-        value = value.trim();
-
-        String[] patterns = {
-            "dd.MM.yyyy HH:mm", "dd.MM.yy HH:mm",
-            "dd.MM.yyyy", "dd.MM.yy"
-        };
-
-        String[] regex = {
-            "\\d{2}\\.\\d{2}\\.\\d{4} \\d{2}:\\d{2}",
-            "\\d{2}\\.\\d{2}\\.\\d{2} \\d{2}:\\d{2}",
-            "\\d{2}\\.\\d{2}\\.\\d{4}",
-            "\\d{2}\\.\\d{2}\\.\\d{2}"
-        };
-
-        for (int i = 0; i < patterns.length; i++) {
-            if (!value.matches(regex[i])) continue;
-
-            try {
-                SimpleDateFormat f = new SimpleDateFormat(
-                    patterns[i], Locale.ROOT);
-
-                f.setLenient(false);
-
-                Calendar base = Calendar.getInstance();
-                base.clear();
-                base.set(2000, 0, 1);
-                f.set2DigitYearStart(base.getTime());
-
-                java.text.ParsePosition pos =
-                    new java.text.ParsePosition(0);
-
-                Date d = f.parse(value, pos);
-
-                if (d != null &&
-                    pos.getIndex() == value.length()) {
-
-                    return d;
-                }
-
-            } catch (Exception ignored) {}
-        }
-
-        return null;
-    }
+    private final MagicDates magicDates180=new MagicDates();
+    private Date parseDate(String value){return magicDates180.parse(value);}
 
     private Calendar parseCalendar(String value) {
         Calendar cal = Calendar.getInstance();
@@ -2584,14 +2531,7 @@ public class MainActivity extends Activity {
         EditText e=new EditText(this);e.setTextSize(15);e.setTextColor(DARK);e.setHintTextColor(MUTED);e.setBackground(shape(darkMode?0xff3a3a3c:0xfff2f2f7,10));e.setPadding(dp(10),dp(8),dp(10),dp(8));e.setMinHeight(dp(44));e.setInputType(numeric?8194:android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);e.setHint(hint);e.setText(value);parent.addView(e,new LinearLayout.LayoutParams(-1,-2));return e;
     }
 
-    private ArrayList<String> phoneNumbers(String value) {
-        ArrayList<String> result = new ArrayList<>();
-        for (String part : value.split("[;\\n,]+")) {
-            String number = part.trim();
-            if (!number.isEmpty()) result.add(number);
-        }
-        return result;
-    }
+    private ArrayList<String> phoneNumbers(String value){return MagicSearch.phoneNumbers(value);}
 
     private String collectPhones(ArrayList<EditText> fields) {
         ArrayList<String> numbers = new ArrayList<>();
@@ -3316,34 +3256,8 @@ public class MainActivity extends Activity {
     // КЛИЕНТСКАЯ БАЗА 2.4
     // =====================================
 
-    private String normalizePhone(String phone) {
-
-        String value = phone.replaceAll("[^0-9]", "");
-
-        if (value.length() == 11 &&
-            value.startsWith("8")) {
-
-            value = "7" + value.substring(1);
-        }
-
-        return value;
-    }
-
-    private boolean matchesPhone(
-        String phone, String query) {
-
-        if (!query.matches("[+0-9()\\s-]+")) {
-            return false;
-        }
-
-        String digits = normalizePhone(query);
-
-        if (digits.isEmpty()) return false;
-        for (String number : phoneNumbers(phone)) {
-            if (normalizePhone(number).contains(digits)) return true;
-        }
-        return false;
-    }
+    private String normalizePhone(String phone){return MagicSearch.normalizePhone(phone);}
+    private boolean matchesPhone(String phone,String query){return MagicSearch.matchesPhone(phone,query);}
 
     private String clientKey(JSONObject o) {
 
@@ -3447,7 +3361,7 @@ public class MainActivity extends Activity {
     private static final String[] CLIENT_SORT44={"По имени: А–Я","По имени: Я–А","Последние обращения","Давние обращения","Больше заказов","Меньше заказов","Больше выручка","Меньше выручка"};
     private int clientSort44(){return Math.max(0,Math.min(7,prefs().getInt("clientSort44",2)));}
     private long clientDate44(ArrayList<Integer> ids){long max=0;for(int i:ids){JSONObject o=orders.optJSONObject(i);if(o==null)continue;max=Math.max(max,effectiveTime441(o));}return max;}
-    private boolean clientMatch44(String value,String q){String normalized=search4(value);for(String token:q.split("\\s+")){String t=search4(token);if(!t.isEmpty()&&!normalized.contains(t))return false;}return true;}
+    private boolean clientMatch44(String value,String q){return MagicSearch.matchesWords(value,MagicSearch.words(q));}
     private void fillClients(LinearLayout list) {
         visibleClients411.clear();
 
@@ -3456,6 +3370,7 @@ public class MainActivity extends Activity {
         String q = clientSearch.trim()
             .toLowerCase(Locale.ROOT);
 
+        final String[] words180=MagicSearch.words(q);final String phoneQuery180=MagicSearch.phoneQuery(q);
         ArrayList<Map.Entry<String,ArrayList<Integer>>> sorted44=new ArrayList<>(clientGroups().entrySet());
         final int mode44=clientSort44();final java.text.Collator collator44=java.text.Collator.getInstance(new Locale("ru","RU"));
         Map<String,Long> dates44=new HashMap<>();Map<String,Double> revenues44=new HashMap<>();Map<String,String> names44=new HashMap<>();
@@ -3476,7 +3391,7 @@ public class MainActivity extends Activity {
 
             boolean matches = q.isEmpty();
 
-            for (int index : ids) {
+            if(!matches)for (int index : ids) {
 
                 JSONObject item = orders.optJSONObject(index);
 
@@ -3487,8 +3402,8 @@ public class MainActivity extends Activity {
                     item.optString("phone") + " " +
                     item.optString("address");
 
-                if (clientMatch44(searchable,q) ||
-                    matchesPhone(item.optString("phone"), q)) {
+                if (MagicSearch.matchesWords(searchable,words180) ||
+                    MagicSearch.matchesPhoneDigits(item.optString("phone"),phoneQuery180)) {
 
                     matches = true;
                     break;
@@ -3976,7 +3891,7 @@ public class MainActivity extends Activity {
             JSONObject o=orders.optJSONObject(i);if(o==null||deleted401(o))continue;
             Date d=effectiveDate441(o);if(d==null)t.undated++;
             if(scoped&&!financeOrder173(o))continue;
-            if(!orderIncluded443(o,r)||(completedOnly&&!completed458(o)&&!refused(o)))continue;
+            if(!matches42(d,r)||(completedOnly&&!completed458(o)&&!refused(o)))continue;
             if(!cloudOwner48){if(completed458(o)||refused(o)){double g=balanceValue497(o,"price"),c=balanceValue497(o,"cost"),w=balanceValue497(o,"reward");t.revenue+=g;t.orderCosts+=c;t.workerNet+=w;if(completed458(o)){t.completed++;t.completedProfit463+=g;t.completedRevenue173+=g;}if(!Double.isNaN(g)&&!Double.isNaN(c))bucket42(buckets,d,unit,g,c);}continue;}
             JSONObject accrual=tfRows==null?null:tfRows.optJSONObject(tfOrder(o));double reward=accrual==null?0:accrual.optLong("reward")/100.0;t.teamRewards+=reward;
             double cost=o.optDouble("expense",0), income=0;t.orderCosts+=cost;
@@ -3984,7 +3899,7 @@ public class MainActivity extends Activity {
             bucket42(buckets,d,unit,income,cost);
         }
         for(int i=0;i<expenses.length();i++){
-            JSONObject e=expenses.optJSONObject(i);if(e==null||(scoped&&!financeExtra173()))continue;Date d=parseDate(e.optString("date"));if(!extraIncluded443(e,r))continue;
+            JSONObject e=expenses.optJSONObject(i);if(e==null||(scoped&&!financeExtra173()))continue;Date d=parseDate(e.optString("date"));if(!matches42(d,r))continue;
             double cost=e.optDouble("amount",0);t.extraCosts+=cost;bucket42(buckets,d,unit,0,cost);
         }return t;
     }
@@ -4029,7 +3944,7 @@ public class MainActivity extends Activity {
     private void finance(){
         if(expenseScreen42){if(detail443)details443();else expenses42();return;}
         if(cloudOwner48){financeTabs173(new String[]{"Все","Выбор по мастеру"},tfScope,n->{if(n==0){tfScope=0;render();}else financeChooseMaster173();});if(tfScope!=0){LinearLayout c=card(content);c.addView(muted("Исполнитель",12));c.addView(secondary(financeMasters173().getOrDefault(financeMaster173,"Мастер")+"  ▾",()->financeChooseMaster173()));}}
-        long[] r=financeRange173();int unit=Calendar.DAY_OF_YEAR;TreeMap<Long,double[]> data=new TreeMap<>();Totals42 t=totals42(r,data,unit);
+        long[] r=financeRange173();int unit=Calendar.DAY_OF_YEAR;TreeMap<Long,double[]> data=new TreeMap<>();Totals42 t=totals42(r,financeSection173==1?data:null,unit);
         int green=darkMode?0xff6dd99a:GREEN,red=darkMode?0xffff6961:RED,blue=link456(),blueTint=darkMode?0xff293e60:0xffe4ebf7;
         LinearLayout hero=card(content);pearl496(hero);hero.setPadding(dp(12),dp(12),dp(12),dp(12));hero.addView(center456("Чистый заработок",14,false));TextView profit=center456(balanceLabel497(t.profit(),"reward"),40,true);profit.setTextColor(t.profit()<0?red:green);profit.setMaxLines(2);profit.setAutoSizeTextTypeUniformWithConfiguration(16,40,1,android.util.TypedValue.COMPLEX_UNIT_SP);hero.addView(profit,new LinearLayout.LayoutParams(-1,dp(58)));hero.addView(center456(cloudOwner48&&tfScope!=0&&!financeMaster173.isEmpty()?"Прибыль владельца по заказам мастера":"За выбранный месяц",12,false));
         LinearLayout tiles=horizontal();content.addView(tiles);widget462(tiles,"Взято с клиентов",balanceLabel497(t.revenue,"price"),0,blue,blueTint,null,true);widget462(tiles,"Средний чек",balanceLabel497(t.averageNet174(),"reward"),3,blue,blueTint,null,false);
@@ -5233,7 +5148,7 @@ public class MainActivity extends Activity {
     private void downloadUpdate416(String account,MagicUpdate416.Meta m){if(!updateAlive416(account))return;runUpdate416("Загрузка обновления",(u,a,p)->u.download(a,m,p),f->{updateHistory417("APK загружен: "+m.version);if(updateReady416!=null)updateReady416.delete();updateReady416=f;updateReadyAccount416=account;installUpdate416();});}
     private void installUpdate416(){if(updateReady416==null||!updateAlive416(updateReadyAccount416))return;try{if(!getPackageManager().canRequestPackageInstalls()){dialog4().setTitle("Разрешение установки").setMessage("Разрешите установку из Мастер PRO, затем подтвердите обновление.").setNegativeButton("Отмена",null).setPositiveButton("Открыть настройки",(d,w)->{try{startActivityForResult(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())),MagicUpdate416.PERMISSION);}catch(Exception e){toast("Откройте настройки установки вручную");}}).show();return;}updater416().install(updateReady416);}catch(Exception e){toast("Не удалось запустить установку APK");updatePrompt416="";}}
     private void teamVersions416(){if(!cloudOwner48)return;String account=uid48;db48.collection(MagicUpdate416.VERSIONS).get(Source.SERVER).addOnCompleteListener(t->{if(!updateAlive416(account)||!cloudOwner48)return;if(!t.isSuccessful()){toast("Не удалось получить версии команды");return;}LinearLayout panel=vertical();panel.setPadding(dp(20),dp(8),dp(20),dp(12));Map<String,DocumentSnapshot> map=new HashMap<>();for(DocumentSnapshot d:t.getResult())map.put(d.getId(),d);row434(panel,7,"Владелец",version434(),BLUE);for(DocumentSnapshot u:profiles495.values()){DocumentSnapshot d=map.get(u.getId());String v=d==null?"Нет сведений":d.getString("version");Long code=d==null?null:d.getLong("code");if(code!=null&&updateMeta416!=null&&testMeta417==null&&code<updateMeta416.code)v+=" · обновить";if(d!=null&&d.getTimestamp("at")!=null)v+=" · "+formatDate(d.getTimestamp("at").toDate(),"dd.MM HH:mm");row434(panel,7,masterName495(u),v==null?"Нет сведений":v,DARK);}ScrollView sc=new ScrollView(this);sc.addView(panel);dialog4().setTitle("Версии приложений команды").setView(sc).setPositiveButton("Закрыть",null).show();});}
-    private void about434(){LinearLayout h=card(content);pearl496(h);h.setGravity(Gravity.CENTER);ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.masterpro_brand_mark);h.addView(logo,new LinearLayout.LayoutParams(dp(88),dp(88)));h.addView(center456("Мастер PRO",28,true));h.addView(center456("Управление заказами и командой",14,false));h.addView(center456("Magic Deep Chat · "+version434(),14,true));LinearLayout c=card(content);row434(c,7,"Версия приложения",version434(),BLUE);row434(c,7,"Номер сборки",build434(),DARK);row434(c,4,"Облачная платформа","Firebase Firestore",DARK);row434(c,0,"Платформа","Android "+android.os.Build.VERSION.RELEASE,DARK);row434(c,5,"Тариф проекта","Spark (настроен)",DARK);updateSection416();LinearLayout a=card(content);a.addView(secondary("История обновлений",()->dialog4().setTitle("История обновлений").setMessage("4.17.6 · Magic Deep Chat\n4.17.5 · Magic Client Report & Finance Consistency\n4.17.4 · Magic Finance Fix\n4.17.3 · Magic Finance Pro\n4.17.2 · Magic Smart Trash\n4.17.1 · Magic Update 2.0\n4.17.0 · Magic Diagnostics (в составе 4.17.1)\n4.16.3 · Magic Update Test\n4.16.2 · Magic Launch Polish\n4.16.1 · Magic ZIP Update\n4.16.0 · Magic Auto Update\n4.15.4 · Magic Welcome\n4.15.3 · Magic Security & Quality\n4.15.2 · Magic Security (в составе 4.15.3)\n4.15.1 · Magic Stability\n4.15.0 · Magic Performance\n4.14.6 · Magic Navigation Pro\n4.14.5 · Magic Design System\n4.14.4 · Magic Master Access\n4.14.3 · Magic Order Cards\n4.14.2 · Magic Unified Chat Style\n4.14.1 · Magic Chat Navigation\n4.14.0 · Magic Order Connect\n4.13.9 · Magic Identity 2\n4.13.6 · Magic Unified Launch\n4.13.5 · Magic Smart Sync\n4.13.4 · Magic System Center\n4.13.3 · Magic Identity\n4.13.2 · Magic Storage Pro\n4.13.1 · Magic Photo Zoom\n4.13.0 · Magic Attachments\n4.12.0 · Magic Voice\n4.11.5 · Magic Messenger UI Pro\n4.11.3 · Magic Messenger Notifications").setPositiveButton("Закрыть",null).show()));a.addView(secondary("Возможности приложения",()->dialog4().setTitle("Мастер PRO").setMessage("Заказы, клиенты, финансы, управление командой, рабочий мессенджер, голосовые сообщения, фото, документы и уведомления. Рабочая база хранится на устройстве и синхронизируется с Firestore при доступном соединении. Переписка хранится в облаке; резервные копии рабочих данных — отдельно на устройстве или в выбранном файле.").setPositiveButton("Закрыть",null).show()));}
+    private void about434(){LinearLayout h=card(content);pearl496(h);h.setGravity(Gravity.CENTER);ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.masterpro_brand_mark);h.addView(logo,new LinearLayout.LayoutParams(dp(88),dp(88)));h.addView(center456("Мастер PRO",28,true));h.addView(center456("Управление заказами и командой",14,false));h.addView(center456("Magic Deep Chat · "+version434(),14,true));LinearLayout c=card(content);row434(c,7,"Версия приложения",version434(),BLUE);row434(c,7,"Номер сборки",build434(),DARK);row434(c,4,"Облачная платформа","Firebase Firestore",DARK);row434(c,0,"Платформа","Android "+android.os.Build.VERSION.RELEASE,DARK);row434(c,5,"Тариф проекта","Spark (настроен)",DARK);updateSection416();LinearLayout a=card(content);a.addView(secondary("История обновлений",()->dialog4().setTitle("История обновлений").setMessage("4.18.0 · Magic Performance 2.0\n4.17.6 · Magic Deep Chat\n4.17.5 · Magic Client Report & Finance Consistency\n4.17.4 · Magic Finance Fix\n4.17.3 · Magic Finance Pro\n4.17.2 · Magic Smart Trash\n4.17.1 · Magic Update 2.0\n4.17.0 · Magic Diagnostics (в составе 4.17.1)\n4.16.3 · Magic Update Test\n4.16.2 · Magic Launch Polish\n4.16.1 · Magic ZIP Update\n4.16.0 · Magic Auto Update\n4.15.4 · Magic Welcome\n4.15.3 · Magic Security & Quality\n4.15.2 · Magic Security (в составе 4.15.3)\n4.15.1 · Magic Stability\n4.15.0 · Magic Performance\n4.14.6 · Magic Navigation Pro\n4.14.5 · Magic Design System\n4.14.4 · Magic Master Access\n4.14.3 · Magic Order Cards\n4.14.2 · Magic Unified Chat Style\n4.14.1 · Magic Chat Navigation\n4.14.0 · Magic Order Connect\n4.13.9 · Magic Identity 2\n4.13.6 · Magic Unified Launch\n4.13.5 · Magic Smart Sync\n4.13.4 · Magic System Center\n4.13.3 · Magic Identity\n4.13.2 · Magic Storage Pro\n4.13.1 · Magic Photo Zoom\n4.13.0 · Magic Attachments\n4.12.0 · Magic Voice\n4.11.5 · Magic Messenger UI Pro\n4.11.3 · Magic Messenger Notifications").setPositiveButton("Закрыть",null).show()));a.addView(secondary("Возможности приложения",()->dialog4().setTitle("Мастер PRO").setMessage("Заказы, клиенты, финансы, управление командой, рабочий мессенджер, голосовые сообщения, фото, документы и уведомления. Рабочая база хранится на устройстве и синхронизируется с Firestore при доступном соединении. Переписка хранится в облаке; резервные копии рабочих данных — отдельно на устройстве или в выбранном файле.").setPositiveButton("Закрыть",null).show()));}
     private String diagnosticAccount417="",diagnosticExport417="",diagnosticReport417="";
     private boolean diagnosticBusy417;
     private long diagnosticAt417;

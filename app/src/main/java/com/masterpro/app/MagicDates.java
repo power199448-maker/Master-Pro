@@ -1,0 +1,68 @@
+package com.masterpro.app;
+
+import java.util.*;
+import java.text.SimpleDateFormat;
+import java.util.regex.Pattern;
+
+/** Date parsing and bounded per-instance cache; no Android or account state. */
+final class MagicDates {
+    private static final String[] patterns = {
+            "dd.MM.yyyy HH:mm", "dd.MM.yy HH:mm",
+            "dd.MM.yyyy", "dd.MM.yy"
+        };
+
+    private static final String[] regex = {
+            "\\d{2}\\.\\d{2}\\.\\d{4} \\d{2}:\\d{2}",
+            "\\d{2}\\.\\d{2}\\.\\d{2} \\d{2}:\\d{2}",
+            "\\d{2}\\.\\d{2}\\.\\d{4}",
+            "\\d{2}\\.\\d{2}\\.\\d{2}"
+        };
+
+    private static final Pattern[] REGEX = Arrays.stream(regex).map(Pattern::compile).toArray(Pattern[]::new);
+    private final LinkedHashMap<String,Long> dates499=new LinkedHashMap<>(128,.75f,true);
+    private String dateZone499="";
+    synchronized Date parse(String value){
+        if(value==null)return null;
+        String zone=TimeZone.getDefault().getID();if(!zone.equals(dateZone499)){dates499.clear();dateZone499=zone;}
+        String key=value.trim();Long cached=dates499.get(key);
+        if(cached!=null)return cached==Long.MIN_VALUE?null:new Date(cached);
+        Date parsed=parseDateUncached499(key);dates499.put(key,parsed==null?Long.MIN_VALUE:parsed.getTime());
+        if(dates499.size()>2048)dates499.remove(dates499.keySet().iterator().next());return parsed;
+    }
+    private Date parseDateUncached499(String value) {
+        if (value == null) return null;
+
+        value = value.trim();
+
+        for (int i = 0; i < patterns.length; i++) {
+            if (!REGEX[i].matcher(value).matches()) continue;
+
+            try {
+                SimpleDateFormat f = new SimpleDateFormat(
+                    patterns[i], Locale.ROOT);
+
+                f.setLenient(false);
+
+                Calendar base = Calendar.getInstance();
+                base.clear();
+                base.set(2000, 0, 1);
+                f.set2DigitYearStart(base.getTime());
+
+                java.text.ParsePosition pos =
+                    new java.text.ParsePosition(0);
+
+                Date d = f.parse(value, pos);
+
+                if (d != null &&
+                    pos.getIndex() == value.length()) {
+
+                    return d;
+                }
+
+            } catch (Exception ignored) {}
+        }
+
+        return null;
+    }
+
+}
