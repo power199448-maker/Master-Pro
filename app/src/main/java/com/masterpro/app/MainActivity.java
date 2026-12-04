@@ -372,15 +372,53 @@ public class MainActivity extends Activity {
             selectedClients411.clear();trashClients411.clear();render();toast((restore?"Восстановлено клиентов: ":"Удалено клиентов: ")+changed);
         }).show();
     }
-    private void trashClientsScreen411(){
-        ArrayList<String> keys=new ArrayList<>();for(String k:clientGroups().keySet())if(clientDeleted411(k))keys.add(k);
-        keys.sort((a,b)->Long.compare(deletedClients411.optLong(b),deletedClients411.optLong(a)));trashClients411.retainAll(keys);
-        LinearLayout summary=card(content);summary.addView(text("Удалённые клиенты: "+keys.size(),20,true));
-        if(!keys.isEmpty()){summary.addView(secondary("Восстановить все",()->changeClients411(keys,true)));if(!trashClients411.isEmpty()){summary.addView(text("Выбрано: "+trashClients411.size(),15,true));summary.addView(secondary("Выбрать все",()->{trashClients411.addAll(keys);render();}));summary.addView(button("Восстановить выбранных",()->changeClients411(trashClients411,true)));summary.addView(secondary("Отменить выделение",()->{trashClients411.clear();render();}));}}
-        ArrayList<java.util.function.Consumer<LinearLayout>> rows=new ArrayList<>();
-        for(String key:keys){ArrayList<Integer> ids=clientGroups().get(key);JSONObject o=orders.optJSONObject(ids.get(0));rows.add(parent->{LinearLayout c=card(parent);c.setBackground(shape(trashClients411.contains(key)?(darkMode?0xff263e61:0xffe5ecfa):(darkMode?0xff303744:0xffe9ecf1),12));LinearLayout row=horizontal();if(!trashClients411.isEmpty()){CheckBox check=new CheckBox(this);check.setChecked(trashClients411.contains(key));row.addView(check);check.setOnClickListener(v->toggleClient411(key,true));}TextView name=text(o.optString("name"),17,true);name.setPaintFlags(name.getPaintFlags()|Paint.STRIKE_THRU_TEXT_FLAG);row.addView(name,new LinearLayout.LayoutParams(0,-2,1));c.addView(row);c.addView(muted(prettyPhones4(o.optString("phone")),13));c.addView(muted(o.optString("address"),13));c.addView(muted("Заказов: "+ids.size()+" · Удалён: "+formatDate(new Date(deletedClients411.optLong(key)),"dd.MM.yyyy HH:mm"),13));c.setOnLongClickListener(v->{toggleClient411(key,true);return true;});c.setOnClickListener(v->toggleClient411(key,true));if(trashClients411.isEmpty())c.addView(secondary("Восстановить",()->changeClients411(Collections.singleton(key),true)));});}
-        rows41(content,rows,"Нет удалённых клиентов");
+    private boolean trashClientTab4172=false;
+    private void trashPair4172(LinearLayout parent,Button left,Button right){
+        LinearLayout row=horizontal();
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(44),1);lp.setMargins(0,dp(4),dp(4),0);
+        LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,dp(44),1);rp.setMargins(dp(4),dp(4),0,0);
+        row.addView(left,lp);row.addView(right,rp);parent.addView(row);
     }
+    private Button trashDanger4172(String label,Runnable action){Button b=secondary(label,action);b.setTextColor(darkMode?0xffffa4a4:0xffb83b42);b.setBackground(shape(darkMode?0xff482e36:0xfffcebed,MagicDesign.BUTTON_RADIUS));return b;}
+    private void smartTrash4172(){
+        if(!cloudOwner48||!can48("ordersDelete")){content.addView(muted("Доступно только владельцу",14));return;}
+        ArrayList<JSONObject> list=trashOrders403();ArrayList<String> clients=new ArrayList<>();
+        for(String key:clientGroups().keySet())if(clientDeleted411(key))clients.add(key);
+        clients.sort((a,b)->Long.compare(deletedClients411.optLong(b),deletedClients411.optLong(a)));
+        trashPair4172(content,trashClientTab4172?secondary("Заказы ("+list.size()+")",()->{trashClientTab4172=false;render();}):button("Заказы ("+list.size()+")",()->{}),trashClientTab4172?button("Клиенты ("+clients.size()+")",()->{}):secondary("Клиенты ("+clients.size()+")",()->{trashClientTab4172=true;render();}));
+        LinearLayout top=horizontal();top.addView(muted(trashClientTab4172?"Удалённые клиенты: "+clients.size():"Удалённые заказы: "+list.size(),13),new LinearLayout.LayoutParams(0,-2,1));
+        if(!list.isEmpty()||!clients.isEmpty()){Button clear=trashDanger4172("Очистить корзину",()->confirmPurge4172(null,null,true));clear.setTextSize(12);top.addView(clear,new LinearLayout.LayoutParams(-2,dp(44)));}content.addView(top);
+        ArrayList<java.util.function.Consumer<LinearLayout>> rows=new ArrayList<>();
+        if(trashClientTab4172){for(String key:clients){ArrayList<Integer> ids=clientGroups().get(key);if(ids==null||ids.isEmpty())continue;JSONObject o=orders.optJSONObject(ids.get(0));if(o==null)continue;int count=ids.size();rows.add(parent->{LinearLayout c=card(parent);c.addView(text(o.optString("name"),17,true));c.addView(muted(prettyPhones4(o.optString("phone")),13));if(!o.optString("address").isEmpty())c.addView(muted(o.optString("address"),13));c.addView(muted("Заказов: "+count+" · Удалён: "+formatDate(new Date(deletedClients411.optLong(key)),"dd.MM.yyyy HH:mm"),12));trashPair4172(c,secondary("Восстановить",()->changeClients411(Collections.singleton(key),true)),trashDanger4172("Удалить",()->confirmPurge4172(null,key,false)));});}}
+        else {for(JSONObject o:list){long id=o.optLong("id");rows.add(parent->{LinearLayout c=card(parent);LinearLayout row=horizontal();row.addView(text("Заказ "+orderNumber(o),16,true),new LinearLayout.LayoutParams(0,-2,1));row.addView(muted("Удалён",12));c.addView(row);String address=o.optString("address");if(address.isEmpty())address=o.optString("name");if(!address.isEmpty())c.addView(text(address,15,true));c.addView(muted(o.optString("device")+" · "+o.optString("problem"),13));c.addView(muted("Удалён: "+formatDate(new Date(o.optLong("deletedAt401")),"dd.MM.yyyy HH:mm"),12));c.addView(orderAmounts442(o));c.setOnClickListener(v->archiveDialog401(o));trashPair4172(c,secondary("Восстановить",()->restoreTrash403(Collections.singleton(id))),trashDanger4172("Удалить",()->confirmPurge4172(id,null,false)));});}}
+        rows41(content,rows,"Корзина пуста");
+    }
+    private static final class TrashPlan4172{final Set<Long> orders=new LinkedHashSet<>();final Set<String> clients=new LinkedHashSet<>();int protectedClients;}
+    private TrashPlan4172 planPurge4172(Long id,String client,boolean all){
+        TrashPlan4172 plan=new TrashPlan4172();
+        Map<String,ArrayList<Integer>> groups=clientGroups();
+        if(all||client!=null){for(String key:groups.keySet()){if(!clientDeleted411(key)||(!all&&!key.equals(client)))continue;boolean protectedClient=false;Set<Long> linked=new LinkedHashSet<>();for(int index:groups.get(key)){JSONObject o=orders.optJSONObject(index);if(o==null)continue;if(!deleted401(o)){protectedClient=true;break;}linked.add(o.optLong("id"));}if(protectedClient){plan.protectedClients++;continue;}plan.clients.add(key);plan.orders.addAll(linked);}}
+        if(all||id!=null){for(JSONObject o:trashOrders403())if(all||o.optLong("id")==id.longValue())plan.orders.add(o.optLong("id"));}
+        return plan;
+    }
+    private boolean purgeReady4172(){return cloudOwner48&&can48("ordersDelete")&&!blocked36&&ownerSyncReady491&&baselineReady491&&!ownerSyncBusy491&&!ownerSyncConflict491&&!teamApplyBusy494&&!resolving435&&pendingCloud491.isEmpty()&&conflicts435.isEmpty()&&hasInternet48();}
+    private void confirmPurge4172(Long id,String client,boolean all){
+        if(!purgeReady4172()){toast("Дождитесь полной синхронизации с облаком");return;}
+        TrashPlan4172 plan=planPurge4172(id,client,all);
+        if(plan.orders.isEmpty()&&plan.clients.isEmpty()){toast(plan.protectedClients>0?"У клиента есть неудалённые заказы":"Корзина пуста");return;}
+        final String account=uid48,oldOrders=orders.toString(),oldClients=deletedClients411.toString();
+        String message="Будут окончательно удалены из рабочего списка и корзины: заказов — "+plan.orders.size()+", выбранных клиентов — "+plan.clients.size()+". Восстановление из корзины невозможно. Карточки клиентов без оставшихся заказов также исчезнут. Резервные копии и журнал истории не очищаются.";
+        if(plan.protectedClients>0)message+=" Клиенты с неудалёнными заказами останутся в корзине: "+plan.protectedClients+".";
+        dialog4().setTitle(all?"Очистить всю корзину?":"Удалить окончательно?").setMessage(message).setNegativeButton("Отмена",null).setPositiveButton("Удалить",(d,w)->{
+            if(!account.equals(uid48)||!purgeReady4172()||!oldOrders.equals(orders.toString())||!oldClients.equals(deletedClients411.toString())){toast("Данные изменились. Повторите действие");return;}
+            JSONArray previous=orders;JSONObject previousClients=deletedClients411;
+            try{JSONArray next=new JSONArray();Set<String> remaining=new HashSet<>(),affected=new HashSet<>(plan.clients);for(int i=0;i<orders.length();i++){JSONObject o=orders.getJSONObject(i);if(deleted401(o)&&plan.orders.contains(o.optLong("id"))){affected.add(clientKey(o));continue;}next.put(o);remaining.add(clientKey(o));}JSONObject flags=new JSONObject(deletedClients411.toString());Iterator<String> keys=deletedClients411.keys();while(keys.hasNext()){String key=keys.next();if(affected.contains(key)&&!remaining.contains(key))flags.remove(key);}orders=next;deletedClients411=flags;groups4=null;save();}
+            catch(Exception e){orders=previous;deletedClients411=previousClients;groups4=null;log36("purge trash",e);if(!blocked36)toast("Не удалось удалить записи");return;}
+            if(undoOrder!=null&&plan.orders.contains(undoOrder.optLong("id")))undoOrder=null;
+            trashSelected403.clear();trashClients411.clear();render();toast("Удалено локально. Отправляем изменения в облако");
+        }).show();
+    }
+    private void trashClientsScreen411(){trashClientTab4172=true;smartTrash4172();}
     private final Set<Long> trashSelected403=new LinkedHashSet<>();
     private boolean inTrash403(){return page.equals("Настройки")&&settings39.equals("Удалённые заказы");}
     private ArrayList<JSONObject> trashOrders403(){
@@ -403,30 +441,7 @@ public class MainActivity extends Activity {
                 trashSelected403.clear();render();toast("Восстановлено заказов: "+changed);
             }).show();
     }
-    private void trashScreen403(){
-        ArrayList<JSONObject> list=trashOrders403();Set<Long> all=new LinkedHashSet<>();for(JSONObject o:list)all.add(o.optLong("id"));trashSelected403.retainAll(all);
-        LinearLayout summary=card(content);summary.addView(text("Удалённые заказы: "+list.size(),20,true));summary.addView(muted("Клиенты и история сохранены. Заказы исключены из финансов.",13));
-        if(list.isEmpty()){summary.addView(text("Корзина пуста",16,true));return;}
-        if(trashSelected403.isEmpty())summary.addView(secondary("Восстановить все",()->restoreTrash403(all)));
-        else{
-            summary.addView(text("Выбрано: "+trashSelected403.size(),15,true));
-            summary.addView(secondary("Выбрать все",()->{trashSelected403.addAll(all);render();}));
-            summary.addView(button("Восстановить выбранные",()->restoreTrash403(trashSelected403)));
-            summary.addView(secondary("Отменить выделение",()->{trashSelected403.clear();render();}));
-        }
-        ArrayList<java.util.function.Consumer<LinearLayout>> rows=new ArrayList<>();
-        for(JSONObject o:list){rows.add(parent->{long id=o.optLong("id");boolean selected=trashSelected403.contains(id);LinearLayout c=card(parent);
-            c.setBackground(shape(selected?(darkMode?0xff263e61:0xffe5ecfa):(darkMode?0xff303744:0xffe9ecf1),12));
-            LinearLayout row=horizontal();if(!trashSelected403.isEmpty()){CheckBox check=new CheckBox(this);check.setChecked(selected);check.setContentDescription("Выбрать "+orderNumber(o));row.addView(check);check.setOnCheckedChangeListener((v,on)->toggleTrash403(id));}
-            TextView title=muted("ЗАКАЗ "+orderNumber(o),14);title.setPaintFlags(title.getPaintFlags()|Paint.STRIKE_THRU_TEXT_FLAG);row.addView(title,new LinearLayout.LayoutParams(0,-2,1));row.addView(muted("Удалён",13));c.addView(row);
-            String address=o.optString("address");if(address.isEmpty())address=o.optString("name");if(address.isEmpty())address=o.optString("type");c.addView(text(address,17,true));
-            c.addView(muted(o.optString("device")+" · "+o.optString("problem"),14));c.addView(muted("Прежний статус: "+o.optString("status"),13));
-            long date=o.optLong("deletedAt401");c.addView(muted("Удалён: "+(date>0?formatDate(new Date(date),"dd.MM.yyyy HH:mm"):"Дата неизвестна"),13));c.addView(orderAmounts442(o));
-            c.setOnLongClickListener(v->{toggleTrash403(id);return true;});c.setOnClickListener(v->{if(trashSelected403.isEmpty())archiveDialog401(o);else toggleTrash403(id);});
-            if(trashSelected403.isEmpty()){c.addView(secondary("Детали заказа",()->archiveDialog401(o)));c.addView(secondary("Восстановить",()->restoreTrash403(Collections.singleton(id))));}
-        });}
-        rows41(content,rows,"Корзина пуста");
-    }
+    private void trashScreen403(){trashClientTab4172=false;smartTrash4172();}
     private int orderScroll;
     private void openFilter35(String f){push466();filter=f;searchQuery="";orderScroll=0;page="Заказы";warrantyScreen=false;prefs().edit().putString("filter34",f).apply();render();}
     private boolean matches35(JSONObject o,String f){return !deleted401(o) && (f.equals("Все заказы") || (f.equals("Активные") && isActive(o.optString("status"))) || (f.equals("Требуют внимания") && staleDays(o)>=3) || f.equals(o.optString("status")));}
@@ -4280,6 +4295,7 @@ public class MainActivity extends Activity {
     private void openSettings39(String name) { if(name.equals(settings39))return;
         if(name.equals("Резервное копирование")&&!can48("backupExport")&&!can48("backupImport")){toast("Резервное копирование запрещено лицензией");return;}
         if(name.equals("Корзина")&&!can48("ordersDelete")){toast("Корзина закрыта владельцем");return;}
+        if(name.equals("Корзина"))trashClientTab4172=false;
         if(name.equals("Управление доступом")&&!cloudOwner48){toast("Доступно только владельцу");return;}
         push466();settings39=name;render(); }
     private long lastBackup44(){long latest=0;File[] files=backupDir48().listFiles((d,n)->n.endsWith(".json"));if(files!=null)for(File f:files)if(f.isFile()&&f.length()>0)latest=Math.max(latest,f.lastModified());String uri=prefs().getString("manualBackupUri44","");if(!uri.isEmpty())try(android.database.Cursor c=getContentResolver().query(Uri.parse(uri),new String[]{android.provider.OpenableColumns.SIZE},null,null,null)){if(c!=null&&c.moveToFirst()&&(c.isNull(0)||c.getLong(0)>0))latest=Math.max(latest,prefs().getLong("manualBackupTime44",0));}catch(Exception ignored){}return latest;}
@@ -5139,7 +5155,7 @@ public class MainActivity extends Activity {
     }
     private String version434(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "Не определена";}}
     private String build434(){try{android.content.pm.PackageInfo i=getPackageManager().getPackageInfo(getPackageName(),0);return String.valueOf(android.os.Build.VERSION.SDK_INT>=28?i.getLongVersionCode():i.versionCode);}catch(Exception e){return "—";}}
-    private boolean systemCenter434(){return "О приложении".equals(settings39)||"Резервное копирование".equals(settings39)||"Синхронизация".equals(settings39);}
+    private boolean systemCenter434(){return "Корзина".equals(settings39)||"О приложении".equals(settings39)||"Резервное копирование".equals(settings39)||"Синхронизация".equals(settings39);}
     private LinearLayout hero434(String label,String value,int color){LinearLayout c=card(content);pearl496(c);c.addView(center456(label,14,false));TextView v=center456(value,26,true);v.setTextColor(color);c.addView(v);return c;}
     private void row434(LinearLayout c,int kind,String label,String value,int color){if(c.getChildCount()>0)line454(c);LinearLayout r=horizontal();r.setGravity(Gravity.CENTER_VERTICAL);r.setPadding(0,dp(7),0,dp(7));View icon=new SettingsIcon39(kind);r.addView(icon,new LinearLayout.LayoutParams(dp(30),dp(30)));TextView t=text(label,14,false);t.setPadding(dp(9),0,dp(8),0);r.addView(t,new LinearLayout.LayoutParams(0,-2,1));TextView v=text(value,13,true);v.setTextColor(color);v.setGravity(Gravity.END);v.setMaxWidth(dp(160));r.addView(v);c.addView(r);}
     // 4.16.0 Magic Auto Update. All file/network work off the UI thread.
@@ -5178,7 +5194,7 @@ public class MainActivity extends Activity {
     private void downloadUpdate416(String account,MagicUpdate416.Meta m){if(!updateAlive416(account))return;runUpdate416("Загрузка обновления",(u,a,p)->u.download(a,m,p),f->{updateHistory417("APK загружен: "+m.version);if(updateReady416!=null)updateReady416.delete();updateReady416=f;updateReadyAccount416=account;installUpdate416();});}
     private void installUpdate416(){if(updateReady416==null||!updateAlive416(updateReadyAccount416))return;try{if(!getPackageManager().canRequestPackageInstalls()){dialog4().setTitle("Разрешение установки").setMessage("Разрешите установку из Мастер PRO, затем подтвердите обновление.").setNegativeButton("Отмена",null).setPositiveButton("Открыть настройки",(d,w)->{try{startActivityForResult(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())),MagicUpdate416.PERMISSION);}catch(Exception e){toast("Откройте настройки установки вручную");}}).show();return;}updater416().install(updateReady416);}catch(Exception e){toast("Не удалось запустить установку APK");updatePrompt416="";}}
     private void teamVersions416(){if(!cloudOwner48)return;String account=uid48;db48.collection(MagicUpdate416.VERSIONS).get(Source.SERVER).addOnCompleteListener(t->{if(!updateAlive416(account)||!cloudOwner48)return;if(!t.isSuccessful()){toast("Не удалось получить версии команды");return;}LinearLayout panel=vertical();panel.setPadding(dp(20),dp(8),dp(20),dp(12));Map<String,DocumentSnapshot> map=new HashMap<>();for(DocumentSnapshot d:t.getResult())map.put(d.getId(),d);row434(panel,7,"Владелец",version434(),BLUE);for(DocumentSnapshot u:profiles495.values()){DocumentSnapshot d=map.get(u.getId());String v=d==null?"Нет сведений":d.getString("version");Long code=d==null?null:d.getLong("code");if(code!=null&&updateMeta416!=null&&testMeta417==null&&code<updateMeta416.code)v+=" · обновить";if(d!=null&&d.getTimestamp("at")!=null)v+=" · "+formatDate(d.getTimestamp("at").toDate(),"dd.MM HH:mm");row434(panel,7,masterName495(u),v==null?"Нет сведений":v,DARK);}ScrollView sc=new ScrollView(this);sc.addView(panel);dialog4().setTitle("Версии приложений команды").setView(sc).setPositiveButton("Закрыть",null).show();});}
-    private void about434(){LinearLayout h=card(content);pearl496(h);h.setGravity(Gravity.CENTER);ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.masterpro_brand_mark);h.addView(logo,new LinearLayout.LayoutParams(dp(88),dp(88)));h.addView(center456("Мастер PRO",28,true));h.addView(center456("Управление заказами и командой",14,false));h.addView(center456("Magic Diagnostics & Update 2.0 · "+version434(),14,true));LinearLayout c=card(content);row434(c,7,"Версия приложения",version434(),BLUE);row434(c,7,"Номер сборки",build434(),DARK);row434(c,4,"Облачная платформа","Firebase Firestore",DARK);row434(c,0,"Платформа","Android "+android.os.Build.VERSION.RELEASE,DARK);row434(c,5,"Тариф проекта","Spark (настроен)",DARK);updateSection416();LinearLayout a=card(content);a.addView(secondary("История обновлений",()->dialog4().setTitle("История обновлений").setMessage("4.17.1 · Magic Update 2.0\n4.17.0 · Magic Diagnostics (в составе 4.17.1)\n4.16.3 · Magic Update Test\n4.16.2 · Magic Launch Polish\n4.16.1 · Magic ZIP Update\n4.16.0 · Magic Auto Update\n4.15.4 · Magic Welcome\n4.15.3 · Magic Security & Quality\n4.15.2 · Magic Security (в составе 4.15.3)\n4.15.1 · Magic Stability\n4.15.0 · Magic Performance\n4.14.6 · Magic Navigation Pro\n4.14.5 · Magic Design System\n4.14.4 · Magic Master Access\n4.14.3 · Magic Order Cards\n4.14.2 · Magic Unified Chat Style\n4.14.1 · Magic Chat Navigation\n4.14.0 · Magic Order Connect\n4.13.9 · Magic Identity 2\n4.13.6 · Magic Unified Launch\n4.13.5 · Magic Smart Sync\n4.13.4 · Magic System Center\n4.13.3 · Magic Identity\n4.13.2 · Magic Storage Pro\n4.13.1 · Magic Photo Zoom\n4.13.0 · Magic Attachments\n4.12.0 · Magic Voice\n4.11.5 · Magic Messenger UI Pro\n4.11.3 · Magic Messenger Notifications").setPositiveButton("Закрыть",null).show()));a.addView(secondary("Возможности приложения",()->dialog4().setTitle("Мастер PRO").setMessage("Заказы, клиенты, финансы, управление командой, рабочий мессенджер, голосовые сообщения, фото, документы и уведомления. Рабочая база хранится на устройстве и синхронизируется с Firestore при доступном соединении. Переписка хранится в облаке; резервные копии рабочих данных — отдельно на устройстве или в выбранном файле.").setPositiveButton("Закрыть",null).show()));}
+    private void about434(){LinearLayout h=card(content);pearl496(h);h.setGravity(Gravity.CENTER);ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.masterpro_brand_mark);h.addView(logo,new LinearLayout.LayoutParams(dp(88),dp(88)));h.addView(center456("Мастер PRO",28,true));h.addView(center456("Управление заказами и командой",14,false));h.addView(center456("Magic Smart Trash · "+version434(),14,true));LinearLayout c=card(content);row434(c,7,"Версия приложения",version434(),BLUE);row434(c,7,"Номер сборки",build434(),DARK);row434(c,4,"Облачная платформа","Firebase Firestore",DARK);row434(c,0,"Платформа","Android "+android.os.Build.VERSION.RELEASE,DARK);row434(c,5,"Тариф проекта","Spark (настроен)",DARK);updateSection416();LinearLayout a=card(content);a.addView(secondary("История обновлений",()->dialog4().setTitle("История обновлений").setMessage("4.17.2 · Magic Smart Trash\n4.17.1 · Magic Update 2.0\n4.17.0 · Magic Diagnostics (в составе 4.17.1)\n4.16.3 · Magic Update Test\n4.16.2 · Magic Launch Polish\n4.16.1 · Magic ZIP Update\n4.16.0 · Magic Auto Update\n4.15.4 · Magic Welcome\n4.15.3 · Magic Security & Quality\n4.15.2 · Magic Security (в составе 4.15.3)\n4.15.1 · Magic Stability\n4.15.0 · Magic Performance\n4.14.6 · Magic Navigation Pro\n4.14.5 · Magic Design System\n4.14.4 · Magic Master Access\n4.14.3 · Magic Order Cards\n4.14.2 · Magic Unified Chat Style\n4.14.1 · Magic Chat Navigation\n4.14.0 · Magic Order Connect\n4.13.9 · Magic Identity 2\n4.13.6 · Magic Unified Launch\n4.13.5 · Magic Smart Sync\n4.13.4 · Magic System Center\n4.13.3 · Magic Identity\n4.13.2 · Magic Storage Pro\n4.13.1 · Magic Photo Zoom\n4.13.0 · Magic Attachments\n4.12.0 · Magic Voice\n4.11.5 · Magic Messenger UI Pro\n4.11.3 · Magic Messenger Notifications").setPositiveButton("Закрыть",null).show()));a.addView(secondary("Возможности приложения",()->dialog4().setTitle("Мастер PRO").setMessage("Заказы, клиенты, финансы, управление командой, рабочий мессенджер, голосовые сообщения, фото, документы и уведомления. Рабочая база хранится на устройстве и синхронизируется с Firestore при доступном соединении. Переписка хранится в облаке; резервные копии рабочих данных — отдельно на устройстве или в выбранном файле.").setPositiveButton("Закрыть",null).show()));}
     private String diagnosticAccount417="",diagnosticExport417="",diagnosticReport417="";
     private boolean diagnosticBusy417;
     private long diagnosticAt417;
@@ -5427,7 +5443,7 @@ public class MainActivity extends Activity {
         if(settings39.isEmpty()){
             LinearLayout brand=horizontal(); brand.setBackground(shape(0xff193a70,16)); brand.setPadding(dp(12),dp(12),dp(12),dp(12));
             ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.masterpro_brand_mark); logo.setBackground(shape(0xfff4f7fc,14)); brand.addView(logo,new LinearLayout.LayoutParams(dp(48),dp(48)));
-            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия "+version434()+" Magic Diagnostics & Update 2.0",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
+            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия "+version434()+" Magic Smart Trash",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
             LinearLayout accountGroup=settingsGroup39("Google Cloud");settingsRow39(accountGroup,4,"Учётная запись","Google · "+(cloudOwner48?"Владелец":"Мастер"));
             if(cloudOwner48)settingsRow39(accountGroup,4,"Управление доступом","Мастера, лицензии и блокировка");
             if(cloudOwner48){settingsRow39(accountGroup,4,"Облачное хранилище","Оценка и очистка переписки");settingsRow39(accountGroup,4,"Диагностика системы","Состояние сервисов и технический отчёт");}
@@ -5446,7 +5462,7 @@ public class MainActivity extends Activity {
         if(settings39.equals("Синхронизация")){cloudSyncSettings49();return;}
         if(settings39.equals("Диагностика системы")){if(cloudOwner48)diagnosticScreen417();return;}
         if(settings39.equals("Облачное хранилище")){if(cloudOwner48)storageScreen413();return;}
-        if(settings39.equals("Корзина")){LinearLayout g=card(content);settingsRow39(g,8,"Удалённые заказы","Заказов: "+trashOrders403().size());settingsRow39(g,8,"Удалённые клиенты","Клиентов: "+clientCount411(true));return;}
+        if(settings39.equals("Корзина")){smartTrash4172();return;}
         if(settings39.equals("Удалённые заказы")){content.addView(secondary("‹ Корзина",()->onBackPressed()));trashScreen403();return;}
         if(settings39.equals("Удалённые клиенты")){content.addView(secondary("‹ Корзина",()->onBackPressed()));trashClientsScreen411();return;}
         if(settings39.equals("Резервное копирование")){backup434();return;}

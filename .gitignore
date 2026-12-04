@@ -1,0 +1,12 @@
+*.p12
+*.jks
+*.keystore
+*.pem
+*.key
+*service-account*.json
+*serviceAccount*.json
+local.properties
+.gradle/
+**/build/
+.env
+.env.*
