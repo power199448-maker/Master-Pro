@@ -14,6 +14,8 @@ final class MagicChatHistory<T> {
     void older(T cursor) { if (cursor == null) throw new IllegalArgumentException("cursor"); cursors.add(cursor); }
     void newer() { cancelSearch(); if (!isLatest()) cursors.remove(cursors.size() - 1); }
     void clear() { cursors.clear(); cancelSearch(); }
+    ArrayList<T> snapshot() { return new ArrayList<>(cursors); }
+    void restore(java.util.List<T> saved) { clear(); cursors.addAll(saved); }
     void beginSearch() { searchPages = 5; }
     boolean searching() { return searchPages > 0; }
     boolean nextSearchPage() { return searchPages > 0 && --searchPages > 0; }
