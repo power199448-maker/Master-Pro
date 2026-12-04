@@ -23,7 +23,7 @@ jobs:
           archives = list(root.glob('Master-Pro-*.zip'))
           if len(archives) != 1:
               raise SystemExit('Upload exactly one Master-Pro-*.zip at repository root')
-          allowed = {'app', 'tools', 'README.md', 'MASTER-PRO-TRANSFER.txt', 'gradle.properties', 'settings.gradle', 'build.gradle', '.gitignore'}
+          allowed = {'app', 'tools', 'README.md', 'gradle.properties', 'settings.gradle', 'build.gradle', '.gitignore'}
           with tempfile.TemporaryDirectory() as temp:
               dest = pathlib.Path(temp)
               with zipfile.ZipFile(archives[0]) as z:
@@ -49,7 +49,7 @@ jobs:
                       out = dest / p
                       out.parent.mkdir(parents=True, exist_ok=True)
                       with z.open(i) as src, out.open('wb') as dst: shutil.copyfileobj(src,dst)
-              for required in ['app/build.gradle','app/src/main/AndroidManifest.xml','settings.gradle','build.gradle','tools/quality_check.py','MASTER-PRO-TRANSFER.txt']:
+              for required in ['app/build.gradle','app/src/main/AndroidManifest.xml','settings.gradle','build.gradle','tools/quality_check.py']:
                   assert (dest / required).is_file(), f'Missing {required}'
               for name in allowed:
                   old, new = root / name, dest / name
@@ -57,6 +57,7 @@ jobs:
                   elif old.exists(): old.unlink()
                   if new.is_dir(): shutil.copytree(new, old)
                   elif new.exists(): shutil.copy2(new, old)
+          subprocess.run(['git','rm','--ignore-unmatch','--','MASTER-PRO-TRANSFER.txt'],check=True)
           subprocess.run(['git','rm','--',archives[0].name],check=True)
           subprocess.run(['git','add','-A','--',*sorted(name for name in allowed if (root / name).exists() or subprocess.run(['git','ls-files','--',name],capture_output=True,check=True).stdout)],check=True)
           PY
