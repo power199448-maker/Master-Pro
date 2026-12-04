@@ -12,3 +12,5 @@ local.properties
 .env.*
 
 MASTER-PRO-TRANSFER.txt
+
+MASTER-PRO-TRANSFER-*.txt
