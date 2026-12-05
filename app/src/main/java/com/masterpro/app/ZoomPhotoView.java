@@ -21,6 +21,9 @@ final class ZoomPhotoView extends View {
     private float previousFocusX, previousFocusY, lastX, lastY;
     private int activePointer = MotionEvent.INVALID_POINTER_ID;
     private boolean multiTouch;
+    private java.util.function.IntConsumer albumSwipe4213;
+    private float albumStartX,albumStartY;
+    void setAlbumSwipe4213(java.util.function.IntConsumer callback){albumSwipe4213=callback;}
 
     ZoomPhotoView(Context context, Bitmap bitmap) {
         super(context);
@@ -81,7 +84,7 @@ final class ZoomPhotoView extends View {
     @Override public boolean onTouchEvent(MotionEvent e) {
         int action = e.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
-            multiTouch = false;
+            multiTouch = false; albumStartX=e.getX(); albumStartY=e.getY();
             activePointer = e.getPointerId(0); lastX=e.getX(); lastY=e.getY();
             if (getParent()!=null) getParent().requestDisallowInterceptTouchEvent(true);
         } else if (action == MotionEvent.ACTION_POINTER_DOWN && !multiTouch) {
@@ -104,6 +107,7 @@ final class ZoomPhotoView extends View {
             activePointer=e.getPointerId(remaining); lastX=e.getX(remaining); lastY=e.getY(remaining);
         } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
             activePointer=MotionEvent.INVALID_POINTER_ID;
+            if(action==MotionEvent.ACTION_UP&&albumSwipe4213!=null&&!multiTouch&&zoom<=1.01f){float dx=e.getX()-albumStartX,dy=e.getY()-albumStartY;if(Math.abs(dx)>getResources().getDisplayMetrics().density*64&&Math.abs(dx)>Math.abs(dy)*1.5f)albumSwipe4213.accept(dx<0?1:-1);}
             if (getParent()!=null) getParent().requestDisallowInterceptTouchEvent(false);
         }
         return true;

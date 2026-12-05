@@ -61,6 +61,7 @@ public class ChatPushService413 extends FirebaseMessagingService {
     }
     @Override public void onNewToken(String token){FirebaseUser u=FirebaseAuth.getInstance().getCurrentUser();if(u!=null)save(this,u.getUid(),token);}
     static void dispatch(Context c,String uid,String room,String messageId){
+        if(room!=null&&room.startsWith("g4217_"))return; // Existing relay has no group routing.
         Context app=c.getApplicationContext();FirebaseUser u=FirebaseAuth.getInstance().getCurrentUser();
         if(u==null||!allowed(app,uid))return;
         u.getIdToken(false).addOnSuccessListener(result->{String jwt=result.getToken();if(jwt==null||!allowed(app,uid))return;
@@ -75,14 +76,26 @@ public class ChatPushService413 extends FirebaseMessagingService {
     @Override public void onMessageReceived(RemoteMessage message){
         Map<String,String> d=message.getData();String uid=d.get("recipient"),room=d.get("room"),id=d.get("messageId");
         if(!"chat413".equals(d.get("kind"))||uid==null||room==null||id==null||!allowed(this,uid))return;
+        android.content.SharedPreferences chatSettings=getSharedPreferences("chatNotify421",MODE_PRIVATE);String chatKey=uid+":"+room;if(chatSettings.getLong(chatKey,0)>System.currentTimeMillis())return;
         if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)return;
         channel(this);NotificationManager nm=getSystemService(NotificationManager.class);if(nm==null||!nm.areNotificationsEnabled())return;
-        String title=d.get("title"),body=d.get("body");if(title==null)title="Мастер PRO";if(body==null)body="Новое сообщение";
+        String title=d.get("title"),body=d.get("body");if(title==null)title="Мастер PRO";if(body==null)body="Новое сообщение";if(!chatSettings.getBoolean(chatKey+":preview",true)){title="Мастер PRO";body="Новое сообщение";}
+        // FCM relay is unchanged. Read the exact message, never trust a client-supplied push flag.
+        // FirebaseMessagingService invokes this callback on a worker thread.
+        boolean silent=true;
+        try {
+            com.google.firebase.firestore.DocumentSnapshot doc=com.google.android.gms.tasks.Tasks.await(
+                FirebaseFirestore.getInstance().collection("workChats411").document(room).collection("messages").document(id).get(com.google.firebase.firestore.Source.SERVER),4,java.util.concurrent.TimeUnit.SECONDS);
+            if(!doc.exists()||Boolean.TRUE.equals(doc.getBoolean("deleted")))return;
+            silent=Boolean.TRUE.equals(doc.getBoolean("silent4215"));
+        }catch(Exception ignored){ /* If verification fails, deliver quietly rather than risk unwanted sound. */ }
+        if(!allowed(this,uid)||chatSettings.getLong(chatKey,0)>System.currentTimeMillis())return;
+        boolean sound=!silent&&chatSettings.getBoolean(chatKey+":sound",true),vibration=!silent&&chatSettings.getBoolean(chatKey+":vibration",true);String selectedChannel=CHANNEL;if(!sound||!vibration){selectedChannel="mp_chat_421_"+(sound?"sound":"quiet")+"_"+(vibration?"vibrate":"still");NotificationChannel custom=new NotificationChannel(selectedChannel,"Чаты: "+(sound?"звук":"без звука")+", "+(vibration?"вибрация":"без вибрации"),NotificationManager.IMPORTANCE_HIGH);custom.enableVibration(vibration);if(!sound)custom.setSound(null,null);custom.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);nm.createNotificationChannel(custom);}
         Intent intent=new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(ROOM,room).putExtra(ACCOUNT,uid);
         int req=(uid+":"+room).hashCode()&0x7fffffff;
         PendingIntent pi=PendingIntent.getActivity(this,req,intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         Notification publicNotice=new Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.stat_notify_chat).setContentTitle("Мастер PRO").setContentText("Новое сообщение").build();
-        Notification n=new Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.stat_notify_chat).setContentTitle(title).setContentText(body).setStyle(new Notification.BigTextStyle().bigText(body)).setContentIntent(pi).setAutoCancel(true).setCategory(Notification.CATEGORY_MESSAGE).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(publicNotice).build();
+        Notification n=new Notification.Builder(this,selectedChannel).setOnlyAlertOnce(true).setSmallIcon(android.R.drawable.stat_notify_chat).setContentTitle(title).setContentText(body).setStyle(new Notification.BigTextStyle().bigText(body)).setContentIntent(pi).setAutoCancel(true).setCategory(Notification.CATEGORY_MESSAGE).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(publicNotice).build();
         // Identical message ID replaces, rather than duplicates, an existing notification.
         nm.notify("chat413:"+uid+":"+id,0,n);record(this,uid,"received","Передано системе Android");
     }
