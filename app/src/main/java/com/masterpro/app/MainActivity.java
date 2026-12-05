@@ -938,6 +938,7 @@ public class MainActivity extends Activity {
     private String profile48(String uid){return "masterpro_user_"+sha48(uid).substring(0,32);}
     private File backupDir48(){return new File(getFilesDir(),cloudOwner48?"daily-backups":"daily-backups/"+teamScope493(uid48));}
     private void stopListeners48(){
+        stopSharing4251();
         stopAvatars187();
         stopPresence412();
         stopMessenger411();
@@ -1346,10 +1347,11 @@ public class MainActivity extends Activity {
         openReminder35(getIntent());
         openNotice4972(getIntent());
         openChatPush413(getIntent());
+        if(!getSharedPreferences("permissions4251",MODE_PRIVATE).getBoolean("shown",false))cloudHandler48.post(()->permissionSetup4251(true));
     }
 
     @Override
-    protected void onResume() { super.onResume(); paused473=false; cloudHandler48.removeCallbacks(studioClock423); if("По расписанию".equals(studioTheme423()))cloudHandler48.postDelayed(studioClock423,1000); presenceForeground412=true; if(statusWatch420!=null){voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.post(statusTick420);} scheduleVisibleRead4218(); startPresence412();if(auth48!=null&&auth48.getCurrentUser()!=null){cloudHandler48.removeCallbacks(cloudWatch48);cloudWatch48.run();}if(!cloudAllowed48||!localReady48)return;checkUpdate416(false);schedule473(); if(blocked36)return; refreshNotice4972(); autoBackup(); dailyHandler.removeCallbacks(dailyRefresh); dailyRefresh.run(); if(cloudOwner48){cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);} }
+    protected void onResume() { super.onResume(); paused473=false; cloudHandler48.post(()->{refreshPermissions4251();if(localReady48&&!getSharedPreferences("permissions4251",MODE_PRIVATE).getBoolean("shown",false))permissionSetup4251(true);}); cloudHandler48.removeCallbacks(studioClock423); if("По расписанию".equals(studioTheme423()))cloudHandler48.postDelayed(studioClock423,1000); presenceForeground412=true; if(statusWatch420!=null){voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.post(statusTick420);} scheduleVisibleRead4218(); startPresence412();if(auth48!=null&&auth48.getCurrentUser()!=null){cloudHandler48.removeCallbacks(cloudWatch48);cloudWatch48.run();}if(!cloudAllowed48||!localReady48)return;checkUpdate416(false);schedule473(); if(blocked36)return; refreshNotice4972(); autoBackup(); dailyHandler.removeCallbacks(dailyRefresh); dailyRefresh.run(); if(cloudOwner48){cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);} }
 
     @Override
     protected void onPause() { cancelLocation425(); cloudHandler48.removeCallbacks(studioClock423); if(previewDialog420!=null)previewDialog420.dismiss();publishStatus420(""); finishVoice412(false); stopVoicePlayer412(); presenceForeground412=false; voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.removeCallbacks(typingEnd420); stopPresence412(); paused473=true;pending473=false;invalidate473();cloudHandler48.removeCallbacks(ownerPulse491);if(dragging471)finishSwipe471(false);if(settling471&&settle471!=null)settle471.end(); if(draftCapture!=null)draftCapture.run(); dailyHandler.removeCallbacks(dailyRefresh); super.onPause(); }
@@ -1741,70 +1743,115 @@ public class MainActivity extends Activity {
         tile.addView(new NavIcon(kind,link456()),new LinearLayout.LayoutParams(dp(24),dp(24)));TextView caption=center456(label,11,false);caption.setTextColor(link456());tile.addView(caption,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(2),0,dp(2),0);row.addView(tile,lp);tile.setContentDescription(label);tile.setFocusable(true);tile.setOnClickListener(v->action.run());
     }
-    // 4.25.0: explicit, one-time check-in only. No background or remotely triggered location.
-    private static final int LOCATION_PERMISSION_425=4250;
-    private android.location.LocationManager locationManager425;
-    private android.location.LocationListener locationListener425;
-    private final android.os.Handler locationHandler425=new android.os.Handler(android.os.Looper.getMainLooper());
-    private void cancelLocation425(){
-        locationHandler425.removeCallbacksAndMessages(null);
-        if(locationManager425!=null&&locationListener425!=null)try{locationManager425.removeUpdates(locationListener425);}catch(Exception ignored){}
-        locationListener425=null;locationManager425=null;
-    }
-    private boolean checkinAccess425(String account,String id){
-        JSONObject order=orders.optJSONObject(detailOrder451);
-        return !paused473&&!isFinishing()&&!isDestroyed()&&cloudAllowed48&&!cloudOwner48&&!blocked36&&localReady48&&elapsed493()<leaseDeadline493&&account.equals(uid48)&&db48!=null&&order!=null&&!deleted401(order)&&id.equals(order.optString("cloudId49"))&&isActive(order.optString("status"))&&"Выезд на дом".equals(order.optString("type"));
-    }
+    // 4.25.1: visible, master-initiated, bounded foreground sharing. No remote sensor activation.
+    private static final int PERMISSIONS_4251=4251;
+    private AlertDialog permissionDialog4251,sharingDialog4251;
+    private boolean permissionRefresh4251;
+    private android.location.LocationManager sharingManager4251;
+    private android.location.LocationListener sharingListener4251;
+    private DocumentReference sharingRef4251;
+    private long sharingDeadline4251, lastSample4251;
+    private final android.os.Handler sharingHandler4251=new android.os.Handler(android.os.Looper.getMainLooper());
+    private void cancelLocation425(){stopSharing4251();}
     private void visitCard425(LinearLayout body,JSONObject order){
-        if(!cloudAllowed48||db48==null||!"Выезд на дом".equals(order.optString("type"))||order.optString("cloudId49").isEmpty())return;
-        LinearLayout c=card(body);c.addView(text("Отметки выезда",17,true));
-        c.addView(muted("Геопозиция передаётся только вручную, с подтверждением мастера.",13));
-        final String id=order.optString("cloudId49");
-        if(cloudOwner48){c.addView(secondary("История отметок и карта  ›",()->visitHistory425(id)));}
-        else if(isActive(order.optString("status"))){c.addView(secondary("Отправить GPS-отметку",()->chooseVisit425(id)));}
+        if(!cloudOwner48||!cloudAllowed48||db48==null||!"Выезд на дом".equals(order.optString("type"))||order.optString("cloudId49").isEmpty())return;
+        LinearLayout c=card(body);c.addView(text("История выезда",17,true));
+        c.addView(secondary("Ранее сохранённые GPS-отметки",()->visitHistory425(order.optString("cloudId49"))));
     }
-    private void chooseVisit425(String id){
-        cancelLocation425();
-        final String account=uid48;if(!checkinAccess425(account,id))return;
-        if(!hasInternet48()){toast("Для отправки отметки нужен интернет");return;}
-        String[] labels={"Выехал к клиенту","Прибыл на адрес","Покинул адрес"};
-        dialog4().setTitle("Отметка выезда").setItems(labels,(d,i)->dialog4().setTitle(labels[i]).setMessage("Получить вашу текущую геопозицию для передачи владельцу в историю этой заявки? Сбор в фоне не выполняется. Перед отправкой вы сможете проверить координаты и отменить действие.").setNegativeButton("Отмена",null).setPositiveButton("Получить координаты",(x,y)->captureVisit425(account,id,labels[i])).show()).setNegativeButton("Отмена",null).show();
-    }
-    private void captureVisit425(String account,String id,String event){
-        if(!checkinAccess425(account,id))return;
-        if(checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)!=android.content.pm.PackageManager.PERMISSION_GRANTED&&checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
-            requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION,android.Manifest.permission.ACCESS_COARSE_LOCATION},LOCATION_PERMISSION_425);return;
+    private boolean granted4251(String permission){return checkSelfPermission(permission)==android.content.pm.PackageManager.PERMISSION_GRANTED;}
+    private boolean locationGranted4251(){return granted4251(android.Manifest.permission.ACCESS_FINE_LOCATION)||granted4251(android.Manifest.permission.ACCESS_COARSE_LOCATION);}
+    private void permissionSetup4251(boolean first){
+        if(isFinishing()||isDestroyed()||!cloudAllowed48||paused473||permissionDialog4251!=null)return;
+        LinearLayout panel=vertical();panel.setPadding(dp(16),dp(8),dp(16),dp(12));
+        panel.addView(muted("Разрешения добровольны. При отказе остальные функции остаются доступными.",13));
+        String[] names={"Уведомления","Контакты","Микрофон","Геопозиция"};
+        String[] descriptions={"Новые заявки и сообщения","Выбор клиента из адресной книги","Голосовые сообщения","Передача точки владельцу только в явно включённом сеансе. В фоне координаты не собираются."};
+        String[] permissions={"android.permission.POST_NOTIFICATIONS",android.Manifest.permission.READ_CONTACTS,android.Manifest.permission.RECORD_AUDIO,android.Manifest.permission.ACCESS_FINE_LOCATION};
+        for(int i=0;i<names.length;i++){final int idx=i;if(i==0&&android.os.Build.VERSION.SDK_INT<33)continue;
+            panel.addView(text(names[i],16,true));panel.addView(muted(descriptions[i],13));
+            boolean ok=i==3?locationGranted4251():granted4251(permissions[i]);
+            Button b=secondary(ok?"Разрешено":"Разрешить",()->{
+                if(idx==3)requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION,android.Manifest.permission.ACCESS_COARSE_LOCATION},PERMISSIONS_4251);
+                else requestPermissions(new String[]{permissions[idx]},PERMISSIONS_4251);
+            });b.setEnabled(!ok);panel.addView(b);line454(panel);
         }
-        cancelLocation425();
+        ScrollView sv=new ScrollView(this);sv.addView(panel);
+        AlertDialog d=dialog4().setTitle("Разрешения приложения").setView(sv).setPositiveButton("Продолжить",null).create();permissionDialog4251=d;
+        d.setOnDismissListener(v->{if(permissionDialog4251==d)permissionDialog4251=null;getSharedPreferences("permissions4251",MODE_PRIVATE).edit().putBoolean("shown",true).apply();});d.show();
+    }
+    private void refreshPermissions4251(){if(permissionRefresh4251&&!paused473&&cloudAllowed48){permissionRefresh4251=false;permissionSetup4251(false);}}
+    private boolean sharingAllowed4251(){return !paused473&&!isFinishing()&&!isDestroyed()&&cloudAllowed48&&!cloudOwner48&&!blocked36&&localReady48&&elapsed493()<leaseDeadline493&&db48!=null&&!uid48.isEmpty();}
+    private boolean sharingAlive4251(String account){return sharingAllowed4251()&&account.equals(uid48)&&sharingDialog4251!=null&&sharingDialog4251.isShowing()&&sharingDialog4251.getWindow()!=null&&sharingDialog4251.getWindow().getDecorView().hasWindowFocus()&&locationGranted4251()&&android.os.SystemClock.elapsedRealtime()<sharingDeadline4251;}
+    private void stopSharing4251(){
+        sharingHandler4251.removeCallbacksAndMessages(null);
+        if(sharingManager4251!=null&&sharingListener4251!=null)try{sharingManager4251.removeUpdates(sharingListener4251);}catch(Exception ignored){}
+        sharingListener4251=null;sharingManager4251=null;sharingDeadline4251=0;lastSample4251=0;
+        DocumentReference ref=sharingRef4251;sharingRef4251=null;if(ref!=null)ref.delete();
+        AlertDialog d=sharingDialog4251;sharingDialog4251=null;if(d!=null&&d.isShowing())d.dismiss();
+    }
+    private void startSharing4251(){
+        if(!sharingAllowed4251())return;
+        if(!locationGranted4251()){dialog4().setTitle("Геопозиция").setMessage("Разрешение необходимо для добровольной передачи вашей точки владельцу. После разрешения откройте этот пункт снова.").setNegativeButton("Отмена",null).setPositiveButton("Разрешить",(d,w)->requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION,android.Manifest.permission.ACCESS_COARSE_LOCATION},PERMISSIONS_4251)).show();return;}
+        dialog4().setTitle("Передавать местоположение?").setMessage("Владелец сможет видеть вашу свежую геопозицию, пока открыт экран передачи. Сеанс длится до 15 минут; его можно остановить в любой момент. При сворачивании или закрытии приложения передача прекращается. Маршрут не записывается.").setNegativeButton("Отмена",null).setPositiveButton("Начать передачу",(d,w)->runSharing4251()).show();
+    }
+    private void runSharing4251(){
+        stopSharing4251();if(!sharingAllowed4251()||!locationGranted4251()||!hasInternet48()){toast("Необходимы доступ к геопозиции и интернет");return;}
+        final String account=uid48;
         try{
-            locationManager425=(android.location.LocationManager)getSystemService(LOCATION_SERVICE);
-            if(locationManager425==null)throw new IllegalStateException();
-            boolean fine=checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)==android.content.pm.PackageManager.PERMISSION_GRANTED;
-            String provider=fine&&locationManager425.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER)?android.location.LocationManager.GPS_PROVIDER:android.location.LocationManager.NETWORK_PROVIDER;
-            if(!locationManager425.isProviderEnabled(provider)){cancelLocation425();toast("Включите геопозицию телефона");return;}
-            locationListener425=new android.location.LocationListener(){
+            sharingManager4251=(android.location.LocationManager)getSystemService(LOCATION_SERVICE);
+            if(sharingManager4251==null)throw new IllegalStateException();
+            boolean fine=granted4251(android.Manifest.permission.ACCESS_FINE_LOCATION);
+            String provider=fine&&sharingManager4251.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER)?android.location.LocationManager.GPS_PROVIDER:android.location.LocationManager.NETWORK_PROVIDER;
+            if(!sharingManager4251.isProviderEnabled(provider)){stopSharing4251();toast("Включите геопозицию телефона");return;}
+            final TextView label=text("Определение координат…",15,false);label.setPadding(dp(20),dp(16),dp(20),dp(16));
+            AlertDialog dlg=dialog4().setTitle("Геопозиция передаётся владельцу").setView(label).setPositiveButton("Остановить",(d,w)->stopSharing4251()).create();
+            sharingDialog4251=dlg;dlg.setOnDismissListener(d->{if(sharingDialog4251==dlg)stopSharing4251();});dlg.show();
+            sharingDeadline4251=android.os.SystemClock.elapsedRealtime()+15*60*1000L;
+            sharingRef4251=db48.collection("visibleLocation4251").document(account);
+            sharingListener4251=new android.location.LocationListener(){
                 @Override public void onLocationChanged(android.location.Location loc){
-                    if(locationListener425!=this)return;
-                    long age=android.os.SystemClock.elapsedRealtimeNanos()-loc.getElapsedRealtimeNanos();
-                    if(age<0||age>30_000_000_000L||!loc.hasAccuracy()||!Float.isFinite(loc.getAccuracy())||loc.getAccuracy()<=0||loc.getAccuracy()>10000||!Double.isFinite(loc.getLatitude())||!Double.isFinite(loc.getLongitude()))return;
-                    cancelLocation425();if(!checkinAccess425(account,id))return;
-                    final double lat=loc.getLatitude(),lon=loc.getLongitude(),accuracy=loc.getAccuracy();final long measured=System.currentTimeMillis(),capturedElapsed=android.os.SystemClock.elapsedRealtime();
-                    String point=String.format(java.util.Locale.US,"%.6f, %.6f",lat,lon);
-                    dialog4().setTitle("Подтвердить передачу").setMessage(event+"\nКоординаты: "+point+"\nТочность: ±"+Math.round(accuracy)+" м\nТочка будет сохранена в истории заявки и доступна владельцу.").setNegativeButton("Отмена",null).setPositiveButton("Отправить",(d,w)->{
-                        if(!checkinAccess425(account,id)||!hasInternet48()||android.os.SystemClock.elapsedRealtime()-capturedElapsed>60_000){toast("Отметка устарела или заявка недоступна. Повторите действие.");return;}
-                        JSONObject current=orders.optJSONObject(detailOrder451);String owner=current.optString("teamOwner494");if(owner.isEmpty()){toast("Нет подтверждённой заявки");return;}
-                        Map<String,Object> data=new HashMap<>();data.put("actor",account);data.put("event",event);data.put("lat",lat);data.put("lon",lon);data.put("accuracy",accuracy);data.put("capturedAt",measured);data.put("at",FieldValue.serverTimestamp());
-                        db48.collection("ownerData").document(owner).collection("orders").document(id).collection("visits425").document().set(data).addOnCompleteListener(t->{if(account.equals(uid48)&&!isDestroyed())toast(t.isSuccessful()?"Отметка отправлена":"Не удалось сохранить отметку: проверьте доступ и правила Firebase");});
-                    }).show();
+                    if(sharingListener4251!=this)return;
+                    if(!sharingAlive4251(account)||!hasInternet48()){stopSharing4251();return;}
+                    long now=android.os.SystemClock.elapsedRealtime(),age=android.os.SystemClock.elapsedRealtimeNanos()-loc.getElapsedRealtimeNanos();
+                    if(age<0||age>15000000000L||!loc.hasAccuracy()||!Float.isFinite(loc.getAccuracy())||loc.getAccuracy()<=0||loc.getAccuracy()>10000||!Double.isFinite(loc.getLatitude())||!Double.isFinite(loc.getLongitude())||(lastSample4251!=0&&now-lastSample4251<25000))return;
+                    lastSample4251=now;final DocumentReference ref=sharingRef4251;
+                    Map<String,Object> data=new HashMap<>();data.put("lat",loc.getLatitude());data.put("lon",loc.getLongitude());data.put("accuracy",(double)loc.getAccuracy());data.put("capturedAt",System.currentTimeMillis()-age/1000000L);data.put("at",FieldValue.serverTimestamp());
+                    ref.set(data).addOnCompleteListener(t->{if(sharingDialog4251!=dlg)return;if(!t.isSuccessful()){stopSharing4251();toast("Передача остановлена: сервер недоступен");return;}label.setText("Передаётся владельцу · "+formatDate(new Date(),"HH:mm:ss")+"\nТочность: ±"+Math.round(loc.getAccuracy())+" м\nОстановите передачу, когда она больше не нужна.");});
                 }
-                @Override public void onProviderDisabled(String p){cancelLocation425();toast("Геопозиция отключена");}
+                @Override public void onProviderDisabled(String p){stopSharing4251();toast("Геопозиция отключена");}
                 @Override public void onProviderEnabled(String p){}
                 @Override public void onStatusChanged(String p,int status,Bundle extras){}
             };
-            locationManager425.requestLocationUpdates(provider,0,0,locationListener425,android.os.Looper.getMainLooper());
-            locationHandler425.postDelayed(()->{cancelLocation425();toast("Не удалось получить свежую геопозицию. Повторите попытку.");},25000);
-            toast("Определение координат — до 25 секунд");
-        }catch(Exception ex){cancelLocation425();toast("Геопозиция недоступна");}
+            sharingManager4251.requestLocationUpdates(provider,30000,0,sharingListener4251,android.os.Looper.getMainLooper());
+            sharingHandler4251.postDelayed(new Runnable(){@Override public void run(){if(!sharingAlive4251(account)||!hasInternet48()){stopSharing4251();return;}sharingHandler4251.postDelayed(this,5000);}},5000);
+        }catch(Exception e){stopSharing4251();toast("Геопозиция недоступна");}
+    }
+    private void ownerLocation4251(DocumentSnapshot master){
+        if(!cloudOwner48||!cloudAllowed48||db48==null||archived4241(master))return;
+        String account=uid48,id=master.getId();
+        LinearLayout panel=vertical();panel.setPadding(dp(16),dp(8),dp(16),dp(12));
+        panel.addView(muted("Показывается только точка добровольного активного сеанса, не скрытый запрос к телефону.",13));
+        TextView status=text("Проверка…",15,false);panel.addView(status);
+        AlertDialog dlg=dialog4().setTitle("Геопозиция · "+masterName495(master)).setView(panel).setPositiveButton("Закрыть",null).create();
+        Runnable refresh=()->{if(!cloudOwner48||!cloudAllowed48||!account.equals(uid48)||!dlg.isShowing())return;while(panel.getChildCount()>4)panel.removeViewAt(panel.getChildCount()-1);status.setText("Проверка…");
+            db48.collection("visibleLocation4251").document(id).get(Source.SERVER).addOnCompleteListener(t->{if(!dlg.isShowing()||!account.equals(uid48)||!cloudOwner48||!cloudAllowed48)return;
+                while(panel.getChildCount()>4)panel.removeViewAt(panel.getChildCount()-1);
+                if(!t.isSuccessful()||!t.getResult().exists()){status.setText("Нет свежей добровольной геопозиции. Можно попросить мастера включить сеанс.");return;}
+                DocumentSnapshot point=t.getResult();Double lat=point.getDouble("lat"),lon=point.getDouble("lon"),acc=point.getDouble("accuracy");Timestamp at=point.getTimestamp("at");Long captured=point.getLong("capturedAt");
+                if(lat==null||lon==null||acc==null||at==null||captured==null||Math.abs(System.currentTimeMillis()-captured)>90000){status.setText("Актуальная точка недоступна");return;}
+                status.setText("Получено: "+formatDate(at.toDate(),"dd.MM.yyyy HH:mm:ss")+"\nТочность: ±"+Math.round(acc)+" м");
+                panel.addView(secondary("Открыть точку на карте",()->{if(!cloudOwner48||!cloudAllowed48||!account.equals(uid48))return;db48.collection("visibleLocation4251").document(id).get(Source.SERVER).addOnCompleteListener(latest->{if(!dlg.isShowing()||!cloudOwner48||!cloudAllowed48||!account.equals(uid48))return;if(!latest.isSuccessful()||!latest.getResult().exists()){toast("Сеанс завершён или точка устарела");return;}Double a=latest.getResult().getDouble("lat"),b=latest.getResult().getDouble("lon");if(a==null||b==null)return;try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("geo:"+a+","+b+"?q="+a+","+b)));}catch(Exception e){toast("Нет приложения карт");}});}));
+            });
+        };
+        panel.addView(secondary("Обновить местоположение",refresh));
+        panel.addView(secondary("Попросить поделиться в чате",()->{
+            if(!cloudOwner48||!cloudAllowed48||!account.equals(uid48)||!hasInternet48())return;
+            dialog4().setTitle("Запрос мастеру").setMessage("Отправить в личный чат просьбу добровольно включить сеанс геопозиции?").setNegativeButton("Отмена",null).setPositiveButton("Отправить",(x,y)->{
+                if(!cloudOwner48||!cloudAllowed48||!account.equals(uid48))return;
+                DocumentReference msg=chatRef411(id).collection("messages").document();Map<String,Object> data=new HashMap<>();data.put("sender",account);data.put("name","Владелец");data.put("text","Пожалуйста, поделитесь местоположением, если вам удобно: Настройки → Геопозиция → Начать передачу. Можно отказаться.");data.put("at",FieldValue.serverTimestamp());Map<String,Object> summary=new HashMap<>(data);summary.put("messageId",msg.getId());
+                commitChat413(id,account,msg,data,summary,null).addOnCompleteListener(t->{if(t.isSuccessful()){ChatPushService413.dispatch(this,account,id,msg.getId());toast("Запрос отправлен в чат");}else toast("Не удалось отправить запрос");});
+            }).show();
+        }));dlg.show();refresh.run();
     }
     private void visitHistory425(String id){
         if(!cloudAllowed48||!cloudOwner48||db48==null)return;
@@ -1949,7 +1996,7 @@ public class MainActivity extends Activity {
     }
     private void financeLine451(LinearLayout parent,String label,String value,int color,Runnable action){LinearLayout row=horizontal();row.setMinimumHeight(dp(action==null?28:48));row.setGravity(Gravity.CENTER_VERTICAL);row.addView(muted(label,13),new LinearLayout.LayoutParams(0,-2,1));TextView amount=text(value+(action==null?"":"  ›"),15,true);amount.setMaxLines(2);amount.setGravity(Gravity.END);amount.setTextColor(color);row.addView(amount);if(action!=null)row.setOnClickListener(v->action.run());parent.addView(row);}
     private void render() {
-        cancelLocation425();
+        if(sharingDialog4251!=null&&!sharingAllowed4251())stopSharing4251();
         cancelSwipe192();
         if(chatOpen411()&&chatSnapshot411!=null&&!chatRoom411.isEmpty())drawChatMessages411(false);
         if(!cloudAllowed48){showCloudGate48(cloudTitle48.isEmpty()?"Мастер PRO":cloudTitle48,cloudMessage48.isEmpty()?"Требуется проверка доступа":cloudMessage48);return;}
@@ -3105,7 +3152,7 @@ public class MainActivity extends Activity {
     private boolean contactPermission431(){return checkSelfPermission(android.Manifest.permission.READ_CONTACTS)==android.content.pm.PackageManager.PERMISSION_GRANTED;}
     @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] results){
         super.onRequestPermissionsResult(requestCode,permissions,results);
-        if(requestCode==LOCATION_PERMISSION_425){toast("Если разрешение предоставлено, повторите отправку GPS-отметки");return;}
+        if(requestCode==PERMISSIONS_4251){if(permissionDialog4251!=null){AlertDialog old=permissionDialog4251;permissionDialog4251=null;old.dismiss();permissionRefresh4251=true;cloudHandler48.post(()->refreshPermissions4251());}return;}
         if(requestCode==SHARE_STORAGE184){if(results.length>0&&results[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)shareApp182();else toast("Для сохранения ZIP нужно разрешение на Загрузки");return;}
         if(requestCode==CONTACT_PERMISSION431 && editing && contactName!=null) openContactPicker(!contactPermission431());
     }
@@ -5065,6 +5112,7 @@ public class MainActivity extends Activity {
         action456(actions,"Заказы",1,()->{push466();workerFilter495=u.getId();settings39="";page="Заказы";filter="Все заказы";searchQuery="";selected401.clear();invalidate473();render();});
         if(l!=null){action456(actions,"Лицензия",8,()->manageLicense48(l));action456(actions,"Права",4,()->permissionsDialog48(l));}p.addView(actions,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout finance=horizontal();finance.setGravity(Gravity.CENTER);finance.setMinimumHeight(dp(44));finance.setBackground(shape(Studio423.primary(studioAccent423),14));finance.addView(new MasterIcon424(8,Color.WHITE),new LinearLayout.LayoutParams(dp(24),dp(24)));TextView financeText=center456("Финансы ›",15,true);financeText.setTextColor(Color.WHITE);financeText.setPadding(dp(9),dp(9),0,dp(9));finance.addView(financeText);finance.setContentDescription("Финансы мастера");finance.setFocusable(true);finance.setOnClickListener(v->openSettings39("tf496/master/"+u.getId()));feedback47(finance);LinearLayout.LayoutParams finLp=new LinearLayout.LayoutParams(-1,-2);finLp.setMargins(0,dp(8),0,dp(4));p.addView(finance,finLp);
+        if(active){LinearLayout location=card(p);location.addView(text("Геопозиция",17,true));location.addView(secondary("Запросить местоположение",()->ownerLocation4251(u)));}
         int[] a=stats495(u.getId());LinearLayout stats=card(p);stats.setPadding(dp(12),dp(8),dp(12),dp(8));LinearLayout statTitle=horizontal();statTitle.setGravity(Gravity.CENTER);statTitle.addView(masterIconBadge424(7),new LinearLayout.LayoutParams(dp(26),dp(26)));TextView title=text("Всего назначено заявок",13,false);title.setPadding(dp(8),0,0,0);statTitle.addView(title);stats.addView(statTitle);stats.addView(center456(""+a[2],30,true));line454(stats);
         LinearLayout counts=horizontal();String[] labels={"Активные","Выполнено"};int[] colors={link456(),GREEN};for(int i=0;i<2;i++){if(i==1){View split=new View(this);split.setBackgroundColor(Studio423.blend(surface,MUTED,20));counts.addView(split,new LinearLayout.LayoutParams(dp(1),dp(28)));}LinearLayout col=vertical();TextView count=center456(""+a[i],23,true);count.setTextColor(colors[i]);col.addView(count);TextView caption=center456(labels[i],12,false);caption.setTextColor(MUTED);col.addView(caption);counts.addView(col,new LinearLayout.LayoutParams(0,-2,1));}stats.addView(counts);
         LinearLayout info=card(p);info.setPadding(dp(12),dp(6),dp(12),dp(6));
@@ -5883,7 +5931,7 @@ public class MainActivity extends Activity {
     private void downloadUpdate416(String account,MagicUpdate416.Meta m){if(!updateAlive416(account))return;runUpdate416("Загрузка обновления",(u,a,p)->u.download(a,m,p),f->{updateHistory417("APK загружен: "+m.version);if(updateReady416!=null)updateReady416.delete();updateReady416=f;updateReadyAccount416=account;installUpdate416();});}
     private void installUpdate416(){if(updateReady416==null||!updateAlive416(updateReadyAccount416))return;try{if(!getPackageManager().canRequestPackageInstalls()){dialog4().setTitle("Разрешение установки").setMessage("Разрешите установку из Мастер PRO, затем подтвердите обновление.").setNegativeButton("Отмена",null).setPositiveButton("Открыть настройки",(d,w)->{try{startActivityForResult(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())),MagicUpdate416.PERMISSION);}catch(Exception e){toast("Откройте настройки установки вручную");}}).show();return;}updater416().install(updateReady416);}catch(Exception e){toast("Не удалось запустить установку APK");updatePrompt416="";}}
     private void teamVersions416(){if(!cloudOwner48)return;String account=uid48;db48.collection(MagicUpdate416.VERSIONS).get(Source.SERVER).addOnCompleteListener(t->{if(!updateAlive416(account)||!cloudOwner48)return;if(!t.isSuccessful()){toast("Не удалось получить версии команды");return;}LinearLayout panel=vertical();panel.setPadding(dp(20),dp(8),dp(20),dp(12));Map<String,DocumentSnapshot> map=new HashMap<>();for(DocumentSnapshot d:t.getResult())map.put(d.getId(),d);row434(panel,7,"Владелец",version434(),BLUE);for(DocumentSnapshot u:profiles495.values()){DocumentSnapshot d=map.get(u.getId());String v=d==null?"Нет сведений":d.getString("version");Long code=d==null?null:d.getLong("code");if(code!=null&&updateMeta416!=null&&testMeta417==null&&code<updateMeta416.code)v+=" · обновить";if(d!=null&&d.getTimestamp("at")!=null)v+=" · "+formatDate(d.getTimestamp("at").toDate(),"dd.MM HH:mm");row434(panel,7,masterName495(u),v==null?"Нет сведений":v,DARK);}ScrollView sc=new ScrollView(this);sc.addView(panel);dialog4().setTitle("Версии приложений команды").setView(sc).setPositiveButton("Закрыть",null).show();});}
-    private void about434(){LinearLayout h=card(content);pearl496(h);h.setGravity(Gravity.CENTER);ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.masterpro_brand_mark);h.addView(logo,new LinearLayout.LayoutParams(dp(88),dp(88)));h.addView(center456("Мастер PRO",28,true));h.addView(center456("Управление заказами и командой",14,false));h.addView(center456("Magic Master Archive · "+version434(),14,true));LinearLayout c=card(content);row434(c,7,"Версия приложения",version434(),BLUE);row434(c,7,"Номер сборки",build434(),DARK);row434(c,4,"Облачная платформа","Firebase Firestore",DARK);row434(c,0,"Платформа","Android "+android.os.Build.VERSION.RELEASE,DARK);row434(c,5,"Тариф проекта","Spark (настроен)",DARK);updateSection416();LinearLayout a=card(content);a.addView(secondary("История обновлений",()->dialog4().setTitle("История обновлений").setMessage("4.20.2 · Magic Media Design\n4.20.1 · Magic Live Wave\n4.20.0 · Magic Messenger Ultra\n4.19.7 · Magic Unified Swipe\n4.19.6 · Magic Frame Stability\n4.19.5 · Magic Smooth Motion\n4.19.4 · Magic Gesture Control\n4.19.3 · Magic Voice Feedback\n4.19.2 · Magic Interactive Motion\n4.19.1 · Magic Custom Navigation\n4.19.0 · Magic Motion\n4.18.9 · Magic Telegram Style\n4.18.8 · Magic Messenger Pro\n4.18.7 · Magic Profile\n4.18.6 · Magic Navigation\n4.18.5 · Magic Login Info\n4.18.4 · Magic Downloads Share\n4.18.3 · Magic Share Fix\n4.18.2 · Magic App Share\n4.18.1 · Magic Reliability\n4.18.0 · Magic Performance 2.0\n4.17.6 · Magic Deep Chat\n4.17.5 · Magic Client Report & Finance Consistency\n4.17.4 · Magic Finance Fix\n4.17.3 · Magic Finance Pro\n4.17.2 · Magic Smart Trash\n4.17.1 · Magic Update 2.0\n4.17.0 · Magic Diagnostics (в составе 4.17.1)\n4.16.3 · Magic Update Test\n4.16.2 · Magic Launch Polish\n4.16.1 · Magic ZIP Update\n4.16.0 · Magic Auto Update\n4.15.4 · Magic Welcome\n4.15.3 · Magic Security & Quality\n4.15.2 · Magic Security (в составе 4.15.3)\n4.15.1 · Magic Stability\n4.15.0 · Magic Performance\n4.14.6 · Magic Navigation Pro\n4.14.5 · Magic Design System\n4.14.4 · Magic Master Access\n4.14.3 · Magic Order Cards\n4.14.2 · Magic Unified Chat Style\n4.14.1 · Magic Chat Navigation\n4.14.0 · Magic Order Connect\n4.13.9 · Magic Identity 2\n4.13.6 · Magic Unified Launch\n4.13.5 · Magic Smart Sync\n4.13.4 · Magic System Center\n4.13.3 · Magic Identity\n4.13.2 · Magic Storage Pro\n4.13.1 · Magic Photo Zoom\n4.13.0 · Magic Attachments\n4.12.0 · Magic Voice\n4.11.5 · Magic Messenger UI Pro\n4.11.3 · Magic Messenger Notifications").setPositiveButton("Закрыть",null).show()));a.addView(secondary("Возможности приложения",()->dialog4().setTitle("Мастер PRO").setMessage("Заказы, клиенты, финансы, управление командой, рабочий мессенджер, голосовые сообщения, фото, документы и уведомления. Рабочая база хранится на устройстве и синхронизируется с Firestore при доступном соединении. Переписка хранится в облаке; резервные копии рабочих данных — отдельно на устройстве или в выбранном файле.").setPositiveButton("Закрыть",null).show()));}
+    private void about434(){LinearLayout h=card(content);pearl496(h);h.setGravity(Gravity.CENTER);ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.masterpro_brand_mark);h.addView(logo,new LinearLayout.LayoutParams(dp(88),dp(88)));h.addView(center456("Мастер PRO",28,true));h.addView(center456("Управление заказами и командой",14,false));h.addView(center456("Magic Visible Sharing · "+version434(),14,true));LinearLayout c=card(content);row434(c,7,"Версия приложения",version434(),BLUE);row434(c,7,"Номер сборки",build434(),DARK);row434(c,4,"Облачная платформа","Firebase Firestore",DARK);row434(c,0,"Платформа","Android "+android.os.Build.VERSION.RELEASE,DARK);row434(c,5,"Тариф проекта","Spark (настроен)",DARK);updateSection416();LinearLayout a=card(content);a.addView(secondary("История обновлений",()->dialog4().setTitle("История обновлений").setMessage("4.20.2 · Magic Media Design\n4.20.1 · Magic Live Wave\n4.20.0 · Magic Messenger Ultra\n4.19.7 · Magic Unified Swipe\n4.19.6 · Magic Frame Stability\n4.19.5 · Magic Smooth Motion\n4.19.4 · Magic Gesture Control\n4.19.3 · Magic Voice Feedback\n4.19.2 · Magic Interactive Motion\n4.19.1 · Magic Custom Navigation\n4.19.0 · Magic Motion\n4.18.9 · Magic Telegram Style\n4.18.8 · Magic Messenger Pro\n4.18.7 · Magic Profile\n4.18.6 · Magic Navigation\n4.18.5 · Magic Login Info\n4.18.4 · Magic Downloads Share\n4.18.3 · Magic Share Fix\n4.18.2 · Magic App Share\n4.18.1 · Magic Reliability\n4.18.0 · Magic Performance 2.0\n4.17.6 · Magic Deep Chat\n4.17.5 · Magic Client Report & Finance Consistency\n4.17.4 · Magic Finance Fix\n4.17.3 · Magic Finance Pro\n4.17.2 · Magic Smart Trash\n4.17.1 · Magic Update 2.0\n4.17.0 · Magic Diagnostics (в составе 4.17.1)\n4.16.3 · Magic Update Test\n4.16.2 · Magic Launch Polish\n4.16.1 · Magic ZIP Update\n4.16.0 · Magic Auto Update\n4.15.4 · Magic Welcome\n4.15.3 · Magic Security & Quality\n4.15.2 · Magic Security (в составе 4.15.3)\n4.15.1 · Magic Stability\n4.15.0 · Magic Performance\n4.14.6 · Magic Navigation Pro\n4.14.5 · Magic Design System\n4.14.4 · Magic Master Access\n4.14.3 · Magic Order Cards\n4.14.2 · Magic Unified Chat Style\n4.14.1 · Magic Chat Navigation\n4.14.0 · Magic Order Connect\n4.13.9 · Magic Identity 2\n4.13.6 · Magic Unified Launch\n4.13.5 · Magic Smart Sync\n4.13.4 · Magic System Center\n4.13.3 · Magic Identity\n4.13.2 · Magic Storage Pro\n4.13.1 · Magic Photo Zoom\n4.13.0 · Magic Attachments\n4.12.0 · Magic Voice\n4.11.5 · Magic Messenger UI Pro\n4.11.3 · Magic Messenger Notifications").setPositiveButton("Закрыть",null).show()));a.addView(secondary("Возможности приложения",()->dialog4().setTitle("Мастер PRO").setMessage("Заказы, клиенты, финансы, управление командой, рабочий мессенджер, голосовые сообщения, фото, документы и уведомления. Рабочая база хранится на устройстве и синхронизируется с Firestore при доступном соединении. Переписка хранится в облаке; резервные копии рабочих данных — отдельно на устройстве или в выбранном файле.").setPositiveButton("Закрыть",null).show()));}
     private String diagnosticAccount417="",diagnosticExport417="",diagnosticReport417="";
     private boolean diagnosticBusy417;
     private long diagnosticAt417;
@@ -6137,6 +6185,7 @@ public class MainActivity extends Activity {
             if(cloudOwner48)settingsRow39(accountGroup,4,"Управление доступом","Мастера, лицензии и блокировка");
             if(cloudOwner48){settingsRow39(accountGroup,4,"Облачное хранилище","Оценка и очистка переписки");settingsRow39(accountGroup,4,"Диагностика системы","Состояние сервисов и технический отчёт");}
             settingsRow39(accountGroup,4,"Синхронизация",cloudOwner48?"Автоматически · Firebase Firestore":"Назначенные заявки · Team Sync");
+            LinearLayout access=settingsGroup39("Разрешения и геопозиция");settingsRow39(access,5,"Разрешения приложения","Уведомления, контакты, микрофон, геопозиция");if(!cloudOwner48)settingsRow39(access,6,"Геопозиция","Добровольный сеанс передачи владельцу");
             LinearLayout g=settingsGroup39("Персонализация");
             settingsRow39(g,0,"Оформление","Тема и главный экран");
             g=settingsGroup39("Управление"); settingsRow39(g,3,"Напоминания","Уведомления о заказах"); if(can48("ordersDelete"))settingsRow39(g,8,"Корзина","Заказы: "+trashOrders403().size()+" · Клиенты: "+clientCount411(true)); g=settingsGroup39("Данные и безопасность"); if(can48("backupExport")||can48("backupImport"))settingsRow39(g,4,"Резервное копирование","Создание и восстановление копий"); settingsRow39(g,5,"Безопасность","Защита и сохранность данных");
@@ -6146,6 +6195,8 @@ public class MainActivity extends Activity {
         if(settings39.startsWith("team496/")){if(cloudOwner48)teamPage496();return;}
         if(settings39.equals("Управление доступом")){if(cloudOwner48){content.addView(action453("‹ Настройки",()->onBackPressed()));adminSettings48();}return;}
         if(!systemCenter434())content.addView(settings39.equals("Облачное хранилище")?action453("‹ Все настройки",()->onBackPressed()):secondary("‹ Все настройки",()->onBackPressed()));
+        if(settings39.equals("Разрешения приложения")){LinearLayout c=card(content);c.addView(secondary("Настроить разрешения",()->permissionSetup4251(false)));return;}
+        if(settings39.equals("Геопозиция")){LinearLayout c=card(content);c.addView(text("Добровольная передача геопозиции",17,true));c.addView(muted("До 15 минут, только пока открыт экран передачи. Владелец увидит свежую точку и точность. Можно остановить в любой момент.",13));if(!cloudOwner48)c.addView(button("Начать передачу",()->startSharing4251()));return;}
         if(settings39.equals("Учётная запись")){accountSettings48();return;}
         if(settings39.equals("Управление доступом")){if(cloudOwner48)adminSettings48();return;}
         if(settings39.equals("Синхронизация")){cloudSyncSettings49();return;}
