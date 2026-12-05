@@ -63,15 +63,44 @@ public class MainActivity extends Activity {
     private String motionKey47="", motionTab47="";
     private boolean motionBack47;
     private boolean motionEnabled47(){return android.animation.ValueAnimator.areAnimatorsEnabled();}
-    // Magic Motion: lightweight directional slide/scale/fade, with stationary bottom navigation.
+    // 4.19.6: apply one-shot layout work before the first visible frame, never on a detached view.
+    private void beforeFrame196(View view, java.util.function.BooleanSupplier work){
+        if(view==null)return;
+        final android.view.ViewTreeObserver observer=view.getViewTreeObserver();
+        observer.addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener(){
+            @Override public boolean onPreDraw(){
+                android.view.ViewTreeObserver current=view.getViewTreeObserver();
+                if(current.isAlive())current.removeOnPreDrawListener(this);
+                if(observer!=current&&observer.isAlive())observer.removeOnPreDrawListener(this);
+                return !view.isAttachedToWindow()||work.getAsBoolean();
+            }
+        });
+    }
+    private void restoreScroll196(ScrollView view,int y){
+        if(view==null)return;
+        beforeFrame196(view,()->{view.scrollTo(0,y);return true;});
+    }
+    private void restoreList196(ListView view,int position,int top){
+        if(view==null)return;
+        beforeFrame196(view,()->{
+            if(view.getCount()==0)return true;
+            int p=Math.max(0,Math.min(position,view.getCount()-1));
+            View first=view.getChildAt(0);
+            if(first!=null&&view.getFirstVisiblePosition()==p&&first.getTop()==top)return true;
+            view.setSelectionFromTop(p,top);
+            // Selection requests another layout; do not expose the intermediate position.
+            view.requestLayout();return false;
+        });
+    }
+    // Magic Motion: opaque directional slide, with stationary bottom navigation.
     private void tabMotion190(int direction,View... targets){
         if(direction==0||suppressMotion471||!motionEnabled47())return;
         for(View target:targets){
             if(target==null)continue;
-            target.animate().cancel();target.setTranslationX(dp(36)*direction);target.setTranslationY(0);
-            target.setScaleX(.965f);target.setScaleY(.965f);target.setAlpha(.35f);
-            target.animate().translationX(0).scaleX(1f).scaleY(1f).alpha(1f).setDuration(230)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.7f)).start();
+            target.animate().cancel();target.setTranslationX(dp(20)*direction);target.setTranslationY(0);
+            target.setScaleX(1f);target.setScaleY(1f);target.setAlpha(1f);
+            beforeFrame196(target,()->{target.animate().translationX(0).setDuration(190)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.7f)).start();return true;});
         }
     }
     private void mainMotion190(int direction){if(root!=null&&root.getChildCount()>=2)tabMotion190(direction,root.getChildAt(0),root.getChildAt(1));}
@@ -85,12 +114,12 @@ public class MainActivity extends Activity {
         boolean returning=back||previous.startsWith("editor|");
         for(View target:targets){
             target.animate().cancel();
-            target.setScaleX(1f);target.setScaleY(1f);target.setAlpha(tabs?1f:0.96f);
+            target.setScaleX(1f);target.setScaleY(1f);target.setAlpha(1f);
             target.setTranslationX(tabs?dp(5)*swipe:dp(returning?-7:7));
             target.setTranslationY(0);
-            target.animate().alpha(1f).translationX(0).translationY(0)
+            beforeFrame196(target,()->{target.animate().translationX(0).translationY(0)
                 .setDuration(tabs?110:returning?130:150)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).start();
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).start();return true;});
         }
     }
     private String screenMotion47(){return detailOrder451>=0?"order|"+detailOrder451:(main421()?"main|":"sub|")+viewKey4();}
@@ -222,9 +251,16 @@ public class MainActivity extends Activity {
         return v!=null&&v.stamp!=null&&v.stamp.valid(tab)&&v.r.getParent()==null?v:null;
     }
     private void attachPage499(SwipePage473 target){
-        target.activate();rememberWork186();setContentView(root);
+        target.activate();rememberWork186();
+        final int y=mainScroll==null?0:mainScroll.getScrollY();
+        final int position=list41==null?0:list41.getFirstVisiblePosition();
+        final View first=list41==null?null:list41.getChildAt(0);
+        final int top=first==null?0:first.getTop();
+        setContentView(root);
+        if(list41!=null&&first!=null)restoreList196(list41,position,top);
+        else if(mainScroll!=null)restoreScroll196(mainScroll,y);
         motionKey47=screenMotion47();motionTab47=page;motionBack47=false;direction421=0;
-        root.post(()->{if(root==target.r){updateTop421();refreshNotice4972();}});
+        beforeFrame196(root,()->{if(root==target.r){updateTop421();refreshNotice4972();chatBadge411();}return true;});
     }
     private final android.os.Handler warmHandler473=new android.os.Handler(android.os.Looper.getMainLooper());
     private class SwipePage473 {
@@ -328,6 +364,7 @@ public class MainActivity extends Activity {
         if(!(source.getParent() instanceof FrameLayout))return false;
         ViewGroup decor=(ViewGroup)source.getParent();
         Bitmap old=null,next=null;preparedPage195=null;preparedChat195=null;
+        if(!fromChat){rememberList41();rememberScroll4();}
         try{
             for(int i=0;i<source.getChildCount()-1;i++){View v=source.getChildAt(i);v.animate().cancel();v.setAlpha(1f);v.setTranslationX(0);v.setTranslationY(0);v.setScaleX(1f);v.setScaleY(1f);}
             old=snapshot192(source,w,h);
@@ -1568,7 +1605,7 @@ public class MainActivity extends Activity {
         query443=n.q;filter443=n.ef;sort443=n.es;range443=n.range;expenseCategory42=n.cat;expenseFrom42=n.from;expenseTo42=n.to;
         prefs().edit().putString("filter34",filter).putString("sort34",sort34).putInt("clientSort44",n.clientSort).apply();savePeriod();
         editing=false;motionBack47=true;render();
-        if(detailOrder451>=0&&orderScroll466!=null){ScrollView v=orderScroll466;v.post(()->v.scrollTo(0,restoreY));}
+        if(detailOrder451>=0&&orderScroll466!=null)restoreScroll196(orderScroll466,restoreY);
         if(n.chatListOrigin&&cloudAllowed48&&!blocked36)openMessenger411();
         return true;
     }
@@ -1858,7 +1895,7 @@ public class MainActivity extends Activity {
         installTop421(body402);
         addNavigation();
         if(!preparing473){renderedStamp499=main421()?new PageStamp499():null;showUndo();enterMotion47(screenMotion47(),header,body402);schedule473();}
-        final int y=scroll4.getOrDefault(renderedKey4,0); if(!preparing473)scroll.post(()->scroll.scrollTo(0,y));
+        final int y=scroll4.getOrDefault(renderedKey4,0); if(!preparing473&&mainScroll==scroll)restoreScroll196(scroll,y);
     }
 
     private class DeleteIcon402 extends View {
@@ -1876,7 +1913,10 @@ public class MainActivity extends Activity {
     private void switchFromChats190(String tab){
         int direction=Integer.compare(navIndex191(tab),navIndex191("Чаты"));
         if(suppressMotion471){switch421(tab,false);closeChatList186();return;}
-        closeChatList186();switch421(tab,false);mainMotion190(direction);
+        // switch421 already animates normal transitions. Suppress its animation and run exactly one.
+        boolean old=suppressMotion471;suppressMotion471=true;
+        try{switch421(tab,false);closeChatList186();}finally{suppressMotion471=old;}
+        mainMotion190(direction);
     }
     private void closeChatList186(){Dialog d=messenger411;if(d!=null&&d.isShowing()&&chatRoom411.isEmpty())d.dismiss();}
     private LinearLayout profileHeader186(String title,String subtitle,boolean fromChat){
@@ -2348,7 +2388,7 @@ public class MainActivity extends Activity {
         });
         target.setPadding(dp(12),0,dp(12),dp(page.equals("Главная")?144:(selecting401()||selectingClients411())?88:12));
         int[] saved=fresh?positions41.get(renderedKey4):null;
-        if(saved!=null&&!preparing473)target.post(()->target.setSelectionFromTop(Math.min(saved[0],searchScreen?rows.size()-1:rows.size()),saved[1]));
+        if(saved!=null&&!preparing473)restoreList196(target,saved[0],saved[1]);
     }
     private void fillOrders(LinearLayout list) {
         visible401.clear();list.removeAllViews(); ArrayList<java.util.function.Consumer<LinearLayout>> rows=new ArrayList<>();
@@ -5465,7 +5505,7 @@ public class MainActivity extends Activity {
     private void downloadUpdate416(String account,MagicUpdate416.Meta m){if(!updateAlive416(account))return;runUpdate416("Загрузка обновления",(u,a,p)->u.download(a,m,p),f->{updateHistory417("APK загружен: "+m.version);if(updateReady416!=null)updateReady416.delete();updateReady416=f;updateReadyAccount416=account;installUpdate416();});}
     private void installUpdate416(){if(updateReady416==null||!updateAlive416(updateReadyAccount416))return;try{if(!getPackageManager().canRequestPackageInstalls()){dialog4().setTitle("Разрешение установки").setMessage("Разрешите установку из Мастер PRO, затем подтвердите обновление.").setNegativeButton("Отмена",null).setPositiveButton("Открыть настройки",(d,w)->{try{startActivityForResult(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())),MagicUpdate416.PERMISSION);}catch(Exception e){toast("Откройте настройки установки вручную");}}).show();return;}updater416().install(updateReady416);}catch(Exception e){toast("Не удалось запустить установку APK");updatePrompt416="";}}
     private void teamVersions416(){if(!cloudOwner48)return;String account=uid48;db48.collection(MagicUpdate416.VERSIONS).get(Source.SERVER).addOnCompleteListener(t->{if(!updateAlive416(account)||!cloudOwner48)return;if(!t.isSuccessful()){toast("Не удалось получить версии команды");return;}LinearLayout panel=vertical();panel.setPadding(dp(20),dp(8),dp(20),dp(12));Map<String,DocumentSnapshot> map=new HashMap<>();for(DocumentSnapshot d:t.getResult())map.put(d.getId(),d);row434(panel,7,"Владелец",version434(),BLUE);for(DocumentSnapshot u:profiles495.values()){DocumentSnapshot d=map.get(u.getId());String v=d==null?"Нет сведений":d.getString("version");Long code=d==null?null:d.getLong("code");if(code!=null&&updateMeta416!=null&&testMeta417==null&&code<updateMeta416.code)v+=" · обновить";if(d!=null&&d.getTimestamp("at")!=null)v+=" · "+formatDate(d.getTimestamp("at").toDate(),"dd.MM HH:mm");row434(panel,7,masterName495(u),v==null?"Нет сведений":v,DARK);}ScrollView sc=new ScrollView(this);sc.addView(panel);dialog4().setTitle("Версии приложений команды").setView(sc).setPositiveButton("Закрыть",null).show();});}
-    private void about434(){LinearLayout h=card(content);pearl496(h);h.setGravity(Gravity.CENTER);ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.masterpro_brand_mark);h.addView(logo,new LinearLayout.LayoutParams(dp(88),dp(88)));h.addView(center456("Мастер PRO",28,true));h.addView(center456("Управление заказами и командой",14,false));h.addView(center456("Magic Smooth Motion · "+version434(),14,true));LinearLayout c=card(content);row434(c,7,"Версия приложения",version434(),BLUE);row434(c,7,"Номер сборки",build434(),DARK);row434(c,4,"Облачная платформа","Firebase Firestore",DARK);row434(c,0,"Платформа","Android "+android.os.Build.VERSION.RELEASE,DARK);row434(c,5,"Тариф проекта","Spark (настроен)",DARK);updateSection416();LinearLayout a=card(content);a.addView(secondary("История обновлений",()->dialog4().setTitle("История обновлений").setMessage("4.19.4 · Magic Smooth Motion\n4.19.3 · Magic Voice Feedback\n4.19.2 · Magic Interactive Motion\n4.19.1 · Magic Custom Navigation\n4.19.0 · Magic Motion\n4.18.9 · Magic Telegram Style\n4.18.8 · Magic Messenger Pro\n4.18.7 · Magic Profile\n4.18.6 · Magic Navigation\n4.18.5 · Magic Login Info\n4.18.4 · Magic Downloads Share\n4.18.3 · Magic Share Fix\n4.18.2 · Magic App Share\n4.18.1 · Magic Reliability\n4.18.0 · Magic Performance 2.0\n4.17.6 · Magic Deep Chat\n4.17.5 · Magic Client Report & Finance Consistency\n4.17.4 · Magic Finance Fix\n4.17.3 · Magic Finance Pro\n4.17.2 · Magic Smart Trash\n4.17.1 · Magic Update 2.0\n4.17.0 · Magic Diagnostics (в составе 4.17.1)\n4.16.3 · Magic Update Test\n4.16.2 · Magic Launch Polish\n4.16.1 · Magic ZIP Update\n4.16.0 · Magic Auto Update\n4.15.4 · Magic Welcome\n4.15.3 · Magic Security & Quality\n4.15.2 · Magic Security (в составе 4.15.3)\n4.15.1 · Magic Stability\n4.15.0 · Magic Performance\n4.14.6 · Magic Navigation Pro\n4.14.5 · Magic Design System\n4.14.4 · Magic Master Access\n4.14.3 · Magic Order Cards\n4.14.2 · Magic Unified Chat Style\n4.14.1 · Magic Chat Navigation\n4.14.0 · Magic Order Connect\n4.13.9 · Magic Identity 2\n4.13.6 · Magic Unified Launch\n4.13.5 · Magic Smart Sync\n4.13.4 · Magic System Center\n4.13.3 · Magic Identity\n4.13.2 · Magic Storage Pro\n4.13.1 · Magic Photo Zoom\n4.13.0 · Magic Attachments\n4.12.0 · Magic Voice\n4.11.5 · Magic Messenger UI Pro\n4.11.3 · Magic Messenger Notifications").setPositiveButton("Закрыть",null).show()));a.addView(secondary("Возможности приложения",()->dialog4().setTitle("Мастер PRO").setMessage("Заказы, клиенты, финансы, управление командой, рабочий мессенджер, голосовые сообщения, фото, документы и уведомления. Рабочая база хранится на устройстве и синхронизируется с Firestore при доступном соединении. Переписка хранится в облаке; резервные копии рабочих данных — отдельно на устройстве или в выбранном файле.").setPositiveButton("Закрыть",null).show()));}
+    private void about434(){LinearLayout h=card(content);pearl496(h);h.setGravity(Gravity.CENTER);ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.masterpro_brand_mark);h.addView(logo,new LinearLayout.LayoutParams(dp(88),dp(88)));h.addView(center456("Мастер PRO",28,true));h.addView(center456("Управление заказами и командой",14,false));h.addView(center456("Magic Frame Stability · "+version434(),14,true));LinearLayout c=card(content);row434(c,7,"Версия приложения",version434(),BLUE);row434(c,7,"Номер сборки",build434(),DARK);row434(c,4,"Облачная платформа","Firebase Firestore",DARK);row434(c,0,"Платформа","Android "+android.os.Build.VERSION.RELEASE,DARK);row434(c,5,"Тариф проекта","Spark (настроен)",DARK);updateSection416();LinearLayout a=card(content);a.addView(secondary("История обновлений",()->dialog4().setTitle("История обновлений").setMessage("4.19.6 · Magic Frame Stability\n4.19.5 · Magic Smooth Motion\n4.19.4 · Magic Gesture Control\n4.19.3 · Magic Voice Feedback\n4.19.2 · Magic Interactive Motion\n4.19.1 · Magic Custom Navigation\n4.19.0 · Magic Motion\n4.18.9 · Magic Telegram Style\n4.18.8 · Magic Messenger Pro\n4.18.7 · Magic Profile\n4.18.6 · Magic Navigation\n4.18.5 · Magic Login Info\n4.18.4 · Magic Downloads Share\n4.18.3 · Magic Share Fix\n4.18.2 · Magic App Share\n4.18.1 · Magic Reliability\n4.18.0 · Magic Performance 2.0\n4.17.6 · Magic Deep Chat\n4.17.5 · Magic Client Report & Finance Consistency\n4.17.4 · Magic Finance Fix\n4.17.3 · Magic Finance Pro\n4.17.2 · Magic Smart Trash\n4.17.1 · Magic Update 2.0\n4.17.0 · Magic Diagnostics (в составе 4.17.1)\n4.16.3 · Magic Update Test\n4.16.2 · Magic Launch Polish\n4.16.1 · Magic ZIP Update\n4.16.0 · Magic Auto Update\n4.15.4 · Magic Welcome\n4.15.3 · Magic Security & Quality\n4.15.2 · Magic Security (в составе 4.15.3)\n4.15.1 · Magic Stability\n4.15.0 · Magic Performance\n4.14.6 · Magic Navigation Pro\n4.14.5 · Magic Design System\n4.14.4 · Magic Master Access\n4.14.3 · Magic Order Cards\n4.14.2 · Magic Unified Chat Style\n4.14.1 · Magic Chat Navigation\n4.14.0 · Magic Order Connect\n4.13.9 · Magic Identity 2\n4.13.6 · Magic Unified Launch\n4.13.5 · Magic Smart Sync\n4.13.4 · Magic System Center\n4.13.3 · Magic Identity\n4.13.2 · Magic Storage Pro\n4.13.1 · Magic Photo Zoom\n4.13.0 · Magic Attachments\n4.12.0 · Magic Voice\n4.11.5 · Magic Messenger UI Pro\n4.11.3 · Magic Messenger Notifications").setPositiveButton("Закрыть",null).show()));a.addView(secondary("Возможности приложения",()->dialog4().setTitle("Мастер PRO").setMessage("Заказы, клиенты, финансы, управление командой, рабочий мессенджер, голосовые сообщения, фото, документы и уведомления. Рабочая база хранится на устройстве и синхронизируется с Firestore при доступном соединении. Переписка хранится в облаке; резервные копии рабочих данных — отдельно на устройстве или в выбранном файле.").setPositiveButton("Закрыть",null).show()));}
     private String diagnosticAccount417="",diagnosticExport417="",diagnosticReport417="";
     private boolean diagnosticBusy417;
     private long diagnosticAt417;
@@ -5714,7 +5754,7 @@ public class MainActivity extends Activity {
         if(settings39.isEmpty()){
             LinearLayout brand=horizontal(); brand.setBackground(shape(0xff193a70,16)); brand.setPadding(dp(12),dp(12),dp(12),dp(12));
             ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.masterpro_brand_mark); logo.setBackground(shape(0xfff4f7fc,14)); brand.addView(logo,new LinearLayout.LayoutParams(dp(48),dp(48)));
-            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия "+version434()+" Magic Smooth Motion",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
+            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия "+version434()+" Magic Frame Stability",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
             LinearLayout accountGroup=settingsGroup39("Google Cloud");settingsRow39(accountGroup,4,"Учётная запись","Google · "+(cloudOwner48?"Владелец":"Мастер"));
             if(cloudOwner48)settingsRow39(accountGroup,4,"Управление доступом","Мастера, лицензии и блокировка");
             if(cloudOwner48){settingsRow39(accountGroup,4,"Облачное хранилище","Оценка и очистка переписки");settingsRow39(accountGroup,4,"Диагностика системы","Состояние сервисов и технический отчёт");}
