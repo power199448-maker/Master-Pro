@@ -2801,21 +2801,26 @@ public class MainActivity extends Activity {
             LinearLayout section=vertical();parent.addView(section,0,new LinearLayout.LayoutParams(-1,-2));
             TextView title=text("Работы и стоимость",15,true);title.setTextColor(accent455(3));section.addView(title);
             info=muted("Добавьте работы с ценами. Список и сумма заполняются автоматически.",12);section.addView(info);
-            rows=vertical();section.addView(rows);
+            rows=vertical();section.addView(rows,new LinearLayout.LayoutParams(-1,-2));
             for(OrderWorkLines4222.Item item:OrderWorkLines4222.parse(notes.getText().toString())){
                 appliedLines.add(item.original);addRow(item.name,item.amount);
             }
+            applied=!appliedLines.isEmpty();
             JSONArray draft=index<0?old.optJSONArray("workDraft4222"):null;
             if(draft!=null){rows.removeAllViews();fields.clear();for(int i=0;i<draft.length();i++){JSONObject item=draft.optJSONObject(i);if(item!=null)addRow(item.optString("name"),item.optString("amount"));}pending=true;}
+            ensureFirstRow();
             Button add=button455("+ Добавить работу",()->{
                 if(!allowed()){toast("Нет прав на изменение работ и стоимости");return;}
-                // Existing manual total is not discarded just by opening the form.
-                String initial=fields.isEmpty()&&!applied?price.getText().toString().trim():"";
-                addRow("",initial);changed();fields.get(fields.size()-1)[0].requestFocus();
+                // Reuse an empty placeholder, rather than creating redundant empty rows.
+                for(EditText[] pair:fields)if(blank(pair)){pair[0].requestFocus();return;}
+                addRow("","");fields.get(fields.size()-1)[0].requestFocus();
             });add.setTextSize(14);section.addView(add);ready=true;lockTotal();if(pending)apply(false);
         }
         boolean allowed(){return account.equals(uid48)&&cloudOwner48!=master&&can48(orderIndex<0?"ordersCreate":"ordersEdit")&&(!master||(tfRight496("tfEditPrice496")&&right495("editNotes495")));}
-        void lockTotal(){boolean enabled=allowed()&&fields.isEmpty();price.setEnabled(enabled);price.setFocusable(enabled);price.setFocusableInTouchMode(enabled);price.setClickable(enabled);price.setAlpha(enabled?1f:.8f);}
+        boolean blank(EditText[] pair){return pair[0].getText().toString().trim().isEmpty()&&pair[1].getText().toString().trim().isEmpty();}
+        boolean hasWork(){for(EditText[] pair:fields)if(!blank(pair))return true;return false;}
+        void ensureFirstRow(){if(fields.isEmpty())addRow("","");}
+        void lockTotal(){boolean enabled=allowed()&&!hasWork();price.setEnabled(enabled);price.setFocusable(enabled);price.setFocusableInTouchMode(enabled);price.setClickable(enabled);price.setAlpha(enabled?1f:.8f);}
         EditText input(String hint,String value,boolean amount){
             EditText e=new EditText(MainActivity.this);e.setTextColor(DARK);e.setHintTextColor(MUTED);e.setBackground(shape(darkMode?0xff30353e:0xfff4f5f8,9));
             e.setInputType(amount?InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL:InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
@@ -2823,13 +2828,19 @@ public class MainActivity extends Activity {
         }
         void addRow(String name,String amount){
             LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(4);rows.addView(row,lp);
-            EditText work=input("Название работы",name,false),cost=input("Цена, ₽",amount,true);
-            row.addView(work,new LinearLayout.LayoutParams(0,dp(44),1.7f));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(44),1f);cp.leftMargin=dp(5);row.addView(cost,cp);
+            EditText work=input("Название услуги",name,false),cost=input("Цена, ₽",amount,true);
+            row.addView(work,new LinearLayout.LayoutParams(0,dp(44),2.2f));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(44),1f);cp.leftMargin=dp(5);row.addView(cost,cp);
             TextView remove=text("×",23,true);remove.setTextColor(RED);remove.setGravity(Gravity.CENTER);remove.setContentDescription("Удалить работу");remove.setBackground(shape(soft455(5),9));LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(dp(44),dp(44));rp.leftMargin=dp(4);row.addView(remove,rp);
             EditText[] pair={work,cost};fields.add(pair);
             TextWatcher w=new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){changed();}public void afterTextChanged(Editable e){}};
-            work.addTextChangedListener(w);cost.addTextChangedListener(w);
-            remove.setOnClickListener(v->{if(!allowed())return;fields.remove(pair);rows.removeView(row);changed();});
+            work.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){
+                // If a manual total already exists, transfer it to the first named service.
+                if(ready&&allowed()&&!applied&&appliedLines.isEmpty()&&fields.size()==1&&cost.length()==0&&!s.toString().trim().isEmpty()&&price.length()>0){
+                    ready=false;try{cost.setText(price.getText().toString().trim());}finally{ready=true;}
+                }
+                changed();
+            }public void afterTextChanged(Editable e){}});cost.addTextChangedListener(w);
+            remove.setOnClickListener(v->{if(!allowed())return;fields.remove(pair);rows.removeView(row);ensureFirstRow();changed();});
         }
         void changed(){if(!ready)return;pending=true;lockTotal();apply(false);if(draftCapture!=null)draftCapture.run();}
         boolean apply(boolean showError){
@@ -2837,20 +2848,24 @@ public class MainActivity extends Activity {
             if(!allowed()){if(showError)toast("Нет прав на изменение работ и стоимости");return false;}
             try{
                 ArrayList<OrderWorkLines4222.Item> items=new ArrayList<>();
-                for(EditText[] pair:fields)items.add(new OrderWorkLines4222.Item(pair[0].getText().toString(),pair[1].getText().toString(),null));
+                for(EditText[] pair:fields)if(!blank(pair))items.add(new OrderWorkLines4222.Item(pair[0].getText().toString(),pair[1].getText().toString(),null));
+                // A completely empty placeholder is not an order item. Preserve a legacy/manual total.
+                if(items.isEmpty()&&!applied&&appliedLines.isEmpty()){
+                    pending=false;info.setText("Добавьте работы с ценами. Список и сумма заполняются автоматически.");lockTotal();if(draftCapture!=null)draftCapture.run();return true;
+                }
                 OrderWorkLines4222.Result result=OrderWorkLines4222.build(items);
                 String next=OrderWorkLines4222.merge(notes.getText().toString(),appliedLines,result.lines);
                 if(next.length()>TEAM_TEXT494)throw new IllegalArgumentException("Слишком длинный список работ");
-                appliedLines=new ArrayList<>(result.lines);pending=false;applied=true;
+                appliedLines=new ArrayList<>(result.lines);pending=false;applied=!result.lines.isEmpty();
                 if(!notes.getText().toString().equals(next))notes.setText(next);
                 if(!price.getText().toString().equals(result.total))price.setText(result.total);
-                info.setText("Всего работ: "+fields.size()+" · "+money(Double.parseDouble(result.total)));lockTotal();
+                info.setText("Всего работ: "+items.size()+" · "+money(Double.parseDouble(result.total)));lockTotal();
                 if(draftCapture!=null)draftCapture.run();return true;
             }catch(IllegalArgumentException e){info.setText("Заполните название и корректную цену каждой работы");if(showError)toast("Заполни название и цену каждой работы");return false;}
         }
         JSONArray draft(){if(!pending)return null;JSONArray a=new JSONArray();for(EditText[] pair:fields){JSONObject j=new JSONObject();try{j.put("name",pair[0].getText().toString());j.put("amount",pair[1].getText().toString());a.put(j);}catch(Exception ignored){}}return a;}
         // Manual notes remain editable. Re-read formatted rows when reopening the finance panel.
-        void refresh(){if(pending)return;ArrayList<OrderWorkLines4222.Item> now=OrderWorkLines4222.parse(notes.getText().toString());ArrayList<String> lines=new ArrayList<>();for(OrderWorkLines4222.Item item:now)lines.add(item.original);if(lines.equals(appliedLines))return;ready=false;rows.removeAllViews();fields.clear();appliedLines=lines;for(OrderWorkLines4222.Item item:now)addRow(item.name,item.amount);ready=true;lockTotal();}
+        void refresh(){if(pending)return;ArrayList<OrderWorkLines4222.Item> now=OrderWorkLines4222.parse(notes.getText().toString());ArrayList<String> lines=new ArrayList<>();for(OrderWorkLines4222.Item item:now)lines.add(item.original);if(lines.equals(appliedLines)){ensureFirstRow();return;}ready=false;rows.removeAllViews();fields.clear();appliedLines=lines;applied=!lines.isEmpty();for(OrderWorkLines4222.Item item:now)addRow(item.name,item.amount);ensureFirstRow();ready=true;lockTotal();}
     }
 
     private ArrayList<String> phoneNumbers(String value){return MagicSearch.phoneNumbers(value);}
