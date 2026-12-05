@@ -2847,10 +2847,11 @@ public class MainActivity extends Activity {
         container.addView(line);
         EditText input = field453(line, fields.isEmpty() ? "Телефон" : "Дополнительный телефон", prettyPhone4(value));
         input.setInputType(InputType.TYPE_CLASS_PHONE);
+        if(container instanceof OrderPhones4981){compactLabel4221((TextView)line.getChildAt(0));compactInput4221(input);input.setSingleLine(true);}
         if(container instanceof OrderPhones4981 && fields.isEmpty()){
-            line.removeView(input);LinearLayout pair=horizontal();pair.setGravity(Gravity.CENTER_VERTICAL);line.addView(pair,new LinearLayout.LayoutParams(-1,dp(48)));
+            line.removeView(input);LinearLayout pair=horizontal();pair.setGravity(Gravity.CENTER_VERTICAL);line.addView(pair,new LinearLayout.LayoutParams(-1,dp(44)));
             View pick=new ContactBook4981();pick.setBackground(shape(soft455(0),9));pick.setContentDescription("Выбрать контакт");pick.setFocusable(true);pick.setOnClickListener(v->{Runnable action=((OrderPhones4981)container).pick;if(action!=null)action.run();});
-            LinearLayout.LayoutParams iconParams=new LinearLayout.LayoutParams(dp(48),dp(48));iconParams.setMargins(0,0,dp(6),0);pair.addView(pick,iconParams);pair.addView(input,new LinearLayout.LayoutParams(0,dp(48),1));input.setSingleLine(true);
+            LinearLayout.LayoutParams iconParams=new LinearLayout.LayoutParams(dp(44),dp(44));iconParams.setMargins(0,0,dp(4),0);pair.addView(pick,iconParams);pair.addView(input,new LinearLayout.LayoutParams(0,dp(44),1));input.setSingleLine(true);input.setTextSize(13);input.setPadding(dp(5),0,dp(5),0);
         }
         input.setOnFocusChangeListener((v,focused)->{if(!focused){String old=input.getText().toString();String formatted=prettyPhones4(old);if(!old.equals(formatted))input.setText(formatted);}});
         fields.add(input);
@@ -3067,6 +3068,54 @@ public class MainActivity extends Activity {
     private Spinner spinner453(LinearLayout parent,String label,String[] values,String selected){
         if(parent.getChildCount()>0)line454(parent);parent.addView(muted(label,12));Spinner sp=new Spinner(this);ArrayAdapter<String> adapter=new ArrayAdapter<String>(this,android.R.layout.simple_spinner_item,values){@Override public View getView(int pos,View convert,ViewGroup p){TextView v=(TextView)super.getView(pos,convert,p);v.setText(values[pos].isEmpty()?"Выбрать  ›":values[pos]+"  ›");v.setTextColor(BLUE);v.setTextSize(15);v.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));v.setMinHeight(dp(40));v.setGravity(Gravity.CENTER_VERTICAL);return v;}};adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);sp.setAdapter(adapter);sp.setSelection(Math.max(0,Arrays.asList(values).indexOf(selected)));sp.setBackground(shape(darkMode?0xff30353e:0xfff4f5f8,9));sp.setPadding(dp(8),0,dp(8),0);sp.setPopupBackgroundDrawable(shape(surface,8));sp.setMinimumHeight(dp(48));parent.addView(sp,new LinearLayout.LayoutParams(-1,-2));return sp;
     }
+    // 4.22.1: compact order editor; existing data fields and listeners remain authoritative.
+    private void compactCard4221(LinearLayout card){
+        card.setPadding(dp(10),dp(7),dp(10),dp(7));
+        LinearLayout.LayoutParams lp=(LinearLayout.LayoutParams)card.getLayoutParams();
+        lp.setMargins(0,dp(3),0,dp(3));card.setLayoutParams(lp);
+    }
+    private LinearLayout orderSection4221(LinearLayout parent,String title,int color){
+        LinearLayout c=section455(parent,title,color);compactCard4221(c);
+        LinearLayout h=(LinearLayout)c.getChildAt(0);
+        View icon=h.getChildAt(0);icon.setLayoutParams(new LinearLayout.LayoutParams(dp(28),dp(28)));
+        TextView label=(TextView)h.getChildAt(1);label.setTextSize(15);label.setPadding(dp(7),0,0,0);
+        View divider=new View(this);divider.setBackgroundColor(darkMode?0xff394353:0xffe4e9f0);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(1));lp.setMargins(0,dp(3),0,dp(3));c.addView(divider,lp);
+        return c;
+    }
+    private LinearLayout orderRow4221(LinearLayout parent){
+        LinearLayout r=horizontal();r.setGravity(Gravity.TOP);parent.addView(r,new LinearLayout.LayoutParams(-1,-2));return r;
+    }
+    private LinearLayout orderColumn4221(LinearLayout row,float weight,boolean second){
+        LinearLayout col=vertical();LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,weight);
+        if(second)lp.leftMargin=dp(7);row.addView(col,lp);return col;
+    }
+    private void compactLabel4221(TextView v){v.setTextSize(12);v.setPadding(0,dp(2),0,dp(1));}
+    private void compactInput4221(EditText e){
+        e.setTextSize(14);e.setPadding(dp(8),dp(5),dp(8),dp(5));e.setMinHeight(dp(44));e.setMinimumHeight(dp(44));
+        e.setIncludeFontPadding(false);
+    }
+    private EditText orderField4221(LinearLayout parent,String label,String value,boolean multiline){
+        // Each field has a separate container, so legacy dividers cannot add vertical space.
+        LinearLayout field=vertical();parent.addView(field,new LinearLayout.LayoutParams(-1,-2));
+        EditText e=field453(field,label,value);compactLabel4221((TextView)field.getChildAt(0));compactInput4221(e);
+        if(multiline){e.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES|InputType.TYPE_TEXT_FLAG_MULTI_LINE);e.setMinLines(1);e.setMaxLines(2);e.setGravity(Gravity.TOP|Gravity.START);}
+        else e.setSingleLine(true);
+        if(e.getParent()!=field && e.getParent() instanceof LinearLayout){
+            LinearLayout line=(LinearLayout)e.getParent();View mic=line.getChildAt(1);
+            LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(dp(44),dp(44));mp.leftMargin=dp(5);mic.setLayoutParams(mp);
+        }
+        return e;
+    }
+    private Spinner orderSpinner4221(LinearLayout parent,String label,String[] values,String selected){
+        LinearLayout field=vertical();parent.addView(field,new LinearLayout.LayoutParams(-1,-2));
+        Spinner sp=spinner453(field,label,values,selected);compactLabel4221((TextView)field.getChildAt(0));
+        ArrayAdapter<String> adapter=new ArrayAdapter<String>(this,android.R.layout.simple_spinner_item,values){
+            @Override public View getView(int pos,View convert,ViewGroup p){TextView v=(TextView)super.getView(pos,convert,p);v.setText(values[pos].isEmpty()?"Выбрать  ›":values[pos]+"  ›");v.setTextColor(BLUE);v.setTextSize(14);v.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));v.setMinHeight(dp(44));v.setGravity(Gravity.CENTER_VERTICAL);v.setSingleLine(true);v.setEllipsize(android.text.TextUtils.TruncateAt.END);v.setIncludeFontPadding(false);return v;}
+        };
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);sp.setAdapter(adapter);sp.setSelection(Math.max(0,Arrays.asList(values).indexOf(selected)));
+        sp.setPadding(dp(8),0,dp(4),0);sp.setMinimumHeight(dp(44));sp.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(44)));return sp;
+    }
     private class OrderPhones4981 extends LinearLayout {
         Runnable pick;
         OrderPhones4981(){super(MainActivity.this);setOrientation(LinearLayout.VERTICAL);}
@@ -3160,47 +3209,40 @@ public class MainActivity extends Activity {
         setContentView(editor);
         enterMotion47("editor|"+index,editor);
 
-        LinearLayout header = vertical();
-        header.setPadding(dp(16), dp(8), dp(16), dp(8));
-
-        TextView back = text("Отмена", 16, true);back.setMinHeight(dp(48));back.setGravity(Gravity.CENTER_VERTICAL);
-        back.setTextColor(BLUE);
-        back.setOnClickListener(v -> confirmExitEditor());
-
-        LinearLayout editorBar=horizontal();editorBar.addView(back,new LinearLayout.LayoutParams(0,-2,1));TextView topSave451=text(finishOrder498?("Выполнен".equals(old.optString("status"))?"Сохранить изменения":"Закрыть заказ"):"Сохранить",16,true);topSave451.setTextColor(BLUE);topSave451.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);topSave451.setMinHeight(dp(48));editorBar.addView(topSave451,new LinearLayout.LayoutParams(-2,-2));header.addView(editorBar);
-
-        String editorTitle = index < 0 ?
-            (client == null ? "Новый заказ" : "Повторный заказ") :
-            "Заказ " + orderNumber(old);
-
-        header.addView(text(editorTitle, 22, true));
-        editor.addView(header);
+        LinearLayout header=horizontal();header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(dp(12),dp(2),dp(12),dp(3));
+        TextView back=text("Отмена",14,true);back.setMinHeight(dp(48));back.setGravity(Gravity.CENTER_VERTICAL);back.setTextColor(BLUE);back.setOnClickListener(v->confirmExitEditor());
+        String editorTitle=index<0?(client==null?"Новый заказ":"Повторный заказ"):"Заказ "+orderNumber(old);
+        TextView title4221=text(editorTitle,18,true);title4221.setGravity(Gravity.CENTER);title4221.setMaxLines(2);title4221.setAutoSizeTextTypeUniformWithConfiguration(12,18,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        TextView topSave451=text(finishOrder498?("Выполнен".equals(old.optString("status"))?"Сохранить изменения":"Закрыть заказ"):"Сохранить",14,true);topSave451.setTextColor(BLUE);topSave451.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);topSave451.setMinHeight(dp(48));topSave451.setMaxLines(2);
+        int side4221=finishOrder498?96:78;
+        header.addView(back,new LinearLayout.LayoutParams(dp(side4221),dp(48)));header.addView(title4221,new LinearLayout.LayoutParams(0,dp(48),1));header.addView(topSave451,new LinearLayout.LayoutParams(dp(side4221),dp(48)));editor.addView(header);
 
         ScrollView scroll = new ScrollView(this);
         LinearLayout form = vertical();
-        form.setPadding(dp(12), 0, dp(12), dp(12));
-        scroll.addView(form);
+        form.setPadding(dp(10),0,dp(10),dp(4));
+        scroll.setClipToPadding(false);scroll.addView(form);
 
         editor.addView(scroll,
             new LinearLayout.LayoutParams(-1, 0, 1));
 
-        LinearLayout clientCard = section455(form, "Клиент",0);
+        LinearLayout clientCard=orderSection4221(form,"Клиент",0);
         LinearLayout clientHeading4981=(LinearLayout)clientCard.getChildAt(0);
-
-        EditText name = field453(clientCard,
-            "Имя клиента", old.optString("name"));
+        LinearLayout clientRow4221=orderRow4221(clientCard);
+        LinearLayout nameCol4221=orderColumn4221(clientRow4221,0.85f,false),phoneCol4221=orderColumn4221(clientRow4221,1.15f,true);
+        EditText name=orderField4221(nameCol4221,"Имя клиента",old.optString("name"),false);
 
         name.setSingleLine(true);
 
         OrderPhones4981 phoneContainer = new OrderPhones4981();
-        clientCard.addView(phoneContainer);
+        phoneCol4221.addView(phoneContainer,new LinearLayout.LayoutParams(-1,-2));
         ArrayList<EditText> phones = new ArrayList<>();
         fillPhones(phoneContainer, phones, old.optString("phone"));
 
 
-        LinearLayout location454=section455(form,"Адрес и обслуживание",1);
-        EditText address = field453(location454,
-            "Адрес", old.optString("address"));
+        LinearLayout location454=orderSection4221(form,"Адрес и обслуживание",1);
+        LinearLayout locationRow4221=orderRow4221(location454);
+        LinearLayout addressCol4221=orderColumn4221(locationRow4221,1.1f,false),sourceCol4221=orderColumn4221(locationRow4221,0.9f,true);
+        EditText address=orderField4221(addressCol4221,"Адрес",old.optString("address"),false);
 
         phoneContainer.pick=()->{
             if(!cloudOwner48||!editing||!can48(index<0?"ordersCreate":"ordersEdit"))return;
@@ -3209,12 +3251,10 @@ public class MainActivity extends Activity {
             openContactPicker(false);
         };
 
-        Spinner source = spinner453(location454,
-            "Источник клиента", sources,
-            old.optString("source"));
+        Spinner source=orderSpinner4221(sourceCol4221,"Источник клиента",sources,old.optString("source"));
 
         if (index < 0) {
-            TextView existing4981=text("Мои клиенты",13,true);existing4981.setTextColor(BLUE);existing4981.setGravity(Gravity.CENTER_VERTICAL);existing4981.setMinHeight(dp(40));existing4981.setOnClickListener(v->chooseClient(name,phoneContainer,phones,address,source));clientHeading4981.addView(existing4981,new LinearLayout.LayoutParams(-2,-2));
+            TextView existing4981=text("Мои клиенты",13,true);existing4981.setTextColor(BLUE);existing4981.setGravity(Gravity.CENTER_VERTICAL);existing4981.setMinHeight(dp(44));existing4981.setOnClickListener(v->chooseClient(name,phoneContainer,phones,address,source));clientHeading4981.addView(existing4981,new LinearLayout.LayoutParams(-2,-2));
         }
 
         LinearLayout repeat = vertical(); clientCard.addView(repeat);
@@ -3235,15 +3275,20 @@ public class MainActivity extends Activity {
             if(matches.isEmpty()) return;
             matches.sort((a,b)->Long.compare(effectiveTime441(orders.optJSONObject(b)),effectiveTime441(orders.optJSONObject(a))));
             JSONObject latest=orders.optJSONObject(matches.get(0));
-            repeat.addView(text("Повторный клиент: "+latest.optString("name"),16,true));
-            repeat.addView(muted("Заказов: "+matches.size()+" • Выручка: "+money(total)+"\nПоследнее обращение: "+effectiveLabel441(latest),13));
-            repeat.addView(action453("Заполнить данные клиента",()->{ name.setText(latest.optString("name")); address.setText(latest.optString("address")); fillPhones(phoneContainer,phones,latest.optString("phone")); }));
-            repeat.addView(action453("Предыдущие заказы",()->{ LinearLayout history=vertical(); ScrollView sc=new ScrollView(this); sc.addView(history); for(int j:matches){ JSONObject item=orders.optJSONObject(j); history.addView(text(orderNumber(item)+" • "+item.optString("date")+"\n"+item.optString("problem")+" • "+(deleted401(item)?"Удалён":item.optString("status")),14,false)); history.addView(orderAmounts442(item)); } dialog4().setTitle("Предыдущие заказы").setView(sc).setPositiveButton("Закрыть",null).show(); }));
+            final double repeatTotal4221=total;
+            Button repeatButton4221=action453("Повторный клиент · "+matches.size()+"  ›",()->{
+                dialog4().setTitle("Повторный клиент: "+latest.optString("name"))
+                    .setMessage("Заказов: "+matches.size()+" • Выручка: "+money(repeatTotal4221)+"\nПоследнее обращение: "+effectiveLabel441(latest))
+                    .setPositiveButton("Заполнить",(d,w)->{name.setText(latest.optString("name"));address.setText(latest.optString("address"));fillPhones(phoneContainer,phones,latest.optString("phone"));})
+                    .setNeutralButton("Заказы",(d,w)->{LinearLayout history=vertical();ScrollView sc=new ScrollView(this);sc.addView(history);for(int j:matches){JSONObject item=orders.optJSONObject(j);if(item==null)continue;history.addView(text(orderNumber(item)+" • "+item.optString("date")+"\n"+item.optString("problem")+" • "+(deleted401(item)?"Удалён":item.optString("status")),14,false));history.addView(orderAmounts442(item));}dialog4().setTitle("Предыдущие заказы").setView(sc).setPositiveButton("Закрыть",null).show();})
+                    .setNegativeButton("Закрыть",null).show();
+            });repeatButton4221.setTextSize(13);repeat.addView(repeatButton4221);
         };
         if(index<0){ phoneContainer.setTag(refreshRepeat); phoneContainer.getViewTreeObserver().addOnGlobalLayoutListener(()->refreshRepeat.run()); refreshRepeat.run(); }
-        LinearLayout orderCard = section455(form, "Устройство и ремонт",2);
-
-        Spinner type = spinner453(location454,
+        LinearLayout orderCard=orderSection4221(form,"Устройство и ремонт",2);
+        LinearLayout repairRow4221=orderRow4221(orderCard);
+        LinearLayout dateCol4221=orderColumn4221(repairRow4221,1.05f,false),deviceCol4221=orderColumn4221(repairRow4221,0.95f,true);
+        Spinner type=orderSpinner4221(location454,
             "Вид обслуживания",
             new String[]{
                 "Выезд на дом", "Удалённо", "У мастера"
@@ -3253,11 +3298,8 @@ public class MainActivity extends Activity {
             "", "Ноутбук", "ПК", "Моноблок", "Планшет", "Телефон"));
         String previousDevice = old.optString("device");
         if (!previousDevice.isEmpty() && !deviceTypes.contains(previousDevice)) deviceTypes.add(previousDevice);
-        Spinner device = spinner453(orderCard, "Устройство / модель",
-            deviceTypes.toArray(new String[0]), previousDevice);
-
-        EditText problem = field453(orderCard,
-            "Неисправность", old.optString("problem"));
+        Spinner device=orderSpinner4221(deviceCol4221,"Устройство / модель",deviceTypes.toArray(new String[0]),previousDevice);
+        EditText problem=orderField4221(orderCard,"Неисправность",old.optString("problem"),true);
 
         String dateValue = index>=0 ? effectiveLabel441(old) : old.optString("date");
         final String initialDate441=dateValue;
@@ -3267,30 +3309,24 @@ public class MainActivity extends Activity {
                 new Date(), "dd.MM.yyyy HH:mm");
         }
 
-        EditText date = field453(location454,
-            "Дата и время", dateValue);
+        EditText date=orderField4221(dateCol4221,"Дата и время",dateValue,false);date.setTextSize(13);
 
         date.setFocusable(false);
         date.setOnClickListener(v -> pickDate(date, true));
 
         date.setTextColor(BLUE);
 
-        LinearLayout statusCard455=vertical();statusCard455.setPadding(dp(6),0,dp(6),dp(5));form.addView(statusCard455,0);
+        LinearLayout statusCard455=vertical();statusCard455.setBackground(shape(surface,MagicDesign.CARD_RADIUS));
+        LinearLayout.LayoutParams statusLp4221=new LinearLayout.LayoutParams(-1,-2);statusLp4221.setMargins(0,dp(3),0,dp(3));form.addView(statusCard455,0,statusLp4221);compactCard4221(statusCard455);
+        LinearLayout topRow4221=orderRow4221(statusCard455);
+        LinearLayout statusInput498=orderColumn4221(topRow4221,1,false),assigneeRow4981=orderColumn4221(topRow4221,1,true);
         final String[] assignment4981={masterForm?uid48:index<0&&!restoringAssignment4981?uid48:old.optString("assignedUid493",""),masterForm?"Я (мастер)":index<0&&!restoringAssignment4981?"Я (владелец)":old.optString("assignedName493","")};
         if(fromChat4140!=null&&cloudOwner48){assignment4981[0]=fromChat4140;assignment4981[1]=chatNames411.getOrDefault(fromChat4140,"Мастер");}
         final String[] formStatuses=masterForm?(!isActive(old.optString("status"))?new String[]{old.optString("status")}:Arrays.copyOf(statuses,6)):statuses;
-        LinearLayout statusInput498=vertical();
-        Spinner status = spinner453(statusInput498,
-            "Статус", formStatuses, old.optString("status"));
-        statusInput498.removeView(status);
-        LinearLayout statusRow498=horizontal();statusRow498.setGravity(Gravity.CENTER_VERTICAL);
-        TextView statusCaption4981=muted("Статус заказа",14);statusRow498.addView(statusCaption4981,new LinearLayout.LayoutParams(0,-2,1));
-        status.setBackgroundColor(Color.TRANSPARENT);status.setPadding(0,0,0,0);status.setMinimumHeight(dp(40));statusRow498.addView(status,new LinearLayout.LayoutParams(dp(166),dp(44)));statusCard455.addView(statusRow498);
-        line454(statusCard455);
-        LinearLayout assigneeRow4981=horizontal();assigneeRow4981.setGravity(Gravity.CENTER_VERTICAL);assigneeRow4981.setMinimumHeight(dp(44));
-        assigneeRow4981.addView(muted("Исполнитель",14),new LinearLayout.LayoutParams(0,-2,1));
-        TextView assigneeText4981=text(assigneeLabel4981(assignment4981,masterForm),15,true);assigneeText4981.setTextColor(BLUE);assigneeText4981.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);assigneeText4981.setMinHeight(dp(44));assigneeText4981.setMaxLines(2);assigneeRow4981.addView(assigneeText4981,new LinearLayout.LayoutParams(dp(166),-2));statusCard455.addView(assigneeRow4981);
-        if(!masterForm)assigneeRow4981.setOnClickListener(v->{if(assigneeText4981.isEnabled())chooseAssignee4981(assignment4981,assigneeText4981,teamAccountForm);});
+        Spinner status=orderSpinner4221(statusInput498,"Статус заказа",formStatuses,old.optString("status"));
+        TextView assigneeCaption4221=muted("Исполнитель",12);compactLabel4221(assigneeCaption4221);assigneeRow4981.addView(assigneeCaption4221);
+        TextView assigneeText4981=text(assigneeLabel4981(assignment4981,masterForm),14,true);assigneeText4981.setTextColor(BLUE);assigneeText4981.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);assigneeText4981.setSingleLine(true);assigneeText4981.setEllipsize(android.text.TextUtils.TruncateAt.END);assigneeText4981.setPadding(dp(8),0,dp(4),0);assigneeText4981.setBackground(shape(darkMode?0xff30353e:0xfff4f5f8,9));assigneeRow4981.addView(assigneeText4981,new LinearLayout.LayoutParams(-1,dp(44)));
+        if(!masterForm){View.OnClickListener pickAssignee4221=v->{if(assigneeText4981.isEnabled())chooseAssignee4981(assignment4981,assigneeText4981,teamAccountForm);};assigneeRow4981.setOnClickListener(pickAssignee4221);assigneeText4981.setOnClickListener(pickAssignee4221);}
 
         if(finishOrder498&&Arrays.asList(formStatuses).contains("Выполнен"))status.setSelection(Arrays.asList(formStatuses).indexOf("Выполнен"));
         if (!masterForm && refusalEditIndex == index) { status.setSelection(Arrays.asList(statuses).indexOf("Отказ от ремонта")); refusalEditIndex = -2; }
@@ -3302,28 +3338,27 @@ public class MainActivity extends Activity {
         status.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){ public void onNothingSelected(android.widget.AdapterView<?> p) {} public void onItemSelected(android.widget.AdapterView<?> p, View v,int pos,long id){ refusalCard.setVisibility("Отказ от ремонта".equals(formStatuses[pos]) ? View.VISIBLE : View.GONE); if(draftCapture!=null)draftCapture.run(); }});
         refusalCard.setVisibility("Отказ от ремонта".equals(status.getSelectedItem().toString()) ? View.VISIBLE : View.GONE);
         // The footer is a sibling of the weighted form ScrollView: it never scrolls away.
-        LinearLayout bottom=vertical();
-        bottom.setBackgroundColor(BG);bottom.setPadding(dp(12),0,dp(12),dp(4));
-        editor.addView(bottom,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout panel498=card(bottom);panel498.setPadding(dp(12),dp(8),dp(12),dp(8));
-        LinearLayout summary498=horizontal();summary498.setGravity(Gravity.CENTER_VERTICAL);
-        panel498.addView(summary498,new LinearLayout.LayoutParams(-1,-2));
-        View wallet498=new AccentIcon455(3);wallet498.setBackground(shape(soft455(3),9));
-        summary498.addView(wallet498,new LinearLayout.LayoutParams(dp(36),dp(36)));
-        LinearLayout result498=vertical();result498.setPadding(dp(8),0,dp(6),0);
-        summary498.addView(result498,new LinearLayout.LayoutParams(0,-2,1));
-        TextView summaryLabel498=muted(masterForm?"Заработок мастера":"Чистый доход",12);result498.addView(summaryLabel498);
-        TextView summaryProfit498=text("—",22,true);summaryProfit498.setTextColor(accent455(3));
-        summaryProfit498.setAutoSizeTextTypeUniformWithConfiguration(12,22,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-        result498.addView(summaryProfit498,new LinearLayout.LayoutParams(-1,dp(32)));
-        Button toggle498=button455("Финансы  ⌃",()->{});
-        toggle498.setTextSize(13);toggle498.setPadding(dp(10),0,dp(10),0);
-        summary498.addView(toggle498,new LinearLayout.LayoutParams(-2,dp(44)));
-        LinearLayout amounts498=horizontal();amounts498.setPadding(0,dp(5),0,0);
-        TextView summaryPrice498=muted("Получено: —",12),summaryCost498=muted("Расходы: —",12);
-        amounts498.addView(summaryPrice498,new LinearLayout.LayoutParams(0,-2,1));
-        summaryCost498.setGravity(Gravity.END);amounts498.addView(summaryCost498,new LinearLayout.LayoutParams(0,-2,1));
-        panel498.addView(amounts498);
+        LinearLayout bottom=vertical();bottom.setBackgroundColor(BG);bottom.setPadding(dp(10),0,dp(10),dp(3));editor.addView(bottom,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout panel498=card(bottom);compactCard4221(panel498);
+        LinearLayout summary498=horizontal();summary498.setGravity(Gravity.CENTER_VERTICAL);panel498.addView(summary498,new LinearLayout.LayoutParams(-1,-2));
+        View wallet498=new AccentIcon455(3);wallet498.setBackground(shape(soft455(3),9));summary498.addView(wallet498,new LinearLayout.LayoutParams(dp(28),dp(28)));
+        TextView financeTitle4221=text("Финансы",15,true);financeTitle4221.setTextColor(accent455(3));financeTitle4221.setPadding(dp(7),0,0,0);summary498.addView(financeTitle4221,new LinearLayout.LayoutParams(0,-2,1));
+        if(index>=0&&!masterForm){
+            Button delete4221=secondary("Удалить",()->delete401(Collections.singleton(old.optLong("id"))));
+            delete4221.setTextSize(12);delete4221.setTextColor(RED);delete4221.setBackground(shape(darkMode?0xff492b35:0xfffef2f2,9));delete4221.setPadding(dp(6),0,dp(6),0);delete4221.setMinimumWidth(0);delete4221.setMinWidth(0);delete4221.setContentDescription("Удалить заказ");
+            LinearLayout.LayoutParams deleteLp4221=new LinearLayout.LayoutParams(-2,dp(44));deleteLp4221.rightMargin=dp(5);summary498.addView(delete4221,deleteLp4221);
+        }
+        Button toggle498=button455("Подробнее  ›",()->{});toggle498.setTextSize(13);toggle498.setPadding(dp(8),0,dp(8),0);toggle498.setMinHeight(dp(44));toggle498.setMinWidth(0);toggle498.setMinimumWidth(0);summary498.addView(toggle498,new LinearLayout.LayoutParams(-2,dp(44)));
+        LinearLayout financeTotals4221=horizontal();financeTotals4221.setGravity(Gravity.CENTER_VERTICAL);panel498.addView(financeTotals4221,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout result498=orderColumn4221(financeTotals4221,1.15f,false),amounts498=orderColumn4221(financeTotals4221,1.85f,true);
+        TextView summaryLabel498=muted(masterForm?"Заработок мастера":"Чистый доход",11);result498.addView(summaryLabel498);
+        TextView summaryProfit498=text("—",21,true);summaryProfit498.setTextColor(accent455(3));summaryProfit498.setAutoSizeTextTypeUniformWithConfiguration(11,21,1,android.util.TypedValue.COMPLEX_UNIT_SP);result498.addView(summaryProfit498,new LinearLayout.LayoutParams(-1,dp(28)));
+        amounts498.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout receivedCol4221=orderColumn4221(amounts498,1,false),costCol4221=orderColumn4221(amounts498,1,true);
+        receivedCol4221.addView(muted("Получено",11));costCol4221.addView(muted("Расходы",11));
+        TextView summaryPrice498=text("—",15,true),summaryCost498=text("—",15,true);
+        for(TextView t:new TextView[]{summaryPrice498,summaryCost498}){t.setSingleLine(true);t.setAutoSizeTextTypeUniformWithConfiguration(10,15,1,android.util.TypedValue.COMPLEX_UNIT_SP);}
+        receivedCol4221.addView(summaryPrice498,new LinearLayout.LayoutParams(-1,dp(28)));costCol4221.addView(summaryCost498,new LinearLayout.LayoutParams(-1,dp(28)));
         // Bound the expanded editor when the keyboard or a small screen reduces space.
         ScrollView financeScroll498=new ScrollView(this){
             @Override protected void onMeasure(int w,int h){
@@ -3335,8 +3370,8 @@ public class MainActivity extends Activity {
         financeScroll498.setFillViewport(false);panel498.addView(financeScroll498,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout financeCard=vertical();financeCard.setPadding(0,dp(4),0,0);financeScroll498.addView(financeCard);
         financeScroll498.setVisibility(View.GONE);
-        final Runnable expandFinance498=()->{financeScroll498.setVisibility(View.VISIBLE);amounts498.setVisibility(View.GONE);toggle498.setText("Финансы  ⌄");};
-        final Runnable collapseFinance498=()->{hideKeyboard();financeCard.clearFocus();form.requestFocus();financeScroll498.setVisibility(View.GONE);amounts498.setVisibility(View.VISIBLE);toggle498.setText("Финансы  ⌃");};
+        final Runnable expandFinance498=()->{financeScroll498.setVisibility(View.VISIBLE);amounts498.setVisibility(View.GONE);toggle498.setText("Свернуть  ⌄");};
+        final Runnable collapseFinance498=()->{hideKeyboard();financeCard.clearFocus();form.requestFocus();financeScroll498.setVisibility(View.GONE);amounts498.setVisibility(View.VISIBLE);toggle498.setText("Подробнее  ›");};
         toggle498.setOnClickListener(v->{if(financeScroll498.getVisibility()==View.VISIBLE)collapseFinance498.run();else expandFinance498.run();});
 
         EditText price = field453(financeCard,
@@ -3352,8 +3387,8 @@ public class MainActivity extends Activity {
 
         final String[] financeBase496={"",""};
         Runnable updateProfit = () -> {
-            summaryPrice498.setText("Получено: "+financeSummary498(price,!masterForm||balanceRight497("price")));
-            summaryCost498.setText("Расходы: "+financeSummary498(expense,!masterForm||balanceRight497("cost")));
+            summaryPrice498.setText(financeSummary498(price,!masterForm||balanceRight497("price")));
+            summaryCost498.setText(financeSummary498(expense,!masterForm||balanceRight497("cost")));
             try {
                 if(masterForm){double confirmed=balanceValue497(old,"reward");boolean changed=!price.getText().toString().equals(financeBase496[0])||!expense.getText().toString().equals(financeBase496[1]);double preview=changed?calculatedReward498(old,price.length()==0?Double.NaN:number(price),expense.length()==0?Double.NaN:number(expense)):confirmed;profit.setText(!balanceRight497("reward")?"Скрыто":balanceMoney497(preview));return;}
                 double result = number(price) - number(expense);
@@ -3391,10 +3426,7 @@ public class MainActivity extends Activity {
         LinearLayout extraCard = orderCard;
 
         final JSONArray[] calc37={masterForm?null:old.optJSONArray("calc37")};
-        EditText notes = field453(extraCard,
-            "Список проделанных работ", old.optString("notes"));
-
-        notes.setMinLines(3);
+        EditText notes=orderField4221(extraCard,"Список проделанных работ",old.optString("notes"),true);
         Button calculator499=button455("Калькулятор стоимости",()->{
             if(masterForm&&!canCalculator499()){toast("Нет прав на изменение стоимости, расходов или работ");return;}
             calculator37(calc37,price,expense,notes);
@@ -3404,14 +3436,6 @@ public class MainActivity extends Activity {
 
 
         form.removeView(refusalCard);form.addView(refusalCard);
-        if (index >= 0 && !masterForm) {
-            Button delete = action453("Удалить заказ",()->delete401(Collections.singleton(old.optLong("id"))));
-
-            delete.setTextColor(RED);
-            delete.setBackground(shape(darkMode ? 0xff492b35 : 0xfffef2f2, 12));
-
-            form.addView(delete);
-        }
 
 
         if(index<0){
@@ -3429,7 +3453,7 @@ public class MainActivity extends Activity {
             capture.run();
         }
         if(masterForm){
-            lockForm496(clientCard);lockForm496(location454);lockForm496(device);lockForm496(refusalCard);
+            lockForm496(clientCard);lockForm496(location454);lockForm496(date);lockForm496(device);lockForm496(refusalCard);
             clientCard.setEnabled(true);
             calculator499.setEnabled(canCalculator499());calculator499.setAlpha(calculator499.isEnabled()?1f:.55f);
             price.setText("");expense.setText("");refusalPaid.setText("—");profit.setText("—");
