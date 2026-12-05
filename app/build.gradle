@@ -11,8 +11,8 @@ android {
         applicationId 'com.masterpro.app'
         minSdk 26
         targetSdk 34
-        versionCode 134
-        versionName '4.25.2'
+        versionCode 135
+        versionName '4.25.3'
     }
 
     signingConfigs {
