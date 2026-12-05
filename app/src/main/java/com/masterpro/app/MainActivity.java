@@ -2785,51 +2785,72 @@ public class MainActivity extends Activity {
     private String report37(JSONObject o){
         return "ТЕХНИЧЕСКОЕ ЗАКЛЮЧЕНИЕ\n"+orderNumber(o)+" от "+o.optString("date")+"\nУстройство: "+o.optString("device")+"\nЗаявленная неисправность: "+o.optString("problem")+"\nСтатус: "+o.optString("status")+"\nВыполненные работы: "+o.optString("notes")+"\nСтоимость: "+money(refused(o)?received(o):o.optDouble("price",0));
     }
-    private boolean canCalculator499(){return can48("ordersEdit")&&(tfRight496("tfEditPrice496")||tfRight496("tfEditCost496")||right495("editNotes495"));}
-    private void calculator37(JSONArray[] stored,EditText price,EditText expense,EditText notes){
-        // Full-screen modal preserves the live editor and its draft without rendering it again.
-        final String calcAccount499=uid48;
-        final boolean calcOwner499=cloudOwner48;
-        final boolean calcPrice499=calcOwner499||tfRight496("tfEditPrice496");
-        final boolean calcCost499=calcOwner499||tfRight496("tfEditCost496");
-        final boolean calcNotes499=calcOwner499||right495("editNotes495");
-        Dialog a=new Dialog(this,android.R.style.Theme_Material_Light_NoActionBar);
-        a.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        LinearLayout screen=vertical();screen.setBackgroundColor(BG);screen.setFocusableInTouchMode(true);
-        int green=darkMode?0xff6dd99a:GREEN,red=darkMode?0xffff6961:RED;
-        LinearLayout bar=horizontal();bar.setPadding(dp(12),0,dp(12),0);screen.addView(bar);
-        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);screen.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout body=vertical();body.setPadding(dp(12),dp(4),dp(12),dp(16));scroll.addView(body);
-        body.addView(center456("Расчёт стоимости",24,true));
-        LinearLayout hero=card(body);GradientDrawable pearl=new GradientDrawable(GradientDrawable.Orientation.TL_BR,darkMode?new int[]{0xff363b48,0xff2d323e,0xff242833}:new int[]{0xffffffff,0xffedf0f8,0xffdce1f0});pearl.setCornerRadius(dp(28));hero.setBackground(pearl);hero.setPadding(dp(14),dp(16),dp(14),dp(16));
-        hero.addView(center456(cloudOwner48?"Чистый доход":"Стоимость минус расходы",15,false));TextView net=center456("0 ₽",40,true);hero.addView(net);net.setAutoSizeTextTypeUniformWithConfiguration(18,40,1,android.util.TypedValue.COMPLEX_UNIT_SP);net.setHeight(dp(64));
-        LinearLayout totals=horizontal();hero.addView(totals);LinearLayout left=vertical(),right=vertical();totals.addView(left,new LinearLayout.LayoutParams(0,-2,1));totals.addView(right,new LinearLayout.LayoutParams(0,-2,1));left.addView(muted("Стоимость",13));TextView costTotal=text("0 ₽",19,true);left.addView(costTotal);TextView rl=muted("Расходы",13);rl.setGravity(Gravity.END);right.addView(rl);TextView expenseTotal=text("0 ₽",19,true);expenseTotal.setGravity(Gravity.END);expenseTotal.setTextColor(red);right.addView(expenseTotal);
-        LinearLayout heading=horizontal();heading.setGravity(Gravity.CENTER_VERTICAL);heading.addView(text("Позиции",19,true),new LinearLayout.LayoutParams(0,-2,1));TextView count=muted("",13);heading.addView(count);body.addView(heading);
-        LinearLayout rows=vertical();body.addView(rows);ArrayList<EditText[]> fields=new ArrayList<>();ArrayList<TextView> indices=new ArrayList<>();
-        Switch transfer=new Switch(this);transfer.setText("Добавить в список работ");transfer.setTextColor(DARK);transfer.setPadding(dp(4),dp(8),dp(4),dp(8));transfer.setEnabled(calcNotes499);transfer.setChecked(!calcOwner499&&calcNotes499);
-        final boolean[] dirty={false};
-        Runnable update=()->{count.setText("Всего: "+fields.size());for(int i=0;i<indices.size();i++)indices.get(i).setText(String.valueOf(i+1));try{double p=0,c=0;for(EditText[] f:fields){if(calcPrice499)p+=number(f[1]);if(calcCost499)c+=number(f[2]);}if(p>MAX_MONEY36||c>MAX_MONEY36)throw new IllegalArgumentException();net.setText(calcPrice499&&calcCost499?money(p-c):"—");net.setTextColor(p>=c?green:red);costTotal.setText(calcPrice499?money(p):"Скрыто");expenseTotal.setText(calcCost499?money(c):"Скрыто");}catch(Exception e){net.setText("Проверь суммы");net.setTextColor(red);costTotal.setText("—");expenseTotal.setText("—");}};
-        java.util.function.Consumer<JSONObject> add=j->{
-            LinearLayout row=card(rows);LinearLayout top=horizontal();top.setGravity(Gravity.CENTER_VERTICAL);row.addView(top);
-            TextView index=center456("",13,true);index.setTextColor(link456());index.setBackground(shape(darkMode?0xff303e54:0xffe4ebf7,14));top.addView(index,new LinearLayout.LayoutParams(dp(28),dp(28)));indices.add(index);
-            TextView label=muted("Работа / комплектующее",12);label.setPadding(dp(8),0,0,0);top.addView(label,new LinearLayout.LayoutParams(0,-2,1));
-            View trash=new View(this){final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);@Override protected void onDraw(Canvas c){c.save();c.translate(getWidth()/2f,getHeight()/2f);float scale=dp(22)/24f;c.scale(scale,scale);c.translate(-12,-12);pen.setColor(red);pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(1.8f);pen.setStrokeCap(Paint.Cap.ROUND);c.drawLine(3,6,21,6,pen);c.drawLine(9,3,15,3,pen);c.drawLine(9,3,9,6,pen);c.drawLine(15,3,15,6,pen);c.drawRoundRect(5,6,19,21,2,2,pen);c.drawLine(10,10,10,17,pen);c.drawLine(14,10,14,17,pen);c.restore();}};trash.setContentDescription("Удалить позицию");top.addView(trash,new LinearLayout.LayoutParams(dp(44),dp(44)));
-            EditText name=calcField467(row,j.optString("name"),"Название позиции",false);voiceButton43(row,name);
-            LinearLayout amounts=horizontal();row.addView(amounts);LinearLayout pl=vertical(),cl=vertical();LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(0,0,dp(6),0);amounts.addView(pl,lp);amounts.addView(cl,new LinearLayout.LayoutParams(0,-2,1));pl.addView(muted("Цена клиенту, ₽",12));cl.addView(muted("Себестоимость, ₽",12));EditText p=calcField467(pl,calcPrice499?j.optString("price"):"",calcPrice499?"0":"Нет доступа",true),c=calcField467(cl,calcCost499?j.optString("cost"):"",calcCost499?"0":"Нет доступа",true);if(!calcPrice499)lockForm496(p);if(!calcCost499)lockForm496(c);EditText[] f={name,p,c};fields.add(f);
-            TextWatcher w=new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int b,int c){}public void onTextChanged(CharSequence s,int a,int b,int c){dirty[0]=true;update.run();}public void afterTextChanged(Editable e){}};name.addTextChangedListener(w);p.addTextChangedListener(w);c.addTextChangedListener(w);
-            trash.setOnClickListener(v->{fields.remove(f);indices.remove(index);rows.removeView(row);dirty[0]=true;update.run();});update.run();
-        };
-        if(stored[0]!=null)for(int i=0;i<stored[0].length();i++){JSONObject j=stored[0].optJSONObject(i);if(j!=null)add.accept(j);}if(fields.isEmpty())add.accept(new JSONObject());
-        Button plus=secondary("+ Добавить позицию",()->{add.accept(new JSONObject());dirty[0]=true;EditText target=fields.get(fields.size()-1)[0];target.requestFocus();target.post(()->{scroll.smoothScrollTo(0,rows.getBottom());((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(target,InputMethodManager.SHOW_IMPLICIT);});});plus.setTextColor(link456());body.addView(plus);LinearLayout options=card(body);options.addView(transfer);transfer.setOnCheckedChangeListener((b,v)->dirty[0]=true);
-        Runnable back=()->{if(!dirty[0]){a.dismiss();return;}dialog4().setTitle("Выйти из расчёта?").setMessage("Неприменённые изменения будут потеряны.").setNegativeButton("Продолжить",null).setPositiveButton("Выйти",(d,w)->a.dismiss()).show();};
-        Runnable apply=()->{if(!calcAccount499.equals(uid48)||calcOwner499!=cloudOwner48||!can48("ordersEdit")||(!calcOwner499&&(calcPrice499!=tfRight496("tfEditPrice496")||calcCost499!=tfRight496("tfEditCost496")||calcNotes499!=right495("editNotes495")))){toast("Права доступа изменились");return;}try{JSONArray result=new JSONArray();double p=0,c=0;StringBuilder works=new StringBuilder();for(EditText[] f:fields){double x=calcPrice499?number(f[1]):0,y=calcCost499?number(f[2]):0;p+=x;c+=y;JSONObject j=new JSONObject();String name=f[0].getText().toString().trim();j.put("name",name);j.put("price",x);j.put("cost",y);result.put(j);if(!name.isEmpty())works.append(name).append("\n");}if(p>MAX_MONEY36||c>MAX_MONEY36)throw new Exception();stored[0]=result;if(calcPrice499)price.setText(java.math.BigDecimal.valueOf(p).stripTrailingZeros().toPlainString());if(calcCost499)expense.setText(java.math.BigDecimal.valueOf(c).stripTrailingZeros().toPlainString());if(calcNotes499&&transfer.isChecked()&&works.length()>0){String prior=notes.getText().toString();for(String line:works.toString().split("\n"))if(!Arrays.asList(prior.split("\n")).contains(line))prior+=(prior.isEmpty()?"":"\n")+line;notes.setText(prior);}if(draftCapture!=null)draftCapture.run();a.dismiss();}catch(Exception e){toast("Проверь стоимость и расходы");}};
-        Button backButton=action453("‹ Назад",back),applyButton=action453("Применить",apply);backButton.setTextColor(link456());applyButton.setTextColor(link456());applyButton.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);bar.addView(backButton,new LinearLayout.LayoutParams(0,-2,1));bar.addView(applyButton,new LinearLayout.LayoutParams(0,-2,1));Button bottom=button("Применить расчёт",apply);bottom.setBackground(shape(link456(),14));body.addView(bottom);
-        a.setContentView(screen);a.setCancelable(false);a.setOnKeyListener((d,key,event)->{if(key==KeyEvent.KEYCODE_BACK){if(event.getAction()==KeyEvent.ACTION_UP)back.run();return true;}return false;});
-        Window window=a.getWindow();if(window!=null){window.setBackgroundDrawableResource(android.R.color.transparent);window.setStatusBarColor(BG);window.setNavigationBarColor(BG);window.getDecorView().setSystemUiVisibility(darkMode?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);}
-        dialogMotion47(a);a.show();if(window!=null)window.setLayout(-1,-1);screen.requestFocus();update.run();
-    }
-    private EditText calcField467(LinearLayout parent,String value,String hint,boolean numeric){
-        EditText e=new EditText(this);e.setTextSize(15);e.setTextColor(DARK);e.setHintTextColor(MUTED);e.setBackground(shape(darkMode?0xff3a3a3c:0xfff2f2f7,10));e.setPadding(dp(10),dp(8),dp(10),dp(8));e.setMinHeight(dp(44));e.setInputType(numeric?8194:android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);e.setHint(hint);e.setText(value);parent.addView(e,new LinearLayout.LayoutParams(-1,-2));return e;
+    // 4.22.2: inline work pricing; the old separate calculator is removed.
+    private final class WorkFinance4222 {
+        final LinearLayout rows;
+        final EditText price, notes;
+        final boolean master;
+        final int orderIndex;
+        final String account=uid48;
+        final ArrayList<EditText[]> fields=new ArrayList<>();
+        ArrayList<String> appliedLines=new ArrayList<>();
+        boolean pending, applied, ready;
+        final TextView info;
+        WorkFinance4222(LinearLayout parent,EditText price,EditText notes,boolean master,int index,JSONObject old){
+            this.price=price;this.notes=notes;this.master=master;this.orderIndex=index;
+            LinearLayout section=vertical();parent.addView(section,0,new LinearLayout.LayoutParams(-1,-2));
+            TextView title=text("Работы и стоимость",15,true);title.setTextColor(accent455(3));section.addView(title);
+            info=muted("Добавьте работы с ценами. Список и сумма заполняются автоматически.",12);section.addView(info);
+            rows=vertical();section.addView(rows);
+            for(OrderWorkLines4222.Item item:OrderWorkLines4222.parse(notes.getText().toString())){
+                appliedLines.add(item.original);addRow(item.name,item.amount);
+            }
+            JSONArray draft=index<0?old.optJSONArray("workDraft4222"):null;
+            if(draft!=null){rows.removeAllViews();fields.clear();for(int i=0;i<draft.length();i++){JSONObject item=draft.optJSONObject(i);if(item!=null)addRow(item.optString("name"),item.optString("amount"));}pending=true;}
+            Button add=button455("+ Добавить работу",()->{
+                if(!allowed()){toast("Нет прав на изменение работ и стоимости");return;}
+                // Existing manual total is not discarded just by opening the form.
+                String initial=fields.isEmpty()&&!applied?price.getText().toString().trim():"";
+                addRow("",initial);changed();fields.get(fields.size()-1)[0].requestFocus();
+            });add.setTextSize(14);section.addView(add);ready=true;lockTotal();if(pending)apply(false);
+        }
+        boolean allowed(){return account.equals(uid48)&&cloudOwner48!=master&&can48(orderIndex<0?"ordersCreate":"ordersEdit")&&(!master||(tfRight496("tfEditPrice496")&&right495("editNotes495")));}
+        void lockTotal(){boolean enabled=allowed()&&fields.isEmpty();price.setEnabled(enabled);price.setFocusable(enabled);price.setFocusableInTouchMode(enabled);price.setClickable(enabled);price.setAlpha(enabled?1f:.8f);}
+        EditText input(String hint,String value,boolean amount){
+            EditText e=new EditText(MainActivity.this);e.setTextColor(DARK);e.setHintTextColor(MUTED);e.setBackground(shape(darkMode?0xff30353e:0xfff4f5f8,9));
+            e.setInputType(amount?InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL:InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+            e.setSingleLine(true);compactInput4221(e);e.setHint(hint);e.setContentDescription(hint);e.setText(value);return e;
+        }
+        void addRow(String name,String amount){
+            LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(4);rows.addView(row,lp);
+            EditText work=input("Название работы",name,false),cost=input("Цена, ₽",amount,true);
+            row.addView(work,new LinearLayout.LayoutParams(0,dp(44),1.7f));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(44),1f);cp.leftMargin=dp(5);row.addView(cost,cp);
+            TextView remove=text("×",23,true);remove.setTextColor(RED);remove.setGravity(Gravity.CENTER);remove.setContentDescription("Удалить работу");remove.setBackground(shape(soft455(5),9));LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(dp(44),dp(44));rp.leftMargin=dp(4);row.addView(remove,rp);
+            EditText[] pair={work,cost};fields.add(pair);
+            TextWatcher w=new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){changed();}public void afterTextChanged(Editable e){}};
+            work.addTextChangedListener(w);cost.addTextChangedListener(w);
+            remove.setOnClickListener(v->{if(!allowed())return;fields.remove(pair);rows.removeView(row);changed();});
+        }
+        void changed(){if(!ready)return;pending=true;lockTotal();apply(false);if(draftCapture!=null)draftCapture.run();}
+        boolean apply(boolean showError){
+            if(!pending)return true;
+            if(!allowed()){if(showError)toast("Нет прав на изменение работ и стоимости");return false;}
+            try{
+                ArrayList<OrderWorkLines4222.Item> items=new ArrayList<>();
+                for(EditText[] pair:fields)items.add(new OrderWorkLines4222.Item(pair[0].getText().toString(),pair[1].getText().toString(),null));
+                OrderWorkLines4222.Result result=OrderWorkLines4222.build(items);
+                String next=OrderWorkLines4222.merge(notes.getText().toString(),appliedLines,result.lines);
+                if(next.length()>TEAM_TEXT494)throw new IllegalArgumentException("Слишком длинный список работ");
+                appliedLines=new ArrayList<>(result.lines);pending=false;applied=true;
+                if(!notes.getText().toString().equals(next))notes.setText(next);
+                if(!price.getText().toString().equals(result.total))price.setText(result.total);
+                info.setText("Всего работ: "+fields.size()+" · "+money(Double.parseDouble(result.total)));lockTotal();
+                if(draftCapture!=null)draftCapture.run();return true;
+            }catch(IllegalArgumentException e){info.setText("Заполните название и корректную цену каждой работы");if(showError)toast("Заполни название и цену каждой работы");return false;}
+        }
+        JSONArray draft(){if(!pending)return null;JSONArray a=new JSONArray();for(EditText[] pair:fields){JSONObject j=new JSONObject();try{j.put("name",pair[0].getText().toString());j.put("amount",pair[1].getText().toString());a.put(j);}catch(Exception ignored){}}return a;}
+        // Manual notes remain editable. Re-read formatted rows when reopening the finance panel.
+        void refresh(){if(pending)return;ArrayList<OrderWorkLines4222.Item> now=OrderWorkLines4222.parse(notes.getText().toString());ArrayList<String> lines=new ArrayList<>();for(OrderWorkLines4222.Item item:now)lines.add(item.original);if(lines.equals(appliedLines))return;ready=false;rows.removeAllViews();fields.clear();appliedLines=lines;for(OrderWorkLines4222.Item item:now)addRow(item.name,item.amount);ready=true;lockTotal();}
     }
 
     private ArrayList<String> phoneNumbers(String value){return MagicSearch.phoneNumbers(value);}
@@ -3370,15 +3391,15 @@ public class MainActivity extends Activity {
         financeScroll498.setFillViewport(false);panel498.addView(financeScroll498,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout financeCard=vertical();financeCard.setPadding(0,dp(4),0,0);financeScroll498.addView(financeCard);
         financeScroll498.setVisibility(View.GONE);
-        final Runnable expandFinance498=()->{financeScroll498.setVisibility(View.VISIBLE);amounts498.setVisibility(View.GONE);toggle498.setText("Свернуть  ⌄");};
-        final Runnable collapseFinance498=()->{hideKeyboard();financeCard.clearFocus();form.requestFocus();financeScroll498.setVisibility(View.GONE);amounts498.setVisibility(View.VISIBLE);toggle498.setText("Подробнее  ›");};
+        final WorkFinance4222[] workFinance4222={null};
+        final Runnable expandFinance498=()->{if(workFinance4222[0]!=null)workFinance4222[0].refresh();financeScroll498.setVisibility(View.VISIBLE);amounts498.setVisibility(View.GONE);toggle498.setText("Свернуть  ⌄");};
+        final Runnable collapseFinance498=()->{if(workFinance4222[0]!=null&&!workFinance4222[0].apply(true))return;hideKeyboard();financeCard.clearFocus();form.requestFocus();financeScroll498.setVisibility(View.GONE);amounts498.setVisibility(View.VISIBLE);toggle498.setText("Подробнее  ›");};
         toggle498.setOnClickListener(v->{if(financeScroll498.getVisibility()==View.VISIBLE)collapseFinance498.run();else expandFinance498.run();});
 
-        EditText price = field453(financeCard,
-            "Взял с клиента, ₽", old.optBoolean("priceSpecified", old.has("price") && !old.isNull("price")) ? old.optString("price") : "");
-
-        EditText expense = field453(financeCard,
-            "Расходы, ₽", old.optString("expense"));
+        LinearLayout financeInputs4222=orderRow4221(financeCard);
+        LinearLayout priceCol4222=orderColumn4221(financeInputs4222,1,false),expenseCol4222=orderColumn4221(financeInputs4222,1,true);
+        EditText price=orderField4221(priceCol4222,"Взял с клиента, ₽",old.optBoolean("priceSpecified",old.has("price")&&!old.isNull("price"))?old.optString("price"):"",false);
+        EditText expense=orderField4221(expenseCol4222,"Расходы, ₽",old.optString("expense"),false);
 
         price.setInputType(8194);
         expense.setInputType(8194);
@@ -3425,12 +3446,7 @@ public class MainActivity extends Activity {
 
         LinearLayout extraCard = orderCard;
 
-        final JSONArray[] calc37={masterForm?null:old.optJSONArray("calc37")};
         EditText notes=orderField4221(extraCard,"Список проделанных работ",old.optString("notes"),true);
-        Button calculator499=button455("Калькулятор стоимости",()->{
-            if(masterForm&&!canCalculator499()){toast("Нет прав на изменение стоимости, расходов или работ");return;}
-            calculator37(calc37,price,expense,notes);
-        });financeCard.addView(calculator499);
         financeCard.addView(button455("Готово",collapseFinance498));
         
 
@@ -3442,7 +3458,8 @@ public class MainActivity extends Activity {
             draftCapture=()->{try{JSONObject d=new JSONObject();
                 d.put("name",name.getText().toString());d.put("phone",collectPhones(phones));d.put("address",address.getText().toString());d.put("type",type.getSelectedItem().toString());d.put("device",device.getSelectedItem().toString());d.put("problem",problem.getText().toString());d.put("date",date.getText().toString());d.put("status",status.getSelectedItem().toString());d.put("source",source.getSelectedItem().toString());d.put("price",price.getText().toString());d.put("priceSpecified",price.length()>0);d.put("expense",expense.getText().toString());d.put("notes",notes.getText().toString());d.put("refusalReason",refusalReason.getSelectedItem().toString());d.put("refusalComment",refusalComment.getText().toString());d.put("refusalPaid",refusalPaid.getText().toString());
                 d.put("assignedUid493",assignment4981[0]);d.put("assignedName493",assignment4981[1]);
-                if(calc37[0]!=null)d.put("calc37",calc37[0]);
+                if(old.optJSONArray("calc37")!=null)d.put("calc37",old.optJSONArray("calc37"));
+                if(workFinance4222[0]!=null){JSONArray draftWorks=workFinance4222[0].draft();if(draftWorks!=null)d.put("workDraft4222",draftWorks);}
                 String value=d.toString();if(!value.equals(prefs().getString("draft34","")))prefs().edit().putString("draft34",value).commit();
             }catch(Exception ignored){}};
             final Runnable capture=draftCapture;
@@ -3455,7 +3472,6 @@ public class MainActivity extends Activity {
         if(masterForm){
             lockForm496(clientCard);lockForm496(location454);lockForm496(date);lockForm496(device);lockForm496(refusalCard);
             clientCard.setEnabled(true);
-            calculator499.setEnabled(canCalculator499());calculator499.setAlpha(calculator499.isEnabled()?1f:.55f);
             price.setText("");expense.setText("");refusalPaid.setText("—");profit.setText("—");
             tfPrepareInput496(price,financeBase496,0,teamIdForm,teamRevForm,"price","tfViewPrice496","tfEditPrice496",teamDraftForm);
             tfPrepareInput496(expense,financeBase496,1,teamIdForm,teamRevForm,"cost","tfViewCost496","tfEditCost496",teamDraftForm);
@@ -3474,6 +3490,9 @@ public class MainActivity extends Activity {
             if(finishOrder498||!right495("editStatus495")||!isActive(old.optString("status")))lockForm496(status);
             for(int j=0;j<form.getChildCount();j++){View child=form.getChildAt(j);if(child instanceof Button&&"Удалить заказ".contentEquals(((Button)child).getText()))lockForm496(child);}
         }
+        // Only users allowed to edit both the charged amount and notes get the inline work list.
+        if(!masterForm||(tfRight496("tfEditPrice496")&&right495("editNotes495")))workFinance4222[0]=new WorkFinance4222(financeCard,price,notes,masterForm,index,old);
+        if(draftCapture!=null)draftCapture.run();
         final boolean[] allowDuplicate={false}, duplicateDialog181={false};
         final String editorAccount181=uid48;
         final java.util.function.BooleanSupplier liveEditor181=()->editing&&editorView181==editor&&editor.isAttachedToWindow()&&editorAccount181.equals(uid48)&&cloudAllowed48&&!blocked36;
@@ -3481,6 +3500,7 @@ public class MainActivity extends Activity {
         saveAction[0]=() -> {
             if(!liveEditor181.getAsBoolean()||duplicateDialog181[0])return;
             if(!can48(index<0?"ordersCreate":"ordersEdit")){toast("Сохранение запрещено лицензией");return;}
+            if(workFinance4222[0]!=null&&!workFinance4222[0].apply(true)){expandFinance498.run();return;}
 
             if(masterForm){try{if("Выполнен".equals(status.getSelectedItem().toString())){if(!"Выполнен".equals(old.optString("status"))&&!right495("editStatus495")){toast("Нет права закрывать заказ");return;}if(right495("editNotes495")&&notes.getText().toString().trim().isEmpty()){toast("Укажи проделанные работы");return;}if(tfRight496("tfEditPrice496")&&price.getText().toString().trim().isEmpty()){expandFinance498.run();price.requestFocus();toast("Укажи стоимость заказа (0, если бесплатно)");return;}if(tfRight496("tfEditCost496")&&expense.getText().toString().trim().isEmpty()){expandFinance498.run();expense.requestFocus();toast("Укажи расходы (0, если их нет)");return;}}JSONObject fin=new JSONObject();EditText[] inputs={price,expense};String[] fs={"priceCents496","costCents496"},rs={"tfEditPrice496","tfEditCost496"};for(int i=0;i<inputs.length;i++){String v=inputs[i].getText().toString().trim();if(tfRight496(rs[i])&&!v.isEmpty()){long cents=tfInputCents496(v);if(financeBase496[i].isEmpty()||cents!=tfInputCents496(financeBase496[i]))fin.put(fs[i],cents);}}saveTeamForm496(teamIdForm,teamAccountForm,teamRevForm,teamOwnerForm,status.getSelectedItem().toString(),problem.getText().toString(),notes.getText().toString(),fin);}catch(Exception e){toast("Проверь финансовые суммы");}return;}
 
@@ -3517,7 +3537,7 @@ public class MainActivity extends Activity {
                 o.put("priceSpecified", !price.getText().toString().trim().isEmpty());
                 o.put("expense", number(expense));
 
-                if(calc37[0]!=null)o.put("calc37",calc37[0]);
+                o.remove("workDraft4222"); // Incomplete form rows are local draft data only.
                 o.put("notes", notes.getText().toString());
                 o.put("updatedAt", System.currentTimeMillis());
 
