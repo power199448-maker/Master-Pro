@@ -55,7 +55,15 @@ public class ChatPushService413 extends FirebaseMessagingService {
     private static void save(Context c,String uid,String token){
         if(!allowed(c,uid)||token==null||token.isEmpty())return;
         android.content.SharedPreferences p=c.getSharedPreferences("mp_push413",0);
-        if(uid.equals(p.getString("uid",""))&&token.equals(p.getString("token",""))&&System.currentTimeMillis()-p.getLong("registered",0)<3600000L)return;
+        if(uid.equals(p.getString("uid",""))&&token.equals(p.getString("token",""))&&System.currentTimeMillis()-p.getLong("registered",0)<3600000L){
+            // Archive revokes the server token, so a recent local registration is not enough.
+            FirebaseFirestore.getInstance().collection("workPushDevices413").document(uid).get(com.google.firebase.firestore.Source.SERVER).addOnSuccessListener(doc->{if(allowed(c,uid)&&(!doc.exists()||!token.equals(doc.getString("token"))))writeToken4241(c,uid,token);});return;
+        }
+        writeToken4241(c,uid,token);
+    }
+    private static void writeToken4241(Context c,String uid,String token){
+        if(!allowed(c,uid))return;
+        android.content.SharedPreferences p=c.getSharedPreferences("mp_push413",0);
         Map<String,Object> data=new HashMap<>();data.put("token",token);
         FirebaseFirestore.getInstance().collection("workPushDevices413").document(uid).set(data).addOnSuccessListener(v->{if(allowed(c,uid)){p.edit().putString("uid",uid).putString("token",token).putLong("registered",System.currentTimeMillis()).apply();record(c,uid,"registration","Сервер подтвердил регистрацию");}}).addOnFailureListener(e->record(c,uid,"registration","Сервер не подтвердил регистрацию"));
     }
@@ -88,7 +96,11 @@ public class ChatPushService413 extends FirebaseMessagingService {
                 FirebaseFirestore.getInstance().collection("workChats411").document(room).collection("messages").document(id).get(com.google.firebase.firestore.Source.SERVER),4,java.util.concurrent.TimeUnit.SECONDS);
             if(!doc.exists()||Boolean.TRUE.equals(doc.getBoolean("deleted")))return;
             silent=Boolean.TRUE.equals(doc.getBoolean("silent4215"));
-        }catch(Exception ignored){ /* If verification fails, deliver quietly rather than risk unwanted sound. */ }
+        }catch(Exception error){
+            // A denied server read (including archived accounts) must not expose a queued push.
+            Throwable cause=error;while(cause!=null){if(cause instanceof com.google.firebase.firestore.FirebaseFirestoreException){com.google.firebase.firestore.FirebaseFirestoreException.Code code=((com.google.firebase.firestore.FirebaseFirestoreException)cause).getCode();if(code==com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED||code==com.google.firebase.firestore.FirebaseFirestoreException.Code.UNAUTHENTICATED)return;}Throwable next=cause.getCause();if(next==cause)break;cause=next;}
+            // Transient network errors retain the existing quiet fallback.
+        }
         if(!allowed(this,uid)||chatSettings.getLong(chatKey,0)>System.currentTimeMillis())return;
         boolean sound=!silent&&chatSettings.getBoolean(chatKey+":sound",true),vibration=!silent&&chatSettings.getBoolean(chatKey+":vibration",true);String selectedChannel=CHANNEL;if(!sound||!vibration){selectedChannel="mp_chat_421_"+(sound?"sound":"quiet")+"_"+(vibration?"vibrate":"still");NotificationChannel custom=new NotificationChannel(selectedChannel,"Чаты: "+(sound?"звук":"без звука")+", "+(vibration?"вибрация":"без вибрации"),NotificationManager.IMPORTANCE_HIGH);custom.enableVibration(vibration);if(!sound)custom.setSound(null,null);custom.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);nm.createNotificationChannel(custom);}
         Intent intent=new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(ROOM,room).putExtra(ACCOUNT,uid);
