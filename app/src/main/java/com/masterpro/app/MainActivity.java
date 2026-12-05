@@ -146,7 +146,9 @@ public class MainActivity extends Activity {
             }return;
         }
         if("Работа".equals(tab))tab=workTarget186();
-        if(page.equals(tab)&&main421())return;
+        if(page.equals(tab)&&main421()){
+            SwipePage473 prepared=takeHandoff195(tab);if(prepared!=null)attachPage499(prepared);return;
+        }
         int from=navIndex191(page),to=navIndex191(tab);
         boolean fromMain=cacheable499();
         if(searchTask41!=null){handler41.removeCallbacks(searchTask41);searchTask41=null;}
@@ -154,7 +156,7 @@ public class MainActivity extends Activity {
         if(fromMain)storePage499();else invalidate473();
         detailOrder451=-1;selected401.clear();settings39="";hideKeyboard();page=tab;expenseScreen42=false;selectedClient="";warrantyScreen=false;
         direction421=from>=0&&to>=0?Integer.compare(to,from):0;
-        SwipePage473 target=takePage499(tab);
+        SwipePage473 target=takeHandoff195(tab);if(target==null)target=takePage499(tab);
         if(target!=null){int dir=direction421;attachPage499(target);mainMotion190(dir);return;}
         tabRender499=true;
         try{render();}finally{tabRender499=false;}
@@ -171,6 +173,19 @@ public class MainActivity extends Activity {
     private android.animation.ValueAnimator settle471;
     private final Map<String,SwipePage473> ready473=new LinkedHashMap<>();
     private boolean tabRender499;
+    private SwipePage473 preparedPage195,handoffPage195;
+    private ChatPage195 preparedChat195,handoffChat195;
+    private SwipePage473 takeHandoff195(String tab){
+        SwipePage473 p=handoffPage195;
+        if(!suppressMotion471||p==null||undoOrder!=null||!main421()||!p.tab.equals(tab)||!p.key.equals(viewKey4())||p.stamp==null||!p.stamp.valid(tab)||p.r.getParent()!=null)return null;
+        handoffPage195=null;ready473.remove(tab);return p;
+    }
+    private final class ChatPage195 {
+        final LinearLayout shell;
+        final List<Object> stamp=chatListStamp195();
+        ChatPage195(LinearLayout v){shell=v;}
+        boolean valid(){return gestureAccess194()&&stamp.equals(chatListStamp195())&&shell.getParent()==null;}
+    }
     private PageStamp499 renderedStamp499;
     // Capture only state relevant to the main screens; never reuse after a data or access change.
     private class PageStamp499 {
@@ -236,8 +251,13 @@ public class MainActivity extends Activity {
     private void schedule473(){ }
     private final Runnable warm473=()->{};
     // Magic Motion 4.19.2: actual screen previews, independent of the detached page cache.
-    // The preview is never attached as a working screen and never starts cloud listeners.
+    // Prepare once, then promote the exact detached tree on a valid commit. No cloud listeners while detached.
     private Bitmap previewMain192(String route,int w,int full,int visibleHeight){
+        String tab="Работа".equals(route)?workTarget186():route;
+        SwipePage473 cached=ready473.get(tab);
+        if(undoOrder==null&&searchTask41==null&&cached!=null&&cached.stamp!=null&&cached.stamp.valid(tab)&&cached.r.getParent()==null&&cached.r.getWidth()==w&&cached.r.getHeight()==full){
+            preparedPage195=cached;previewAvatars192(cached.r);return snapshot192(cached.r,w,visibleHeight);
+        }
         SwipePage473 original=new SwipePage473();
         String client=selectedClient,settings=settings39;boolean warranty=warrantyScreen,expense=expenseScreen42;
         int order=detailOrder451,financeSection=financeSection173;boolean oldPreparing=preparing473;
@@ -245,14 +265,14 @@ public class MainActivity extends Activity {
         try{
             preparing473=true;page="Работа".equals(route)?workTarget186():route;
             selectedClient="";settings39="";warrantyScreen=false;expenseScreen42=false;detailOrder451=-1;
-            selected401.clear();selectedClients411.clear();list41=null;groups4=null;recentHome392=null;dailyAmount=null;dailyProfit444=null;dailyDate=null;homeDate393=null;dailyCosts457=null;
+            selected401.clear();selectedClients411.clear();list41=null;groups4=null;recentHome392=null;dailyAmount=null;dailyProfit444=null;dailyDate=null;homeDate393=null;dailyCosts457=null;top421=null;
             renderedKey4=viewKey4();root=vertical();root.setBackgroundColor(BG);
             LinearLayout header=vertical();header.setPadding(dp(14),dp(6),dp(14),dp(6));
             if("Главная".equals(page)){
                 header.addView(profileHeader186("Мастер PRO",cloudOwner48?"Владелец":"Мастер",false));
                 String month=new SimpleDateFormat("LLLL yyyy",new Locale("ru","RU")).format(new Date());
                 header.addView(text(month.substring(0,1).toUpperCase(new Locale("ru","RU"))+month.substring(1),24,true),new LinearLayout.LayoutParams(-1,-2));
-                header.addView(muted(homeDateText393(),12),new LinearLayout.LayoutParams(-1,dp(28)));
+                homeDate393=muted(homeDateText393(),12);header.addView(homeDate393,new LinearLayout.LayoutParams(-1,dp(28)));
             }else if(workPage186(page)){header.addView(profileHeader186("Работа",null,false));header.addView(workSelector186());}
             else if("Настройки".equals(page)){LinearLayout r=horizontal();r.setGravity(Gravity.CENTER_VERTICAL);r.addView(chatTool415(4,"Назад",()->onBackPressed()),new LinearLayout.LayoutParams(dp(44),dp(44)));r.addView(text(page,24,true),new LinearLayout.LayoutParams(0,-2,1));header.addView(r);}
             else header.addView(profileHeader186(page,null,false));
@@ -266,11 +286,14 @@ public class MainActivity extends Activity {
                 case "Настройки":settings();break;
                 default:dashboard();break;
             }
-            addNavigation();layoutPreview192(root,w,full);
+            installTop421(body421);addNavigation();layoutPreview192(root,w,full);
             int[] pos=positions41.get(renderedKey4);
             if(list41!=null&&pos!=null&&list41.getCount()>0){list41.setSelectionFromTop(Math.max(0,Math.min(pos[0],list41.getCount()-1)),pos[1]);layoutPreview192(root,w,full);}
             else if(mainScroll!=null)mainScroll.scrollTo(0,scroll4.getOrDefault(renderedKey4,0));
-            previewAvatars192(root);return snapshot192(root,w,visibleHeight);
+            updateTop421();if(top421!=null){top421.animate().cancel();top421.setAlpha(1f);}
+            layoutPreview192(root,w,full);previewAvatars192(root);
+            renderedStamp499=new PageStamp499();preparedPage195=new SwipePage473();
+            return snapshot192(root,w,visibleHeight);
         }finally{
             original.activate();selectedClient=client;settings39=settings;warrantyScreen=warranty;expenseScreen42=expense;detailOrder451=order;financeSection173=financeSection;
             selected401.clear();selected401.addAll(selected);selectedClients411.clear();selectedClients411.addAll(clientsSelected);preparing473=oldPreparing;
@@ -278,44 +301,44 @@ public class MainActivity extends Activity {
     }
     private void layoutPreview192(View v,int w,int h){v.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));v.layout(0,0,w,h);}
     private void previewAvatars192(View v){
-        if(v instanceof AvatarImage187){AvatarImage187 a=(AvatarImage187)v;AvatarWatch187 watch=avatarWatches187.get(a.key);if(watch!=null&&avatarAccess187(a.account))a.photo(watch.photo);}
+        if(v instanceof AvatarImage187){AvatarImage187 a=(AvatarImage187)v;AvatarWatch187 watch=avatarWatches187.get(a.key);if(avatarAccess187(a.account))a.photo(watch!=null?watch.photo:avatarCached195(a.account,a.key));}
         if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++)previewAvatars192(g.getChildAt(i));}
     }
     private Bitmap snapshot192(View v,int w,int h){
-        float ratio=Math.min(1f,Math.min(1080f/w,(float)Math.sqrt(1400000.0/(w*(double)h))));
+        float ratio=Math.min(1f,Math.min(1080f/w,(float)Math.sqrt(2700000.0/(w*(double)h))));
         Bitmap bitmap=Bitmap.createBitmap(Math.max(1,Math.round(w*ratio)),Math.max(1,Math.round(h*ratio)),Bitmap.Config.ARGB_8888);
         Canvas c=new Canvas(bitmap);c.drawColor(BG);c.scale(bitmap.getWidth()/(float)w,bitmap.getHeight()/(float)h);v.draw(c);return bitmap;
     }
     private final class MotionPreview192 extends View{
-        final Bitmap from,to;final int direction;float offset;final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+        final Bitmap from,to;final int direction;float offset;final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);final RectF frame=new RectF();
         MotionPreview192(Bitmap a,Bitmap b,int d){super(MainActivity.this);from=a;to=b;direction=d;setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);}
         @Override protected void onDraw(Canvas c){
-            c.drawColor(BG);float w=getWidth(),h=getHeight(),p=Math.min(1f,Math.abs(offset)/Math.max(1f,w));
-            // Full-width slide: reveal the actual next page immediately. Gentle depth only on the outgoing page.
-            float inset=h*.012f*p;paint.setAlpha(255);c.drawBitmap(from,null,new RectF(offset,inset,offset+w,h-inset),paint);
-            float x=offset+direction*w;c.drawBitmap(to,null,new RectF(x,0,x+w,h),paint);
+            c.drawColor(BG);float w=getWidth(),h=getHeight();
+            // Full size, opaque, same geometry from first frame to last. No scale snap.
+            frame.set(offset,0,offset+w,h);c.drawBitmap(from,null,frame,paint);
+            float x=offset+direction*w;frame.set(x,0,x+w,h);c.drawBitmap(to,null,frame,paint);
         }
     }
     private boolean beginSwipe471(int step,MotionEvent e){return beginSwipe192(step,e,false,null,root);}
     private boolean beginSwipe192(int step,MotionEvent e,boolean fromChat,Dialog dlg,LinearLayout source){
         String origin=fromChat?"Чаты":navRoute186(page),route=gestureTarget194(origin,step);
-        if(route==null||source==null||!source.isAttachedToWindow()||!cloudAllowed48||blocked36||editing||!localReady48||(!cloudOwner48&&elapsed493()>=leaseDeadline493))return false;
+        if(undoOrder!=null||route==null||source==null||!source.isAttachedToWindow()||!cloudAllowed48||blocked36||editing||!localReady48||(!cloudOwner48&&elapsed493()>=leaseDeadline493))return false;
         View nav=source.findViewWithTag(NAV_TAG191);if(nav==null||nav.getParent()!=source)return false;
         int w=source.getWidth(),h=nav.getTop(),full=source.getHeight();if(w<=0||h<=0||full<=h)return false;
         if(!(source.getParent() instanceof FrameLayout))return false;
         ViewGroup decor=(ViewGroup)source.getParent();
-        Bitmap old=null,next=null;
+        Bitmap old=null,next=null;preparedPage195=null;preparedChat195=null;
         try{
             for(int i=0;i<source.getChildCount()-1;i++){View v=source.getChildAt(i);v.animate().cancel();v.setAlpha(1f);v.setTranslationX(0);v.setTranslationY(0);v.setScaleX(1f);v.setScaleY(1f);}
             old=snapshot192(source,w,h);
-            if("Чаты".equals(route)){LinearLayout preview=buildChatList192(true);layoutPreview192(preview,w,full);previewAvatars192(preview);next=snapshot192(preview,w,h);}
+            if("Чаты".equals(route)){LinearLayout preview=buildChatList192(true);layoutPreview192(preview,w,full);previewAvatars192(preview);preparedChat195=new ChatPage195(preview);next=snapshot192(preview,w,h);}
             else next=previewMain192(route,w,full,h);
             MotionPreview192 overlay=new MotionPreview192(old,next,step);int[] r=new int[2],d=new int[2];source.getLocationOnScreen(r);decor.getLocationOnScreen(d);
             FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(w,h);lp.leftMargin=r[0]-d[0];lp.topMargin=r[1]-d[1];decor.addView(overlay,lp);
             overlay471=overlay;step471=step;width471=w;swipeTarget192=route;swipeOrigin192=origin;swipeFromChat192=fromChat;swipeDialog192=dlg;swipeAccount192=uid48;swipeOrder192=MagicNavOrder.encode(navOrder191());
             dragging471=true;offset471=0;
             return true;
-        }catch(RuntimeException|OutOfMemoryError ex){if(old!=null)old.recycle();if(next!=null)next.recycle();android.util.Log.w("MagicMotion","Preview unavailable",ex);return false;}
+        }catch(RuntimeException|OutOfMemoryError ex){preparedPage195=null;preparedChat195=null;if(old!=null)old.recycle();if(next!=null)next.recycle();android.util.Log.w("MagicMotion","Preview unavailable",ex);return false;}
     }
     private void moveSwipe471(float dx){
         offset471=MagicSwipe192.offset(dx,step471,width471);
@@ -339,16 +362,18 @@ public class MainActivity extends Activity {
     private void removePreview192(){
         MotionPreview192 v=overlay471;overlay471=null;if(v!=null&&v.getParent() instanceof ViewGroup)((ViewGroup)v.getParent()).removeView(v);
         // Do not recycle a bitmap potentially still referenced by the hardware renderer; GC releases both.
-        swipeTarget192="";swipeDialog192=null;
+        swipeTarget192="";swipeDialog192=null;preparedPage195=null;preparedChat195=null;
     }
     private void completeSwipe471(boolean commit){
         if(!settling471)return;settling471=false;settle471=null;
         String target=swipeTarget192,origin=swipeOrigin192;boolean fromChat=swipeFromChat192;
         boolean valid=cloudAllowed48&&!blocked36&&localReady48&&(cloudOwner48||elapsed493()<leaseDeadline493)&&swipeAccount192.equals(uid48)&&swipeOrder192.equals(MagicNavOrder.encode(navOrder191()))&&(fromChat?messenger411==swipeDialog192&&chatOpen411()&&chatRoom411.isEmpty():swipeOrigin192.equals(navRoute186(page))&&swipe421());
         valid=valid&&target.equals(gestureTarget194(origin,step471));
+        SwipePage473 incoming=preparedPage195;ChatPage195 chat=preparedChat195;
         removePreview192();
         if(commit&&valid&&!target.isEmpty()){
-            boolean old=suppressMotion471;suppressMotion471=true;try{commitGesture194(origin,target,fromChat);}finally{suppressMotion471=old;}
+            boolean old=suppressMotion471;suppressMotion471=true;handoffPage195=incoming;handoffChat195=chat;
+            try{commitGesture194(origin,target,fromChat);}finally{handoffPage195=null;handoffChat195=null;suppressMotion471=old;}
         }
         schedule473();
     }
@@ -435,7 +460,7 @@ public class MainActivity extends Activity {
             if(list41!=null){View first=list41.getChildAt(0);show=list41.getFirstVisiblePosition()>1||(first!=null&&-first.getTop()>dp(320));}
             else if(mainScroll!=null)show=mainScroll.getScrollY()>dp(320);
         }
-        if(show&&top421.getVisibility()!=View.VISIBLE){top421.setAlpha(0);top421.setVisibility(View.VISIBLE);top421.animate().alpha(1).setDuration(140).start();}
+        if(show&&top421.getVisibility()!=View.VISIBLE){top421.setVisibility(View.VISIBLE);if(preparing473||suppressMotion471||!motionEnabled47())top421.setAlpha(1f);else{top421.setAlpha(0);top421.animate().alpha(1).setDuration(140).start();}}
         else if(!show&&top421.getVisibility()==View.VISIBLE){top421.animate().cancel();top421.setVisibility(View.GONE);}
     }
     private void installTop421(FrameLayout host){
@@ -1719,6 +1744,9 @@ public class MainActivity extends Activity {
         cancelSwipe192();
         if(chatOpen411()&&chatSnapshot411!=null&&!chatRoom411.isEmpty())drawChatMessages411(false);
         if(!cloudAllowed48){showCloudGate48(cloudTitle48.isEmpty()?"Мастер PRO":cloudTitle48,cloudMessage48.isEmpty()?"Требуется проверка доступа":cloudMessage48);return;}
+        if(suppressMotion471&&!noticeScreen4973&&detailOrder451<0){
+            SwipePage473 prepared=takeHandoff195(page);if(prepared!=null){attachPage499(prepared);return;}
+        }
         if(!preparing473&&!tabRender499)invalidate473();
         if(noticeScreen4973){if(uid48.equals(noticeAccount4973)&&!blocked36){showNoticeScreen4973(false);return;}clearNotice4973();}
         if(detailOrder451>=0){renderOrder451();return;}
@@ -1847,6 +1875,7 @@ public class MainActivity extends Activity {
     // Magic Navigation: keep existing route IDs and permission checks; group them only in the UI.
     private void switchFromChats190(String tab){
         int direction=Integer.compare(navIndex191(tab),navIndex191("Чаты"));
+        if(suppressMotion471){switch421(tab,false);closeChatList186();return;}
         closeChatList186();switch421(tab,false);mainMotion190(direction);
     }
     private void closeChatList186(){Dialog d=messenger411;if(d!=null&&d.isShowing()&&chatRoom411.isEmpty())d.dismiss();}
@@ -4505,6 +4534,23 @@ public class MainActivity extends Activity {
     private boolean avatarAccess187(String account){return cloudAllowed48&&localReady48&&!blocked36&&db48!=null&&!isDestroyed()&&!account.isEmpty()&&account.equals(uid48)&&(cloudOwner48||elapsed493()<leaseDeadline493);}
     private boolean avatarEdit187(String account,String key){return avatarAccess187(account)&&key!=null&&!key.isEmpty()&&(cloudOwner48||key.equals(uid48)&&!"@owner".equals(key));}
     private final Map<String,AvatarWatch187> avatarWatches187=new HashMap<>();
+    private final android.util.LruCache<String,Bitmap> avatarCache195=new android.util.LruCache<String,Bitmap>(4*1024*1024){
+        @Override protected int sizeOf(String key,Bitmap value){return value.getAllocationByteCount();}
+    };
+    private final Map<String,Long> avatarCacheAt195=new HashMap<>();
+    private String avatarCacheKey195(String account,String key){return account+":"+key;}
+    private Bitmap avatarCached195(String account,String key){
+        if(!avatarAccess187(account)||key==null||key.isEmpty())return null;
+        String id=avatarCacheKey195(account,key);Long at=avatarCacheAt195.get(id);
+        if(at==null||android.os.SystemClock.elapsedRealtime()-at>30000L){avatarCache195.remove(id);avatarCacheAt195.remove(id);return null;}
+        return avatarCache195.get(id);
+    }
+    private void rememberAvatar195(String account,String key,Bitmap photo){
+        if(!avatarAccess187(account))return;String id=avatarCacheKey195(account,key);
+        if(photo==null){avatarCache195.remove(id);avatarCacheAt195.remove(id);return;}
+        avatarCache195.put(id,photo);avatarCacheAt195.put(id,android.os.SystemClock.elapsedRealtime());
+        avatarCacheAt195.keySet().retainAll(avatarCache195.snapshot().keySet());
+    }
     private String avatarPickAccount187="",avatarPickKey187="";
     private boolean avatarBusy187;
     private int avatarEpoch187;
@@ -4515,10 +4561,10 @@ public class MainActivity extends Activity {
         final String key,account;
         AvatarImage187(String k){super(MainActivity.this);key=k;account=uid48;setScaleType(ScaleType.CENTER_CROP);setBackground(shape(Color.TRANSPARENT,100));setOutlineProvider(new ViewOutlineProvider(){@Override public void getOutline(View v,Outline o){o.setOval(0,0,v.getWidth(),v.getHeight());}});setClipToOutline(true);setVisibility(INVISIBLE);setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);}
         void photo(Bitmap b){setImageBitmap(b);setVisibility(b==null?INVISIBLE:VISIBLE);}
-        @Override protected void onAttachedToWindow(){super.onAttachedToWindow();if(!avatarAccess187(account)||key==null||key.isEmpty())return;AvatarWatch187 w=avatarWatches187.get(key);if(w==null){w=new AvatarWatch187();avatarWatches187.put(key,w);final AvatarWatch187 entry=w;w.listener=db48.collection("profileAvatars187").document(key).addSnapshotListener((doc,error)->{if(avatarWatches187.get(key)!=entry||!avatarAccess187(account))return;if(error!=null||doc==null){entry.photo=null;}else{try{Blob data=doc.exists()?doc.getBlob("jpeg"):null;entry.photo=MagicAvatar187.decode(data==null?null:data.toBytes());}catch(RuntimeException ex){entry.photo=null;}}for(AvatarImage187 v:new ArrayList<>(entry.views))v.photo(entry.photo);});}w.views.add(this);photo(w.photo);}
-        @Override protected void onDetachedFromWindow(){AvatarWatch187 w=avatarWatches187.get(key);if(w!=null&&w.views.remove(this)&&w.views.isEmpty()){if(w.listener!=null)w.listener.remove();avatarWatches187.remove(key);}photo(null);super.onDetachedFromWindow();}
+        @Override protected void onAttachedToWindow(){super.onAttachedToWindow();if(!avatarAccess187(account)||key==null||key.isEmpty())return;AvatarWatch187 w=avatarWatches187.get(key);if(w==null){w=new AvatarWatch187();w.photo=avatarCached195(account,key);avatarWatches187.put(key,w);final AvatarWatch187 entry=w;w.listener=db48.collection("profileAvatars187").document(key).addSnapshotListener((doc,error)->{if(avatarWatches187.get(key)!=entry||!avatarAccess187(account))return;if(error!=null||doc==null){entry.photo=null;}else{try{Blob data=doc.exists()?doc.getBlob("jpeg"):null;entry.photo=MagicAvatar187.decode(data==null?null:data.toBytes());}catch(RuntimeException ex){entry.photo=null;}}rememberAvatar195(account,key,entry.photo);for(AvatarImage187 v:new ArrayList<>(entry.views))v.photo(entry.photo);});}w.views.add(this);photo(w.photo);}
+        @Override protected void onDetachedFromWindow(){AvatarWatch187 w=avatarWatches187.get(key);if(w!=null&&w.views.remove(this)&&w.views.isEmpty()){final AvatarWatch187 idle=w;cloudHandler48.postDelayed(()->{if(avatarWatches187.get(key)==idle&&idle.views.isEmpty()){if(idle.listener!=null)idle.listener.remove();avatarWatches187.remove(key);}},1000L);}photo(null);super.onDetachedFromWindow();}
     }
-    private void stopAvatars187(){avatarEpoch187++;for(AvatarWatch187 w:avatarWatches187.values()){if(w.listener!=null)w.listener.remove();for(AvatarImage187 v:w.views)v.photo(null);}avatarWatches187.clear();avatarPickAccount187="";avatarPickKey187="";avatarBusy187=false;}
+    private void stopAvatars187(){avatarEpoch187++;for(AvatarWatch187 w:avatarWatches187.values()){if(w.listener!=null)w.listener.remove();for(AvatarImage187 v:w.views)v.photo(null);}avatarWatches187.clear();avatarCache195.evictAll();avatarCacheAt195.clear();avatarPickAccount187="";avatarPickKey187="";avatarBusy187=false;}
     private void avatarMenu187(String key){if(!avatarEdit187(uid48,key)||avatarBusy187)return;final String account=uid48;dialog4().setTitle("Аватар профиля").setItems(new String[]{"Выбрать фотографию","Удалить аватар"},(d,i)->{if(!avatarEdit187(account,key)||avatarBusy187)return;if(i==0){avatarPickAccount187=account;avatarPickKey187=key;Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("image/*");try{startActivityForResult(pick,84187);}catch(Exception ex){avatarPickAccount187="";avatarPickKey187="";toast("Не удалось открыть галерею");}}else dialog4().setTitle("Удалить аватар?").setNegativeButton("Отмена",null).setPositiveButton("Удалить",(x,y)->writeAvatar187(account,key,null)).show();}).show();}
     private void avatarResult187(int result,Intent data){String account=avatarPickAccount187,key=avatarPickKey187;avatarPickAccount187="";avatarPickKey187="";if(result!=RESULT_OK||data==null||data.getData()==null||!avatarEdit187(account,key)||avatarBusy187)return;Uri uri=data.getData();final int epoch=avatarEpoch187;avatarBusy187=true;new Thread(()->{try{byte[] jpeg=MagicAvatar187.prepare(getContentResolver(),uri);runOnUiThread(()->{if(epoch!=avatarEpoch187||!avatarEdit187(account,key))return;avatarBusy187=false;writeAvatar187(account,key,jpeg);});}catch(Exception ex){runOnUiThread(()->{if(epoch==avatarEpoch187&&avatarAccess187(account)){avatarBusy187=false;toast("Не удалось обработать фотографию");}});}},"mp-avatar187").start();}
     private void writeAvatar187(String account,String key,byte[] jpeg){if(!avatarEdit187(account,key)||avatarBusy187)return;avatarBusy187=true;final int epoch=avatarEpoch187;DocumentReference ref=db48.collection("profileAvatars187").document(key);db48.runTransaction(tx->{tx.get(ref);if(jpeg==null)tx.delete(ref);else{Map<String,Object> fields=new HashMap<>();fields.put("jpeg",Blob.fromBytes(jpeg));fields.put("at",FieldValue.serverTimestamp());tx.set(ref,fields);}return null;}).addOnCompleteListener(t->{if(epoch!=avatarEpoch187||!avatarAccess187(account))return;avatarBusy187=false;toast(t.isSuccessful()?(jpeg==null?"Аватар удалён":"Аватар сохранён"):"Не удалось сохранить аватар. Проверьте сеть и правила Firebase.");});}
@@ -5419,7 +5465,7 @@ public class MainActivity extends Activity {
     private void downloadUpdate416(String account,MagicUpdate416.Meta m){if(!updateAlive416(account))return;runUpdate416("Загрузка обновления",(u,a,p)->u.download(a,m,p),f->{updateHistory417("APK загружен: "+m.version);if(updateReady416!=null)updateReady416.delete();updateReady416=f;updateReadyAccount416=account;installUpdate416();});}
     private void installUpdate416(){if(updateReady416==null||!updateAlive416(updateReadyAccount416))return;try{if(!getPackageManager().canRequestPackageInstalls()){dialog4().setTitle("Разрешение установки").setMessage("Разрешите установку из Мастер PRO, затем подтвердите обновление.").setNegativeButton("Отмена",null).setPositiveButton("Открыть настройки",(d,w)->{try{startActivityForResult(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())),MagicUpdate416.PERMISSION);}catch(Exception e){toast("Откройте настройки установки вручную");}}).show();return;}updater416().install(updateReady416);}catch(Exception e){toast("Не удалось запустить установку APK");updatePrompt416="";}}
     private void teamVersions416(){if(!cloudOwner48)return;String account=uid48;db48.collection(MagicUpdate416.VERSIONS).get(Source.SERVER).addOnCompleteListener(t->{if(!updateAlive416(account)||!cloudOwner48)return;if(!t.isSuccessful()){toast("Не удалось получить версии команды");return;}LinearLayout panel=vertical();panel.setPadding(dp(20),dp(8),dp(20),dp(12));Map<String,DocumentSnapshot> map=new HashMap<>();for(DocumentSnapshot d:t.getResult())map.put(d.getId(),d);row434(panel,7,"Владелец",version434(),BLUE);for(DocumentSnapshot u:profiles495.values()){DocumentSnapshot d=map.get(u.getId());String v=d==null?"Нет сведений":d.getString("version");Long code=d==null?null:d.getLong("code");if(code!=null&&updateMeta416!=null&&testMeta417==null&&code<updateMeta416.code)v+=" · обновить";if(d!=null&&d.getTimestamp("at")!=null)v+=" · "+formatDate(d.getTimestamp("at").toDate(),"dd.MM HH:mm");row434(panel,7,masterName495(u),v==null?"Нет сведений":v,DARK);}ScrollView sc=new ScrollView(this);sc.addView(panel);dialog4().setTitle("Версии приложений команды").setView(sc).setPositiveButton("Закрыть",null).show();});}
-    private void about434(){LinearLayout h=card(content);pearl496(h);h.setGravity(Gravity.CENTER);ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.masterpro_brand_mark);h.addView(logo,new LinearLayout.LayoutParams(dp(88),dp(88)));h.addView(center456("Мастер PRO",28,true));h.addView(center456("Управление заказами и командой",14,false));h.addView(center456("Magic Gesture Control · "+version434(),14,true));LinearLayout c=card(content);row434(c,7,"Версия приложения",version434(),BLUE);row434(c,7,"Номер сборки",build434(),DARK);row434(c,4,"Облачная платформа","Firebase Firestore",DARK);row434(c,0,"Платформа","Android "+android.os.Build.VERSION.RELEASE,DARK);row434(c,5,"Тариф проекта","Spark (настроен)",DARK);updateSection416();LinearLayout a=card(content);a.addView(secondary("История обновлений",()->dialog4().setTitle("История обновлений").setMessage("4.19.4 · Magic Gesture Control\n4.19.3 · Magic Voice Feedback\n4.19.2 · Magic Interactive Motion\n4.19.1 · Magic Custom Navigation\n4.19.0 · Magic Motion\n4.18.9 · Magic Telegram Style\n4.18.8 · Magic Messenger Pro\n4.18.7 · Magic Profile\n4.18.6 · Magic Navigation\n4.18.5 · Magic Login Info\n4.18.4 · Magic Downloads Share\n4.18.3 · Magic Share Fix\n4.18.2 · Magic App Share\n4.18.1 · Magic Reliability\n4.18.0 · Magic Performance 2.0\n4.17.6 · Magic Deep Chat\n4.17.5 · Magic Client Report & Finance Consistency\n4.17.4 · Magic Finance Fix\n4.17.3 · Magic Finance Pro\n4.17.2 · Magic Smart Trash\n4.17.1 · Magic Update 2.0\n4.17.0 · Magic Diagnostics (в составе 4.17.1)\n4.16.3 · Magic Update Test\n4.16.2 · Magic Launch Polish\n4.16.1 · Magic ZIP Update\n4.16.0 · Magic Auto Update\n4.15.4 · Magic Welcome\n4.15.3 · Magic Security & Quality\n4.15.2 · Magic Security (в составе 4.15.3)\n4.15.1 · Magic Stability\n4.15.0 · Magic Performance\n4.14.6 · Magic Navigation Pro\n4.14.5 · Magic Design System\n4.14.4 · Magic Master Access\n4.14.3 · Magic Order Cards\n4.14.2 · Magic Unified Chat Style\n4.14.1 · Magic Chat Navigation\n4.14.0 · Magic Order Connect\n4.13.9 · Magic Identity 2\n4.13.6 · Magic Unified Launch\n4.13.5 · Magic Smart Sync\n4.13.4 · Magic System Center\n4.13.3 · Magic Identity\n4.13.2 · Magic Storage Pro\n4.13.1 · Magic Photo Zoom\n4.13.0 · Magic Attachments\n4.12.0 · Magic Voice\n4.11.5 · Magic Messenger UI Pro\n4.11.3 · Magic Messenger Notifications").setPositiveButton("Закрыть",null).show()));a.addView(secondary("Возможности приложения",()->dialog4().setTitle("Мастер PRO").setMessage("Заказы, клиенты, финансы, управление командой, рабочий мессенджер, голосовые сообщения, фото, документы и уведомления. Рабочая база хранится на устройстве и синхронизируется с Firestore при доступном соединении. Переписка хранится в облаке; резервные копии рабочих данных — отдельно на устройстве или в выбранном файле.").setPositiveButton("Закрыть",null).show()));}
+    private void about434(){LinearLayout h=card(content);pearl496(h);h.setGravity(Gravity.CENTER);ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.masterpro_brand_mark);h.addView(logo,new LinearLayout.LayoutParams(dp(88),dp(88)));h.addView(center456("Мастер PRO",28,true));h.addView(center456("Управление заказами и командой",14,false));h.addView(center456("Magic Smooth Motion · "+version434(),14,true));LinearLayout c=card(content);row434(c,7,"Версия приложения",version434(),BLUE);row434(c,7,"Номер сборки",build434(),DARK);row434(c,4,"Облачная платформа","Firebase Firestore",DARK);row434(c,0,"Платформа","Android "+android.os.Build.VERSION.RELEASE,DARK);row434(c,5,"Тариф проекта","Spark (настроен)",DARK);updateSection416();LinearLayout a=card(content);a.addView(secondary("История обновлений",()->dialog4().setTitle("История обновлений").setMessage("4.19.4 · Magic Smooth Motion\n4.19.3 · Magic Voice Feedback\n4.19.2 · Magic Interactive Motion\n4.19.1 · Magic Custom Navigation\n4.19.0 · Magic Motion\n4.18.9 · Magic Telegram Style\n4.18.8 · Magic Messenger Pro\n4.18.7 · Magic Profile\n4.18.6 · Magic Navigation\n4.18.5 · Magic Login Info\n4.18.4 · Magic Downloads Share\n4.18.3 · Magic Share Fix\n4.18.2 · Magic App Share\n4.18.1 · Magic Reliability\n4.18.0 · Magic Performance 2.0\n4.17.6 · Magic Deep Chat\n4.17.5 · Magic Client Report & Finance Consistency\n4.17.4 · Magic Finance Fix\n4.17.3 · Magic Finance Pro\n4.17.2 · Magic Smart Trash\n4.17.1 · Magic Update 2.0\n4.17.0 · Magic Diagnostics (в составе 4.17.1)\n4.16.3 · Magic Update Test\n4.16.2 · Magic Launch Polish\n4.16.1 · Magic ZIP Update\n4.16.0 · Magic Auto Update\n4.15.4 · Magic Welcome\n4.15.3 · Magic Security & Quality\n4.15.2 · Magic Security (в составе 4.15.3)\n4.15.1 · Magic Stability\n4.15.0 · Magic Performance\n4.14.6 · Magic Navigation Pro\n4.14.5 · Magic Design System\n4.14.4 · Magic Master Access\n4.14.3 · Magic Order Cards\n4.14.2 · Magic Unified Chat Style\n4.14.1 · Magic Chat Navigation\n4.14.0 · Magic Order Connect\n4.13.9 · Magic Identity 2\n4.13.6 · Magic Unified Launch\n4.13.5 · Magic Smart Sync\n4.13.4 · Magic System Center\n4.13.3 · Magic Identity\n4.13.2 · Magic Storage Pro\n4.13.1 · Magic Photo Zoom\n4.13.0 · Magic Attachments\n4.12.0 · Magic Voice\n4.11.5 · Magic Messenger UI Pro\n4.11.3 · Magic Messenger Notifications").setPositiveButton("Закрыть",null).show()));a.addView(secondary("Возможности приложения",()->dialog4().setTitle("Мастер PRO").setMessage("Заказы, клиенты, финансы, управление командой, рабочий мессенджер, голосовые сообщения, фото, документы и уведомления. Рабочая база хранится на устройстве и синхронизируется с Firestore при доступном соединении. Переписка хранится в облаке; резервные копии рабочих данных — отдельно на устройстве или в выбранном файле.").setPositiveButton("Закрыть",null).show()));}
     private String diagnosticAccount417="",diagnosticExport417="",diagnosticReport417="";
     private boolean diagnosticBusy417;
     private long diagnosticAt417;
@@ -5668,7 +5714,7 @@ public class MainActivity extends Activity {
         if(settings39.isEmpty()){
             LinearLayout brand=horizontal(); brand.setBackground(shape(0xff193a70,16)); brand.setPadding(dp(12),dp(12),dp(12),dp(12));
             ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.masterpro_brand_mark); logo.setBackground(shape(0xfff4f7fc,14)); brand.addView(logo,new LinearLayout.LayoutParams(dp(48),dp(48)));
-            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия "+version434()+" Magic Gesture Control",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
+            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия "+version434()+" Magic Smooth Motion",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
             LinearLayout accountGroup=settingsGroup39("Google Cloud");settingsRow39(accountGroup,4,"Учётная запись","Google · "+(cloudOwner48?"Владелец":"Мастер"));
             if(cloudOwner48)settingsRow39(accountGroup,4,"Управление доступом","Мастера, лицензии и блокировка");
             if(cloudOwner48){settingsRow39(accountGroup,4,"Облачное хранилище","Оценка и очистка переписки");settingsRow39(accountGroup,4,"Диагностика системы","Состояние сервисов и технический отчёт");}
@@ -6533,7 +6579,9 @@ public class MainActivity extends Activity {
             else if(a==MotionEvent.ACTION_UP&&track){track=false;float dx=e.getX()-gx,dy=e.getY()-gy;if(gestureAccess194()&&chatRoom411.isEmpty()&&Math.abs(dx)>dp(72)&&Math.abs(dx)>1.8f*Math.abs(dy)){String next=gestureTarget194("Чаты",dx>0?-1:1);if(next!=null){MotionEvent cancel=MotionEvent.obtain(e);cancel.setAction(MotionEvent.ACTION_CANCEL);super.dispatchTouchEvent(cancel);cancel.recycle();commitGesture194("Чаты",next,true);return true;}}}
             return super.dispatchTouchEvent(e);
         }
-        @Override public void onBackPressed(){if(swipeDialog192==this){cancelSwipe192();return;}if(voiceStarted193){voiceHaptic193(2);finishVoice412(false);return;}if(emojiOpen189()){hideEmoji189();return;}if(searching415){showSearch415(false);return;}if(!chatRoom411.isEmpty()){showChatList411();return;}super.onBackPressed();}};messenger411=d;d.setOnDismissListener(x->{if(swipeDialog192==d)cancelSwipe192();if(messenger411==d){stopChatRoom411();messenger411=null;chatList411=null;chatBadge411();}});d.show();Window w=d.getWindow();if(w!=null){w.setLayout(-1,-1);w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);w.setStatusBarColor(BG);w.setNavigationBarColor(BG);w.getDecorView().setSystemUiVisibility(darkMode?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);}showChatList411();}
+        @Override public void onBackPressed(){if(swipeDialog192==this){cancelSwipe192();return;}if(voiceStarted193){voiceHaptic193(2);finishVoice412(false);return;}if(emojiOpen189()){hideEmoji189();return;}if(searching415){showSearch415(false);return;}if(!chatRoom411.isEmpty()){showChatList411();return;}super.onBackPressed();}};messenger411=d;d.setOnDismissListener(x->{if(swipeDialog192==d)cancelSwipe192();if(messenger411==d){stopChatRoom411();messenger411=null;chatList411=null;chatBadge411();}});Window w=d.getWindow();if(w!=null){w.setWindowAnimations(0);w.setLayout(-1,-1);w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);w.setStatusBarColor(BG);w.setNavigationBarColor(BG);w.getDecorView().setSystemUiVisibility(darkMode?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);}
+        installChatList195(d);d.show();if(w!=null)w.setLayout(-1,-1);
+    }
     private LinearLayout chatShell411(String title,String subtitle,Runnable back,View leading){
         LinearLayout shell=vertical();
         shell.setBackgroundColor(BG);
@@ -6660,10 +6708,17 @@ public class MainActivity extends Activity {
     private void showChatList411(){
         if(!chatOpen411())return;
         cancelSwipe192();
-        stopChatRoom411();
-        chatTitle411=null;LinearLayout shell=buildChatList192(false);
-        shell.setFocusableInTouchMode(true);messenger411.setContentView(shell);shell.requestFocus();
-        drawChatList411();
+        installChatList195(messenger411);
+    }
+    private void installChatList195(Dialog dialog){
+        stopChatRoom411();chatTitle411=null;
+        ChatPage195 candidate=handoffChat195;handoffChat195=null;
+        boolean reuse=suppressMotion471&&candidate!=null&&candidate.valid();
+        LinearLayout shell=reuse?candidate.shell:buildChatList192(false);
+        chatList411=(LinearLayout)shell.findViewWithTag("chatList195");
+        if(!reuse)fillChatList192(chatList411);
+        shownChatStamp195=chatListStamp195();
+        shell.setFocusableInTouchMode(true);dialog.setContentView(shell);shell.requestFocus();
     }
     private LinearLayout buildChatList192(boolean preview){
         LinearLayout shell=vertical();shell.setBackgroundColor(BG);
@@ -6677,21 +6732,30 @@ public class MainActivity extends Activity {
         search.setText(chatSearch411);
         search.setSingleLine(true);
         search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
-        if(!preview)search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int b,int c){chatSearch411=s==null?"":s.toString();drawChatList411();}public void afterTextChanged(Editable s){}});
+        search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int b,int c){if(!search.isAttachedToWindow()||!chatOpen411()||!chatRoom411.isEmpty())return;chatSearch411=s==null?"":s.toString();drawChatList411();}public void afterTextChanged(Editable s){}});
         head.addView(search,new LinearLayout.LayoutParams(-1,dp(46)));
         shell.addView(head);
         ScrollView scroll=new ScrollView(this);
         LinearLayout list=vertical();
-        list.setPadding(dp(12),dp(0),dp(12),dp(12));
+        list.setTag("chatList195");list.setPadding(dp(12),dp(0),dp(12),dp(12));
         scroll.addView(list);
         shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         shell.addView(navigation186(true));
         if(preview)fillChatList192(list);else chatList411=list;
         return shell;
     }
+    private List<Object> shownChatStamp195=Collections.emptyList();
+    private List<Object> chatListStamp195(){
+        List<Object> stamp=new ArrayList<>();stamp.add(uid48);stamp.add(cloudOwner48);stamp.add(darkMode);stamp.add(chatSearch411);
+        ArrayList<String> rooms=new ArrayList<>(chatNames411.keySet());Collections.sort(rooms);
+        for(String room:rooms){DocumentSnapshot last=chatLatest411.get(room);
+            stamp.add(Arrays.asList(room,chatNames411.get(room),chatPreview411(room,last),last==null?0L:chatMillis411(last.getTimestamp("at")),chatUnreadRoom411(room),localChatPin188(room),presenceOnline412(room)));
+        }return stamp;
+    }
     private void drawChatList411(){
         if(!chatOpen411()||chatList411==null||!chatRoom411.isEmpty())return;
-        fillChatList192(chatList411);
+        List<Object> stamp=chatListStamp195();if(stamp.equals(shownChatStamp195))return;
+        fillChatList192(chatList411);shownChatStamp195=stamp;
     }
     private void fillChatList192(LinearLayout list){
         list.removeAllViews();
