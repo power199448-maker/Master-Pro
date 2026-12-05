@@ -44,6 +44,56 @@ public class MainActivity extends Activity {
     private int studioAccent423,studioDensity423=1,studioFont423=1,studioBackdrop423;
     private boolean studioFilled423,studioHaptic423=true,studioMotion423=true;
     private boolean studioAmoled423;
+    private final StudioHaptics4231 studioHaptics4231=new StudioHaptics4231(this,()->studioHaptic423);
+    private final StudioHaptics4231.TapTracker mainTap4231=new StudioHaptics4231.TapTracker();
+    private static final String HAPTIC_CONTROL_4231="magic_haptic_control_4231";
+    private View hapticTarget4231(View decor,MotionEvent e){
+        if(decor==null)return null;
+        int[] xy=new int[2];decor.getRootView().getLocationOnScreen(xy);
+        View hit=copyHit499(decor,e.getRawX()-xy[0],e.getRawY()-xy[1]);
+        for(View v=hit;v!=null;){
+            // Text cursor, keyboard, sliders and microphone have their own gestures.
+            if(!v.isEnabled()||v==voiceButton412||HAPTIC_CONTROL_4231.equals(v.getTag())||v instanceof EditText||v instanceof SeekBar)return null;
+            if(v instanceof AdapterView){
+                AdapterView<?> list=(AdapterView<?>)v;
+                if(v instanceof AbsListView){int[] pos=new int[2];v.getLocationOnScreen(pos);if(((AbsListView)v).pointToPosition((int)(e.getRawX()-pos[0]),(int)(e.getRawY()-pos[1]))==AdapterView.INVALID_POSITION)return null;}
+                if(list.getOnItemClickListener()!=null||v instanceof Spinner)return v;
+            }
+            if(v.isClickable()&&!(v instanceof ScrollView)&&!(v instanceof HorizontalScrollView)&&!(v instanceof AdapterView))return v;
+            android.view.ViewParent parent=v.getParent();v=parent instanceof View?(View)parent:null;
+        }
+        return null;
+    }
+    private boolean hapticDispatch4231(View decor,StudioHaptics4231.TapTracker tracker,MotionEvent e,java.util.function.BooleanSupplier dispatch){
+        int action=e.getActionMasked();
+        View candidate=(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_UP)&&studioHaptic423?hapticTarget4231(decor,e):null;
+        View tap=tracker.observe(e,candidate,studioHaptic423,ViewConfiguration.get(this).getScaledTouchSlop());
+        boolean handled=dispatch.getAsBoolean();
+        if(handled&&tap!=null)studioHaptics4231.pulse(tap,StudioHaptics4231.TAP);
+        return handled;
+    }
+    private class HapticDialog4231 extends Dialog {
+        private final StudioHaptics4231.TapTracker tap4231=new StudioHaptics4231.TapTracker();
+        HapticDialog4231(Context context){super(context);}
+        HapticDialog4231(Context context,int theme){super(context,theme);}
+        @Override public boolean dispatchTouchEvent(MotionEvent e){return hapticDispatch4231(getWindow().getDecorView(),tap4231,e,()->super.dispatchTouchEvent(e));}
+    }
+    private void hapticAlert4231(AlertDialog dialog){
+        Window window=dialog.getWindow();if(window==null)return;
+        final Window.Callback delegate=window.getCallback();if(delegate==null)return;
+        final StudioHaptics4231.TapTracker tracker=new StudioHaptics4231.TapTracker();
+        // Forward all Window.Callback methods untouched except observation of touch dispatch.
+        window.setCallback((Window.Callback)java.lang.reflect.Proxy.newProxyInstance(MainActivity.class.getClassLoader(),new Class<?>[]{Window.Callback.class},(proxy,method,args)->{
+            if("dispatchTouchEvent".equals(method.getName())&&args!=null&&args.length==1&&args[0] instanceof MotionEvent){MotionEvent e=(MotionEvent)args[0];return hapticDispatch4231(window.getDecorView(),tracker,e,()->delegate.dispatchTouchEvent(e));}
+            try{return method.invoke(delegate,args);}catch(java.lang.reflect.InvocationTargetException x){throw x.getCause();}
+        }));
+    }
+    private void hapticTest4231(){
+        if(!studioHaptic423){toast("Сначала включите тактильную отдачу");return;}
+        boolean requested=studioHaptics4231.pulse(getWindow().getDecorView(),StudioHaptics4231.TEST);
+        if(!requested)toast("Вибрация недоступна. Проверьте настройки телефона");
+        else if(android.provider.Settings.System.getInt(getContentResolver(),android.provider.Settings.System.HAPTIC_FEEDBACK_ENABLED,1)==0)toast("Запрос отправлен. Включите системный тактильный отклик, если вибрации нет");
+    }
     private android.content.SharedPreferences studioPrefs423(){return getSharedPreferences("magic_design_studio_423",MODE_PRIVATE);}
     private String studioTheme423(){return studioPrefs423().getString("theme",getSharedPreferences("masterpro",MODE_PRIVATE).getString("theme26","Системная"));}
     private boolean studioDark423(String theme){
@@ -174,8 +224,9 @@ public class MainActivity extends Activity {
     }
     private void commitGesture194(String origin,String target,boolean fromChat){
         if(!gestureAccess194()||target==null)return;
-        if(fromChat){if(!"Чаты".equals(origin)||!chatOpen411()||!chatRoom411.isEmpty()||"Настройки".equals(target))return;switchFromChats190(target);return;}
+        if(fromChat){if(!"Чаты".equals(origin)||!chatOpen411()||!chatRoom411.isEmpty()||"Настройки".equals(target))return;studioHaptics4231.pulse(getWindow().getDecorView(),StudioHaptics4231.TAP);switchFromChats190(target);return;}
         if(!origin.equals(navRoute186(page))||!swipe421())return;
+        studioHaptics4231.pulse(getWindow().getDecorView(),StudioHaptics4231.TAP);
         if("Настройки".equals(target)){if("Главная".equals(origin))settingsFrom187(false);return;}
         if("Настройки".equals(origin)&&"Главная".equals(target)){
             Nav466 prior=history466.peekLast();
@@ -484,6 +535,9 @@ public class MainActivity extends Activity {
     private String gestureOrigin194="";
     private void settingsFrom187(boolean fromChat){if(fromChat)closeChatList186();captureChatList186=fromChat;try{switch421("Настройки",false);}finally{captureChatList186=false;}}
     @Override public boolean dispatchTouchEvent(MotionEvent e){
+        return hapticDispatch4231(getWindow().getDecorView(),mainTap4231,e,()->dispatchMainTouch4231(e));
+    }
+    private boolean dispatchMainTouch4231(MotionEvent e){
         copyObserve499(e);
         int action=e.getActionMasked();
         if(settling471){if(action!=MotionEvent.ACTION_DOWN)return true;if(settle471!=null)settle471.end();else completeSwipe471(commit472);}
@@ -554,7 +608,7 @@ public class MainActivity extends Activity {
     private String attentionPhone434(JSONObject o){ArrayList<String> numbers=phoneNumbers(o.optString("phone", ""));return numbers.isEmpty()?"Контакты не указаны":prettyPhone4(numbers.get(0));}
     private String prettyPhones4(String value){ArrayList<String> out=new ArrayList<>();for(String n:phoneNumbers(value))out.add(prettyPhone4(n));return android.text.TextUtils.join("; ",out);}
     private AlertDialog.Builder dialog4(){return new AlertDialog.Builder(this,darkMode?R.style.MagicAlertDark:R.style.MagicAlertLight){
-        @Override public AlertDialog create(){AlertDialog d=super.create();dialogMotion47(d);if(!cloudOwner48)teamDialogs493.add(d);return d;}
+        @Override public AlertDialog create(){AlertDialog d=super.create();hapticAlert4231(d);dialogMotion47(d);if(!cloudOwner48)teamDialogs493.add(d);return d;}
         @Override public AlertDialog show(){AlertDialog d=create();d.show();return d;}
     };}
 
@@ -2003,7 +2057,7 @@ public class MainActivity extends Activity {
         // A local-only drag: no message data and no global drag flags.
         if(item.startDragAndDrop(ClipData.newPlainText("Мастер PRO",""),new View.DragShadowBuilder(item),drag,0)){
             tracking421=false;gestureOrigin194="";copyTarget499=null;
-            if(studioHaptic423)item.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            studioHaptics4231.pulse(item,StudioHaptics4231.ACTION);
         }else toast("Удерживайте вкладку и переместите её");
         return true;
     }
@@ -2353,7 +2407,7 @@ public class MainActivity extends Activity {
         content.setFocusableInTouchMode(true); content.requestFocus();
     }
     private void filterDialog391(){
-        hideKeyboard(); final Dialog dialog=new Dialog(this); LinearLayout panel=vertical(); panel.setPadding(dp(20),dp(12),dp(20),dp(16)); panel.setBackground(shape(surface,16));
+        hideKeyboard(); final Dialog dialog=new HapticDialog4231(this); LinearLayout panel=vertical(); panel.setPadding(dp(20),dp(12),dp(20),dp(16)); panel.setBackground(shape(surface,16));
         panel.addView(text("Фильтры и сортировка",20,true));
         Spinner status=spinner(panel,"Статус заказа",filters,filter); String[] sorts={"Сначала новые","Сначала старые","Умная сортировка"}; Spinner sort=spinner(panel,"Сортировка",sorts,sort34);
         panel.addView(button("Применить",()->{selected401.clear();filter=(String)status.getSelectedItem();sort34=(String)sort.getSelectedItem();prefs().edit().putString("filter34",filter).putString("sort34",sort34).apply();orderScroll=0;dialog.dismiss();render();}));
@@ -5936,8 +5990,8 @@ public class MainActivity extends Activity {
         LinearLayout row=horizontal();row.setMinimumHeight(dp(48));row.addView(text(label,15,false),new LinearLayout.LayoutParams(0,-2,1));TextView value=text(names[Math.max(0,Math.min(names.length-1,selected))]+" ›",13,true);value.setTextColor(BLUE);row.addView(value);row.setFocusable(true);row.setOnClickListener(v->dialog4().setTitle(label).setSingleChoiceItems(names,selected,(d,i)->{d.dismiss();choose.accept(i);}).setNegativeButton("Отмена",null).show());parent.addView(row);
     }
     private void studioSet423(String key,int value){studioPrefs423().edit().putInt(key,value).apply();recreate();}
-    private void studioToggle423(LinearLayout parent,String title,boolean value,java.util.function.Consumer<Boolean> action){
-        if(parent.getChildCount()>0)line454(parent);Switch sw=new Switch(this);sw.setText(title);sw.setTextColor(DARK);sw.setTextSize(15);sw.setMinHeight(dp(48));sw.setChecked(value);sw.setOnCheckedChangeListener((v,on)->action.accept(on));parent.addView(sw);
+    private Switch studioToggle423(LinearLayout parent,String title,boolean value,java.util.function.Consumer<Boolean> action){
+        if(parent.getChildCount()>0)line454(parent);Switch sw=new Switch(this);sw.setText(title);sw.setTextColor(DARK);sw.setTextSize(15);sw.setMinHeight(dp(48));sw.setChecked(value);sw.setOnCheckedChangeListener((v,on)->action.accept(on));parent.addView(sw);return sw;
     }
     private void studioTime423(LinearLayout parent,String label,String key,int fallback){
         int value=studioPrefs423().getInt(key,fallback);if(parent.getChildCount()>0)line454(parent);LinearLayout row=horizontal();row.setMinimumHeight(dp(48));row.addView(text(label,15,false),new LinearLayout.LayoutParams(0,-2,1));TextView t=text(String.format(Locale.ROOT,"%02d:%02d ›",value/60,value%60),15,true);t.setTextColor(BLUE);row.addView(t);row.setOnClickListener(v->new TimePickerDialog(this,(picker,h,m)->{int next=h*60+m;String other=key.equals("night")?"day":"night";if(next==studioPrefs423().getInt(other,key.equals("night")?420:1320)){toast("Время начала и окончания должно отличаться");return;}studioPrefs423().edit().putInt(key,next).apply();recreate();},value/60,value%60,true).show());parent.addView(row);
@@ -5960,7 +6014,9 @@ public class MainActivity extends Activity {
         if(studioAmoled423)style.addView(muted("AMOLED имеет приоритет над выбранным фоном.",12));
         line454(style);TextView statusesRow=text("Цвета статусов заказов  ›",15,false);statusesRow.setMinHeight(dp(48));statusesRow.setGravity(Gravity.CENTER_VERTICAL);statusesRow.setOnClickListener(v->studioStatuses423());style.addView(statusesRow);
         LinearLayout motion=settingsGroup39("Управление интерфейсом");
-        studioToggle423(motion,"Тактильная отдача",studioHaptic423,on->{studioHaptic423=on;studioPrefs423().edit().putBoolean("haptic",on).apply();});
+        Switch hapticSwitch=studioToggle423(motion,"Тактильная отдача",studioHaptic423,on->{studioHaptic423=on;studioPrefs423().edit().putBoolean("haptic",on).apply();if(on)hapticTest4231();});
+        hapticSwitch.setTag(HAPTIC_CONTROL_4231);hapticSwitch.setHapticFeedbackEnabled(false);
+        Button hapticTest=secondary("Проверить вибрацию",this::hapticTest4231);hapticTest.setTag(HAPTIC_CONTROL_4231);motion.addView(hapticTest);
         studioToggle423(motion,"Анимации переходов",studioMotion423,on->{studioMotion423=on;studioPrefs423().edit().putBoolean("motion",on).apply();});
         motion.addView(muted("Плотность меняет списки заказов и клиентов. Компактная форма заказа сохраняет размеры полей. Настройки хранятся на устройстве.",12));
         LinearLayout reset=settingsGroup39("Сброс оформления");reset.addView(secondary("Вернуть оригинальный Magic Design",()->dialog4().setTitle("Сброс оформления").setMessage("Вернуть стандартные цвета, тему, размеры, иконки и анимации? Заказы, переписки и настройки главного экрана не изменятся.").setNegativeButton("Отмена",null).setPositiveButton("Сбросить",(d,w)->{studioPrefs423().edit().clear().putString("theme","Системная").apply();recreate();}).show()));
@@ -6551,7 +6607,7 @@ public class MainActivity extends Activity {
             case MotionEvent.ACTION_CANCEL:case MotionEvent.ACTION_POINTER_DOWN:case MotionEvent.ACTION_UP:tracking=false;break;
         }return super.onInterceptTouchEvent(e);}
         @Override public boolean onTouchEvent(MotionEvent e){if(!selected420.isEmpty()){if(e.getActionMasked()==MotionEvent.ACTION_MOVE&&(Math.abs(e.getX()-sx)>dp(12)||Math.abs(e.getY()-sy)>dp(12)))tracking=false;if(e.getActionMasked()==MotionEvent.ACTION_UP&&tracking)toggleSelection420(message);return true;}if(!drag)return super.onTouchEvent(e);float dx=e.getX()-sx,dy=e.getY()-sy;View b=getChildCount()>0?getChildAt(0):null;switch(e.getActionMasked()){
-            case MotionEvent.ACTION_MOVE:if(b!=null)b.setTranslationX(Math.max(-dp(70),Math.min(dp(70),dx)));boolean now=Math.abs(dx)>=dp(52);if(now&&!hapticSent){hapticSent=true;if(studioHaptic423)performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);}armed=now;invalidate();return true;
+            case MotionEvent.ACTION_MOVE:if(b!=null)b.setTranslationX(Math.max(-dp(70),Math.min(dp(70),dx)));boolean now=Math.abs(dx)>=dp(52);if(now&&!hapticSent){hapticSent=true;studioHaptics4231.pulse(this,StudioHaptics4231.ACTION);}armed=now;invalidate();return true;
             case MotionEvent.ACTION_UP:if(b!=null)b.animate().translationX(0).setDuration(120).start();drag=false;tracking=false;if(Math.abs(dx)>=dp(52)&&Math.abs(dx)>Math.abs(dy)*1.4f){beginReply188(message);}armed=false;invalidate();return true;
             case MotionEvent.ACTION_CANCEL:case MotionEvent.ACTION_POINTER_DOWN:if(b!=null)b.setTranslationX(0);drag=false;tracking=false;armed=false;invalidate();return true;
         }return true;}
@@ -6629,7 +6685,7 @@ public class MainActivity extends Activity {
         });
     }
     private void chatActionMenu421(DocumentSnapshot message,ArrayList<String> actions,java.util.function.IntConsumer action){
-        final Dialog menu=new Dialog(this);LinearLayout panel=vertical();panel.setBackground(shape(surface,20));panel.setPadding(dp(10),dp(8),dp(10),dp(8));
+        final Dialog menu=new HapticDialog4231(this);LinearLayout panel=vertical();panel.setBackground(shape(surface,20));panel.setPadding(dp(10),dp(8),dp(10),dp(8));
         LinearLayout emojis=horizontal();emojis.setGravity(Gravity.CENTER);for(String emoji:new String[]{"👍","❤️","🔥","😂","😮","😢","👎","✅"}){TextView cell=text(emoji,22,false);cell.setGravity(Gravity.CENTER);emojis.addView(cell,new LinearLayout.LayoutParams(0,dp(44),1));cell.setOnClickListener(v->{menu.dismiss();if(chatOpen411()&&messageRows188.containsKey(message.getId()))react420(message,emoji);});}panel.addView(emojis);
         TextView preview=text(preview188(message),14,false);preview.setMaxLines(3);preview.setPadding(dp(12),dp(8),dp(12),dp(8));preview.setBackground(shape(darkMode?0xff292e36:0xffedf3fa,12));panel.addView(preview);
         String[] labels={"Выбрать","Ответить","Копировать","Переслать","Закрепить","Открепить","Редактировать","Удалить"};String[] glyphs={"☑","↩","▣","↗","⌑","⌑","✎","×"};
@@ -6637,7 +6693,7 @@ public class MainActivity extends Activity {
         menu.setContentView(panel);Window w=menu.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);w.setDimAmount(.40f);}menu.show();if(w!=null)w.setLayout(Math.min(dp(340),getResources().getDisplayMetrics().widthPixels-dp(24)),-2);
     }
     private void chatActionMenu415(ArrayList<String> actions,java.util.function.IntConsumer action){
-        final Dialog menu=new Dialog(this);LinearLayout panel=vertical();panel.setBackground(shape(surface,20));panel.setPadding(dp(8),dp(6),dp(8),dp(6));
+        final Dialog menu=new HapticDialog4231(this);LinearLayout panel=vertical();panel.setBackground(shape(surface,20));panel.setPadding(dp(8),dp(6),dp(8),dp(6));
         for(int i=0;i<actions.size();i++){final int index=i;TextView item=text(actions.get(i),16,false);item.setGravity(Gravity.CENTER_VERTICAL);item.setPadding(dp(16),0,dp(16),0);item.setTextColor(actions.get(i).equals("Удалить")?RED:link456());feedback47(item);item.setMinHeight(dp(48));item.setPadding(dp(16),dp(8),dp(16),dp(8));panel.addView(item,new LinearLayout.LayoutParams(-1,-2));item.setOnClickListener(v->{menu.dismiss();action.accept(index);});}
         menu.setContentView(panel);Window w=menu.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(dp(250),-2);}menu.show();if(w!=null)w.setLayout(dp(250),-2);
     }
@@ -6670,7 +6726,7 @@ public class MainActivity extends Activity {
     private long trashBytes4216(DocumentSnapshot d){Long size=d.getLong("fileSize413");long n=size==null?0:size;for(String k:new String[]{"audio412","fileThumb413","voiceWave420"}){Blob b=d.getBlob(k);if(b!=null)n+=b.toBytes().length;}String body=d.getString("trashText4216");return n+(body==null?0:body.getBytes(java.nio.charset.StandardCharsets.UTF_8).length);}
     private void openTrash4216(String room){
         final String account=uid48; if(!activeRoom413(account,room))return;
-        if(trashDialog4216!=null)trashDialog4216.dismiss();final Dialog dialog=new Dialog(this);trashDialog4216=dialog;dialog.setOnDismissListener(v->{if(trashDialog4216==dialog)trashDialog4216=null;});LinearLayout shell=vertical();shell.setBackgroundColor(BG);shell.setPadding(dp(16),dp(12),dp(16),dp(12));
+        if(trashDialog4216!=null)trashDialog4216.dismiss();final Dialog dialog=new HapticDialog4231(this);trashDialog4216=dialog;dialog.setOnDismissListener(v->{if(trashDialog4216==dialog)trashDialog4216=null;});LinearLayout shell=vertical();shell.setBackgroundColor(BG);shell.setPadding(dp(16),dp(12),dp(16),dp(12));
         LinearLayout header=horizontal();header.setGravity(Gravity.CENTER_VERTICAL);header.addView(attachmentIcon413("‹","Назад",()->dialog.dismiss()),new LinearLayout.LayoutParams(dp(44),dp(44)));header.addView(text("Корзина сообщений",20,true),new LinearLayout.LayoutParams(0,-2,1));shell.addView(header);
         shell.addView(muted("Ваши удалённые у всех сообщения. Восстановление — 7 дней. Файлы занимают место до окончательной очистки.",13));
         ScrollView scroll=new ScrollView(this);LinearLayout list=vertical();scroll.addView(list);shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));dialog.setContentView(shell);dialog.show();Window w=dialog.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(-1,-1);}
@@ -6820,7 +6876,7 @@ public class MainActivity extends Activity {
         if(pendingPushRoom413.isEmpty()||!uid48.equals(pendingPushUid413)||!chatOpen411()||!chatNames411.containsKey(pendingPushRoom413))return;
         String room=pendingPushRoom413;pendingPushRoom413="";pendingPushUid413="";if(!room.equals(chatRoom411))openChatRoom411(room);
     }
-    private void openMessenger411(){if(!cloudAllowed48||blocked36)return;startChatSummaries411();if(cloudOwner48)refreshChatRoster411();else refreshChatOwnName411();if(messenger411!=null&&messenger411.isShowing())return;final Dialog d=new Dialog(this,android.R.style.Theme_Material_Light_NoActionBar){
+    private void openMessenger411(){if(!cloudAllowed48||blocked36)return;startChatSummaries411();if(cloudOwner48)refreshChatRoster411();else refreshChatOwnName411();if(messenger411!=null&&messenger411.isShowing())return;final Dialog d=new HapticDialog4231(this,android.R.style.Theme_Material_Light_NoActionBar){
         float gx,gy;boolean track,captured;int attempted;
         @Override public boolean dispatchTouchEvent(MotionEvent e){
             int a=e.getActionMasked();
@@ -7379,15 +7435,7 @@ public class MainActivity extends Activity {
     private int voiceTouch193,voiceNoticeSeq193;
     private static final int VOICE_RED193=0xffd84449;
     private void voiceHaptic193(int kind){
-        if(!studioHaptic423)return;
-        View v=voiceButton412;if(v==null||!v.isAttachedToWindow()||!v.isHapticFeedbackEnabled())return;
-        try{
-            if(android.provider.Settings.System.getInt(getContentResolver(),android.provider.Settings.System.HAPTIC_FEEDBACK_ENABLED,1)==0)return;
-            int effect=kind==0?android.view.HapticFeedbackConstants.LONG_PRESS:kind==1?android.view.HapticFeedbackConstants.VIRTUAL_KEY:android.view.HapticFeedbackConstants.CLOCK_TICK;
-            if(v.performHapticFeedback(effect))return;
-            android.os.Vibrator motor=(android.os.Vibrator)getSystemService(VIBRATOR_SERVICE);
-            if(motor!=null&&motor.hasVibrator())motor.vibrate(android.os.VibrationEffect.createOneShot(kind==0?36:kind==1?24:16,android.os.VibrationEffect.DEFAULT_AMPLITUDE));
-        }catch(Exception ignored){}
+        studioHaptics4231.pulse(voiceButton412,kind==0?StudioHaptics4231.ACTION:StudioHaptics4231.TAP);
     }
     private View buildVoiceRecord193(){
         LinearLayout panel=horizontal();panel.setGravity(Gravity.CENTER_VERTICAL);panel.setBackground(shape(surface,24));panel.setPadding(dp(10),dp(5),dp(5),dp(5));panel.setMinimumHeight(dp(48));
@@ -7422,7 +7470,7 @@ public class MainActivity extends Activity {
     private String voiceTime412(long ms){long sec=Math.max(0,ms/1000);return String.format(Locale.ROOT,"%d:%02d",sec/60,sec%60);}
     private void updateVoiceButton412(){if(voiceButton412==null||chatInput411==null)return;boolean recording=voiceStarted193;boolean typing=chatInput411.length()>0;voiceButton412.setBackground(shape(recording?VOICE_RED193:BLUE,24));voiceButton412.setText(recording?(voiceLocked412?"➤":"●"):typing?"➤":"");voiceButton412.setCompoundDrawablesWithIntrinsicBounds(null,null,null,null);if(!recording&&!typing){android.graphics.drawable.Drawable mic=new android.graphics.drawable.Drawable(){final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);public void draw(Canvas c){c.save();Rect b=getBounds();c.translate(b.left,b.top);c.scale(b.width()/24f,b.height()/24f);pen.setColor(Color.WHITE);pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(1.8f);pen.setStrokeCap(Paint.Cap.ROUND);c.drawRoundRect(9,3,15,14,3,3,pen);c.drawArc(5.5f,6,18.5f,18,0,180,false,pen);c.drawLine(12,18,12,22,pen);c.drawLine(9,22,15,22,pen);c.restore();}public void setAlpha(int a){pen.setAlpha(a);}public void setColorFilter(ColorFilter f){pen.setColorFilter(f);}public int getOpacity(){return android.graphics.PixelFormat.TRANSLUCENT;}};mic.setBounds(0,0,dp(24),dp(24));voiceButton412.setCompoundDrawables(mic,null,null,null);voiceButton412.setPadding(dp(10),0,0,0);}else voiceButton412.setPadding(0,0,0,0);voiceButton412.setContentDescription(recording?(voiceLocked412?"Отправить запись":"Идёт запись голосового сообщения"):typing?"Отправить сообщение":"Удерживайте для записи голосового сообщения");}
     private View voiceComposer412(String room){
-        final Runnable sendOptions4215=()->{if(voiceTouch193!=2||!chatOpen411()||!room.equals(chatRoom411)||chatInput411==null||chatInput411.length()==0)return;voiceTouch193=0;final String account=uid48;if(studioHaptic423)voiceButton412.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);chatActionMenu415(new ArrayList<>(Arrays.asList("Отправить сейчас","Отправить без звука")),i->{if(activeRoom413(account,room))sendChat4215(room,i==1);});};
+        final Runnable sendOptions4215=()->{if(voiceTouch193!=2||!chatOpen411()||!room.equals(chatRoom411)||chatInput411==null||chatInput411.length()==0)return;voiceTouch193=0;final String account=uid48;studioHaptics4231.pulse(voiceButton412,StudioHaptics4231.ACTION);chatActionMenu415(new ArrayList<>(Arrays.asList("Отправить сейчас","Отправить без звука")),i->{if(activeRoom413(account,room))sendChat4215(room,i==1);});};
         
         voiceButton412=new TextView(this);voiceButton412.setGravity(Gravity.CENTER);voiceButton412.setTextSize(22);voiceButton412.setTextColor(WHITE);voiceButton412.setBackground(shape(BLUE,24));voiceButton412.setFocusable(true);voiceButton412.setHapticFeedbackEnabled(true);updateVoiceButton412();
         chatInput411.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){updateVoiceButton412();}public void afterTextChanged(Editable e){}});
@@ -7444,7 +7492,7 @@ public class MainActivity extends Activity {
             case MotionEvent.ACTION_UP:
                 v.removeCallbacks(sendOptions4215);v.getParent().requestDisallowInterceptTouchEvent(false);int touch=voiceTouch193;voiceTouch193=0;
                 if(voiceStarted193&&((touch==1&&!voiceLocked412)||(touch==3&&voiceLocked412)))finishVoice412(true);
-                else if(touch==2&&!voiceStarted193&&chatInput411.length()>0)sendChat411(room);
+                else if(touch==2&&!voiceStarted193&&chatInput411.length()>0){studioHaptics4231.pulse(v,StudioHaptics4231.TAP);sendChat411(room);}
                 return true;
             case MotionEvent.ACTION_CANCEL:
                 v.removeCallbacks(sendOptions4215);v.getParent().requestDisallowInterceptTouchEvent(false);voiceTouch193=0;if(!voiceLocked412)finishVoice412(false);return true;
@@ -7660,7 +7708,7 @@ public class MainActivity extends Activity {
             if(!activeRoom413(account,room)||!orderChatAllowed4140())return;
             if(!t.isSuccessful()||Boolean.TRUE.equals(t.getResult().getBoolean("clearing"))){toast("Чат недоступен");return;}
             final String epoch=t.getResult().getString("epoch")==null?"":t.getResult().getString("epoch");
-            Dialog picker=new Dialog(this);LinearLayout shell=vertical();shell.setBackground(shape(BG,22));shell.setPadding(dp(14),dp(12),dp(14),dp(16));
+            Dialog picker=new HapticDialog4231(this);LinearLayout shell=vertical();shell.setBackground(shape(BG,22));shell.setPadding(dp(14),dp(12),dp(14),dp(16));
             LinearLayout heading=horizontal();heading.setGravity(Gravity.CENTER_VERTICAL);heading.addView(chatTool415(4,"Назад",()->picker.dismiss()),new LinearLayout.LayoutParams(dp(40),dp(44)));heading.addView(text("Назначить заявку",21,true),new LinearLayout.LayoutParams(0,-2,1));shell.addView(heading);
             LinearLayout recipient=horizontal();recipient.setGravity(Gravity.CENTER_VERTICAL);recipient.setPadding(dp(12),dp(10),dp(12),dp(10));recipient.setBackground(shape(surface,16));recipient.addView(chatAvatar411(room,40),new LinearLayout.LayoutParams(dp(40),dp(40)));LinearLayout recipientText=vertical();recipientText.setPadding(dp(12),0,0,0);recipientText.addView(muted("Получатель",12));recipientText.addView(text(chatNames411.get(room),16,true));recipient.addView(recipientText,new LinearLayout.LayoutParams(0,-2,1));shell.addView(recipient);
             EditText search=new EditText(this);styleInput(search);search.setSingleLine(true);search.setHint("Номер, клиент, телефон…");LinearLayout.LayoutParams searchLp=new LinearLayout.LayoutParams(-1,dp(48));searchLp.setMargins(0,dp(12),0,dp(8));shell.addView(search,searchLp);
@@ -7673,7 +7721,7 @@ public class MainActivity extends Activity {
     private void confirmOrderChat4140(String account,String room,String epoch,long id,Dialog picker){
         if(!activeRoom413(account,room)||!orderChatAllowed4140())return;
         JSONObject found=null;for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(o!=null&&o.optLong("id")==id)found=o;}if(found==null)return;
-        Dialog confirm=new Dialog(this);LinearLayout panel=vertical();panel.setPadding(dp(18),dp(18),dp(18),dp(18));panel.setBackground(shape(surface,22));
+        Dialog confirm=new HapticDialog4231(this);LinearLayout panel=vertical();panel.setPadding(dp(18),dp(18),dp(18),dp(18));panel.setBackground(shape(surface,22));
         LinearLayout title=horizontal();title.setGravity(Gravity.CENTER_VERTICAL);title.addView(new NoticeIcon4973(1,link456()),new LinearLayout.LayoutParams(dp(42),dp(42)));title.addView(text("Назначить заявку?",20,true),new LinearLayout.LayoutParams(0,-2,1));panel.addView(title);
         LinearLayout summary=vertical();summary.setPadding(dp(14),dp(12),dp(14),dp(12));summary.setBackground(shape(soft455(0),14));summary.addView(muted(orderNumber(found),13));summary.addView(text(found.optString("problem"),17,true));summary.addView(muted("Текущий исполнитель",12));summary.addView(text(assignedLabel495(found),15,false));summary.addView(muted("Новый исполнитель",12));TextView target=text(chatNames411.get(room),17,true);target.setTextColor(BLUE);summary.addView(target);panel.addView(summary);
         LinearLayout actions=horizontal();actions.setPadding(0,dp(14),0,0);Button cancel=secondary("Отмена",()->confirm.dismiss());actions.addView(cancel,new LinearLayout.LayoutParams(0,-2,1));Button accept=button("Назначить",()->{
@@ -7731,7 +7779,7 @@ public class MainActivity extends Activity {
 
     private void attachmentMenu413(){
         if(!chatOpen411()||roomClearing413||voiceRecorder412!=null)return;
-        Dialog d=new Dialog(this);LinearLayout panel=vertical();panel.setBackground(shape(surface,20));panel.setPadding(dp(16),dp(12),dp(16),dp(20));TextView handle=muted("━━━━",12);handle.setGravity(Gravity.CENTER);panel.addView(handle);LinearLayout buttons=horizontal();buttons.setGravity(Gravity.CENTER);String[] labels=orderChatAllowed4140()?new String[]{"Камера","Галерея","Документ","Заявка"}:new String[]{"Камера","Галерея","Документ"};String[] icons={"📷","▧","▤","☷"};for(int i=0;i<labels.length;i++){final int n=i;LinearLayout item=vertical();item.setGravity(Gravity.CENTER);TextView icon=text(icons[i],26,true);icon.setTextColor(WHITE);icon.setGravity(Gravity.CENTER);icon.setBackground(shape(i==0?0xff28569a:i==1?0xff27875c:0xff7658b5,28));item.addView(icon,new LinearLayout.LayoutParams(dp(54),dp(54)));TextView label=text(labels[i],13,false);label.setGravity(Gravity.CENTER);item.addView(label);item.setPadding(0,dp(8),0,dp(8));buttons.addView(item,new LinearLayout.LayoutParams(0,-2,1));item.setOnClickListener(v->{d.dismiss();if(n==3)chooseOrderChat4140();else pickAttachment413(n);});}panel.addView(buttons);d.setContentView(panel);d.show();Window w=d.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setGravity(Gravity.BOTTOM);w.setLayout(-1,-2);}
+        Dialog d=new HapticDialog4231(this);LinearLayout panel=vertical();panel.setBackground(shape(surface,20));panel.setPadding(dp(16),dp(12),dp(16),dp(20));TextView handle=muted("━━━━",12);handle.setGravity(Gravity.CENTER);panel.addView(handle);LinearLayout buttons=horizontal();buttons.setGravity(Gravity.CENTER);String[] labels=orderChatAllowed4140()?new String[]{"Камера","Галерея","Документ","Заявка"}:new String[]{"Камера","Галерея","Документ"};String[] icons={"📷","▧","▤","☷"};for(int i=0;i<labels.length;i++){final int n=i;LinearLayout item=vertical();item.setGravity(Gravity.CENTER);TextView icon=text(icons[i],26,true);icon.setTextColor(WHITE);icon.setGravity(Gravity.CENTER);icon.setBackground(shape(i==0?0xff28569a:i==1?0xff27875c:0xff7658b5,28));item.addView(icon,new LinearLayout.LayoutParams(dp(54),dp(54)));TextView label=text(labels[i],13,false);label.setGravity(Gravity.CENTER);item.addView(label);item.setPadding(0,dp(8),0,dp(8));buttons.addView(item,new LinearLayout.LayoutParams(0,-2,1));item.setOnClickListener(v->{d.dismiss();if(n==3)chooseOrderChat4140();else pickAttachment413(n);});}panel.addView(buttons);d.setContentView(panel);d.show();Window w=d.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setGravity(Gravity.BOTTOM);w.setLayout(-1,-2);}
     }
     private void pickAttachment413(int kind){if(!chatOpen411()||roomClearing413)return;pickRoom413=chatRoom411;pickAccount413=uid48;try{Intent intent;if(kind==0){File dir=new File(getCacheDir(),"mpcamera413");if(!dir.exists()&&!dir.mkdirs())throw new IOException();cameraFile413=File.createTempFile("camera_",".jpg",dir);Uri uri=androidx.core.content.FileProvider.getUriForFile(this,getPackageName()+".attachments413",cameraFile413);intent=new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);intent.putExtra(android.provider.MediaStore.EXTRA_OUTPUT,uri);intent.setClipData(ClipData.newRawUri("camera",uri));intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);startActivityForResult(intent,CAMERA413);}else{intent=new Intent(Intent.ACTION_OPEN_DOCUMENT);intent.addCategory(Intent.CATEGORY_OPENABLE);intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);if(kind==1){intent.setType("image/*");intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);}else{intent.setType("*/*");intent.putExtra(Intent.EXTRA_MIME_TYPES,DOC_MIMES413);}startActivityForResult(intent,kind==1?PICK_PHOTOS413:PICK_DOC413);}}catch(Exception e){if(cameraFile413!=null){cameraFile413.delete();cameraFile413=null;}toast("Не удалось открыть камеру или выбор файлов");}}
     private void attachmentResult413(int code,int result,Intent data){
@@ -7776,7 +7824,7 @@ public class MainActivity extends Activity {
     }
     private LinearLayout albumTile4213(DocumentSnapshot d,int width,int height,int index){LinearLayout tile=vertical();ImageView im=new ImageView(this);im.setScaleType(ImageView.ScaleType.CENTER_CROP);im.setBackground(shape(BG,8));im.setClipToOutline(true);Blob thumb=d.getBlob("fileThumb413");Bitmap bitmap=thumb==null?null:thumbnail4150(d,thumb);if(bitmap!=null)im.setImageBitmap(bitmap);else im.setImageResource(android.R.drawable.ic_menu_gallery);tile.addView(im,new LinearLayout.LayoutParams(width,height));im.setContentDescription("Фото "+(index+1));im.setOnClickListener(v->openAlbum4213(d));im.setOnLongClickListener(v->{chatMenu414(d);return true;});LinearLayout reactions=horizontal();HorizontalScrollView scroll=new HorizontalScrollView(this);scroll.setHorizontalScrollBarEnabled(false);scroll.addView(reactions);tile.addView(scroll,new LinearLayout.LayoutParams(-1,-2));reactionRows420.put(d.getId(),reactions);updateReaction420(d);return tile;}
     private void openAlbum4213(DocumentSnapshot chosen){final String account=uid48,room=chatRoom411;if(!activeRoom413(account,room))return;chatRef411(room).collection("messages").whereEqualTo("albumId4213",chosen.getString("albumId4213")).limit(30).get(Source.SERVER).addOnCompleteListener(t->{if(!activeRoom413(account,room))return;if(!t.isSuccessful()){toast("Не удалось загрузить альбом");return;}ArrayList<DocumentSnapshot> list=new ArrayList<>();for(DocumentSnapshot d:t.getResult().getDocuments())if(sameAlbum4213(chosen,d))list.add(d);list.sort(Comparator.comparingLong(d->{Long n=d.getLong("albumIndex4213");return n==null?0:n;}));int index=-1;for(int i=0;i<list.size();i++)if(list.get(i).getId().equals(chosen.getId()))index=i;if(index<0){toast("Фото недоступно");return;}showAlbumPhoto4213(account,room,list,index);});}
-    private void showAlbumPhoto4213(String account,String room,ArrayList<DocumentSnapshot> list,int index){if(!activeRoom413(account,room)||index<0||index>=list.size())return;DocumentSnapshot d=list.get(index);loadAttachment413(d,f->{if(!activeRoom413(account,room))return;Bitmap bitmap=BitmapFactory.decodeFile(f.getAbsolutePath());if(bitmap==null){toast("Не удалось открыть фото");return;}Dialog dlg=new Dialog(this,android.R.style.Theme_Material_NoActionBar);LinearLayout shell=vertical();shell.setBackgroundColor(Color.BLACK);LinearLayout bar=horizontal();TextView back=text("‹",26,true),title=text((index+1)+" / "+list.size(),16,true),save=text("↓",24,true);for(TextView b:new TextView[]{back,title,save}){b.setTextColor(WHITE);b.setGravity(Gravity.CENTER);}bar.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));bar.addView(title,new LinearLayout.LayoutParams(0,dp(48),1));bar.addView(save,new LinearLayout.LayoutParams(dp(48),dp(48)));back.setOnClickListener(v->dlg.dismiss());save.setOnClickListener(v->saveAttachment413(f,"image/jpeg"));shell.addView(bar);ZoomPhotoView image=new ZoomPhotoView(this,bitmap);java.util.function.IntConsumer page=delta->{int next=index+delta;if(next>=0&&next<list.size()){dlg.dismiss();showAlbumPhoto4213(account,room,list,next);}};image.setAlbumSwipe4213(page);shell.addView(image,new LinearLayout.LayoutParams(-1,0,1));LinearLayout nav=horizontal();for(int delta:new int[]{-1,1}){TextView button=text(delta<0?"‹ Назад":"Далее ›",15,true);button.setTextColor(WHITE);button.setGravity(Gravity.CENTER);button.setEnabled(index+delta>=0&&index+delta<list.size());button.setAlpha(button.isEnabled()?1f:.35f);nav.addView(button,new LinearLayout.LayoutParams(0,dp(48),1));button.setOnClickListener(v->page.accept(delta));}shell.addView(nav);dlg.setContentView(shell);dlg.show();if(dlg.getWindow()!=null)dlg.getWindow().setLayout(-1,-1);});}
+    private void showAlbumPhoto4213(String account,String room,ArrayList<DocumentSnapshot> list,int index){if(!activeRoom413(account,room)||index<0||index>=list.size())return;DocumentSnapshot d=list.get(index);loadAttachment413(d,f->{if(!activeRoom413(account,room))return;Bitmap bitmap=BitmapFactory.decodeFile(f.getAbsolutePath());if(bitmap==null){toast("Не удалось открыть фото");return;}Dialog dlg=new HapticDialog4231(this,android.R.style.Theme_Material_NoActionBar);LinearLayout shell=vertical();shell.setBackgroundColor(Color.BLACK);LinearLayout bar=horizontal();TextView back=text("‹",26,true),title=text((index+1)+" / "+list.size(),16,true),save=text("↓",24,true);for(TextView b:new TextView[]{back,title,save}){b.setTextColor(WHITE);b.setGravity(Gravity.CENTER);}bar.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));bar.addView(title,new LinearLayout.LayoutParams(0,dp(48),1));bar.addView(save,new LinearLayout.LayoutParams(dp(48),dp(48)));back.setOnClickListener(v->dlg.dismiss());save.setOnClickListener(v->saveAttachment413(f,"image/jpeg"));shell.addView(bar);ZoomPhotoView image=new ZoomPhotoView(this,bitmap);java.util.function.IntConsumer page=delta->{int next=index+delta;if(next>=0&&next<list.size()){dlg.dismiss();showAlbumPhoto4213(account,room,list,next);}};image.setAlbumSwipe4213(page);shell.addView(image,new LinearLayout.LayoutParams(-1,0,1));LinearLayout nav=horizontal();for(int delta:new int[]{-1,1}){TextView button=text(delta<0?"‹ Назад":"Далее ›",15,true);button.setTextColor(WHITE);button.setGravity(Gravity.CENTER);button.setEnabled(index+delta>=0&&index+delta<list.size());button.setAlpha(button.isEnabled()?1f:.35f);nav.addView(button,new LinearLayout.LayoutParams(0,dp(48),1));button.setOnClickListener(v->page.accept(delta));}shell.addView(nav);dlg.setContentView(shell);dlg.show();if(dlg.getWindow()!=null)dlg.getWindow().setLayout(-1,-1);});}
     private void previewAttachments413(String account,String room,ArrayList<Attachment413> files,int index){if(!activeRoom413(account,room)||index>=files.size())return;Attachment413 a=files.get(index);LinearLayout panel=vertical();panel.setPadding(dp(16),dp(8),dp(16),dp(8));if(a.thumb!=null){ImageView image=new ImageView(this);image.setImageBitmap(BitmapFactory.decodeByteArray(a.thumb,0,a.thumb.length));image.setScaleType(ImageView.ScaleType.FIT_CENTER);panel.addView(image,new LinearLayout.LayoutParams(-1,dp(180)));}panel.addView(text(a.name,15,true));panel.addView(muted(size413(a.bytes.length),12));EditText caption=new EditText(this);styleInput(caption);caption.setHint("Подпись (необязательно)");caption.setFilters(new InputFilter[]{new InputFilter.LengthFilter(500)});caption.setText(a.caption);panel.addView(caption);AlertDialog dialog=dialog4().setTitle(files.size()>1?"Вложение "+(index+1)+" из "+files.size():"Отправить вложение?").setView(panel).setNegativeButton("Отмена",null).setPositiveButton("Отправить",null).create();dialog.setOnShowListener(v->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(x->{a.caption=caption.getText().toString().trim();dialog.dismiss();sendAttachmentUI413(account,room,a,chatReply414,()->previewAttachments413(account,room,files,index+1));}));dialog.show();}
     private com.google.android.gms.tasks.Task<Void> commitChat413(String room,String account,DocumentReference msg,Map<String,Object> data,Map<String,Object> summary,Attachment413 attachment){return commitChat413(room,account,msg,data,summary,attachment,null);}
     private com.google.android.gms.tasks.Task<Void> commitChat413(String room,String account,DocumentReference msg,Map<String,Object> data,Map<String,Object> summary,Attachment413 attachment,TransferState4214 transfer){return resetRef413(room).get(Source.SERVER).continueWithTask(t->{if(transfer!=null&&transfer.cancelled)throw new java.util.concurrent.CancellationException();if(!t.isSuccessful())throw t.getException();if(!account.equals(uid48)||!cloudAllowed48)throw new IllegalStateException("account");DocumentSnapshot reset=t.getResult();if(Boolean.TRUE.equals(reset.getBoolean("clearing")))throw new IllegalStateException("Чат очищается");String epoch=reset.getString("epoch");if(epoch!=null)data.put("epoch413",epoch);WriteBatch b=db48.batch();b.set(msg,data);b.set(chatRef411(room),summary);if(attachment!=null){for(int i=0,offset=0;offset<attachment.bytes.length;i++,offset+=PART413){Map<String,Object> chunk=new HashMap<>();chunk.put("messageId",msg.getId());chunk.put("index",i);chunk.put("bytes",Blob.fromBytes(Arrays.copyOfRange(attachment.bytes,offset,Math.min(attachment.bytes.length,offset+PART413))));b.set(chatRef411(room).collection("files413").document(msg.getId()+"_"+i),chunk);}}if(transfer!=null){transfer.submitted=true;transfer.dialog.setMessage("Передача в Firestore…\n"+transfer.detail+"\nОжидание подтверждения сервера. Процент передачи недоступен.");transfer.dialog.getButton(DialogInterface.BUTTON_NEGATIVE).setEnabled(false);}return b.commit();});}
@@ -7792,7 +7840,7 @@ public class MainActivity extends Activity {
     private void openAttachment413(DocumentSnapshot d){if(albumPhoto4213(d)){openAlbum4213(d);return;}loadAttachment413(d,file->{if("photo".equals(d.getString("fileKind413")))photoViewer413(file,d.getString("fileMime413"));else dialog4().setTitle(d.getString("fileName413")).setItems(new String[]{"Открыть","Сохранить на телефон"},(x,i)->{if(i==0)externalAttachment413(file,d.getString("fileMime413"));else saveAttachment413(file,d.getString("fileMime413"));}).show();});}
     private void externalAttachment413(File f,String mime){try{Uri uri=androidx.core.content.FileProvider.getUriForFile(this,getPackageName()+".attachments413",f);Intent i=new Intent(Intent.ACTION_VIEW);i.setDataAndType(uri,mime);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);i.setClipData(ClipData.newRawUri("file",uri));startActivity(Intent.createChooser(i,"Открыть документ"));}catch(Exception e){toast("Нет приложения для открытия файла");}}
     private void saveAttachment413(File f,String mime){try{saveFile413=f;saveAccount413=uid48;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(mime);i.putExtra(Intent.EXTRA_TITLE,f.getName());startActivityForResult(i,SAVE_FILE413);}catch(Exception e){saveFile413=null;toast("Не удалось открыть сохранение");}}
-    private void photoViewer413(File f,String mime){Dialog dialog=new Dialog(this,android.R.style.Theme_Material_NoActionBar);LinearLayout shell=vertical();shell.setBackgroundColor(Color.BLACK);LinearLayout bar=horizontal();TextView back=text("‹",30,true);back.setTextColor(WHITE);back.setGravity(Gravity.CENTER);bar.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));back.setOnClickListener(v->dialog.dismiss());TextView name=text("Фотография",17,true);name.setTextColor(WHITE);name.setGravity(Gravity.CENTER_VERTICAL);bar.addView(name,new LinearLayout.LayoutParams(0,dp(48),1));TextView save=text("↓",26,true);save.setTextColor(WHITE);save.setGravity(Gravity.CENTER);bar.addView(save,new LinearLayout.LayoutParams(dp(48),dp(48)));save.setOnClickListener(v->saveAttachment413(f,mime));shell.addView(bar);Bitmap bitmap=BitmapFactory.decodeFile(f.getAbsolutePath());if(bitmap==null){toast("Не удалось открыть фотографию");return;}ZoomPhotoView image=new ZoomPhotoView(this,bitmap);shell.addView(image,new LinearLayout.LayoutParams(-1,0,1));dialog.setContentView(shell);dialog.show();if(dialog.getWindow()!=null)dialog.getWindow().setLayout(-1,-1);}
+    private void photoViewer413(File f,String mime){Dialog dialog=new HapticDialog4231(this,android.R.style.Theme_Material_NoActionBar);LinearLayout shell=vertical();shell.setBackgroundColor(Color.BLACK);LinearLayout bar=horizontal();TextView back=text("‹",30,true);back.setTextColor(WHITE);back.setGravity(Gravity.CENTER);bar.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));back.setOnClickListener(v->dialog.dismiss());TextView name=text("Фотография",17,true);name.setTextColor(WHITE);name.setGravity(Gravity.CENTER_VERTICAL);bar.addView(name,new LinearLayout.LayoutParams(0,dp(48),1));TextView save=text("↓",26,true);save.setTextColor(WHITE);save.setGravity(Gravity.CENTER);bar.addView(save,new LinearLayout.LayoutParams(dp(48),dp(48)));save.setOnClickListener(v->saveAttachment413(f,mime));shell.addView(bar);Bitmap bitmap=BitmapFactory.decodeFile(f.getAbsolutePath());if(bitmap==null){toast("Не удалось открыть фотографию");return;}ZoomPhotoView image=new ZoomPhotoView(this,bitmap);shell.addView(image,new LinearLayout.LayoutParams(-1,0,1));dialog.setContentView(shell);dialog.show();if(dialog.getWindow()!=null)dialog.getWindow().setLayout(-1,-1);}
     private void forwardAttachment413(DocumentSnapshot d){loadAttachment413(d,file->{ArrayList<String> rooms=new ArrayList<>(chatNames411.keySet());String[] names=new String[rooms.size()];for(int i=0;i<names.length;i++)names[i]=chatNames411.get(rooms.get(i));final String account=uid48;dialog4().setTitle("Переслать в чат").setItems(names,(x,i)->{if(!chatOpen411()||!account.equals(uid48))return;try{Attachment413 a=new Attachment413();a.kind=d.getString("fileKind413");a.name=d.getString("fileName413");a.mime=d.getString("fileMime413");a.caption=d.getString("fileCaption413")==null?"":d.getString("fileCaption413");a.bytes=java.nio.file.Files.readAllBytes(file.toPath());Blob thumb=d.getBlob("fileThumb413");a.thumb=thumb==null?null:thumb.toBytes();openChatRoom411(rooms.get(i));sendAttachmentUI413(account,rooms.get(i),a,null,()->{});}catch(Exception e){toast("Не удалось переслать файл");}}).show();});}
     private JSONArray quickData422(android.content.SharedPreferences p){try{return new JSONArray(p.getString("quick421","[]"));}catch(Exception e){return new JSONArray();}}
     private String quickText422(JSONArray data,int index){JSONObject o=data.optJSONObject(index);return o==null?data.optString(index):o.optString("body");}
@@ -7906,7 +7954,7 @@ public class MainActivity extends Activity {
     private final Map<String,LinearLayout> reactionRows420=new HashMap<>();
     private Map<String,Object> reactions420(DocumentSnapshot d){Object value=d.get("reactions420");return value instanceof Map?new HashMap<>((Map<String,Object>)value):new HashMap<>();}
     private void reactionPicker420(DocumentSnapshot d){LinearLayout panel=vertical();panel.setPadding(dp(12),dp(6),dp(12),dp(6));AlertDialog picker=dialog4().setTitle("Реакция").setView(panel).setNegativeButton("Закрыть",null).create();for(int start=0;start<REACTIONS420.length;start+=4){LinearLayout line=horizontal();panel.addView(line);for(int i=start;i<Math.min(start+4,REACTIONS420.length);i++){String emoji=REACTIONS420[i];TextView e=text(emoji,26,false);e.setGravity(Gravity.CENTER);e.setContentDescription("Реакция "+emoji);if(emoji.equals(reactions420(d).get(uid48)))e.setBackground(shape(0xffc7dffa,18));line.addView(e,new LinearLayout.LayoutParams(0,dp(48),1));e.setOnClickListener(v->{picker.dismiss();react420(d,emoji);});}}picker.show();}
-    private void react420(DocumentSnapshot d,String emoji){if(!chatOpen411()||roomClearing413||Boolean.TRUE.equals(d.getBoolean("deleted"))||!d.getReference().getParent().getParent().equals(chatRef411(chatRoom411)))return;String account=uid48,room=chatRoom411;LinearLayout row=reactionRows420.get(d.getId());if(row!=null&&studioHaptic423)row.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);DocumentReference ref=chatRef411(room).collection("messages").document(d.getId());db48.runTransaction(tx->{DocumentSnapshot fresh=tx.get(ref);if(!fresh.exists()||Boolean.TRUE.equals(fresh.getBoolean("deleted")))throw new IllegalStateException("message");Map<String,Object> m=reactions420(fresh);if(emoji.equals(m.get(account)))m.remove(account);else m.put(account,emoji);tx.update(ref,"reactions420",m);return null;}).addOnFailureListener(e->{if(activeRoom413(account,room))toast("Не удалось изменить реакцию");});}
+    private void react420(DocumentSnapshot d,String emoji){if(!chatOpen411()||roomClearing413||Boolean.TRUE.equals(d.getBoolean("deleted"))||!d.getReference().getParent().getParent().equals(chatRef411(chatRoom411)))return;String account=uid48,room=chatRoom411;LinearLayout row=reactionRows420.get(d.getId());studioHaptics4231.pulse(row,StudioHaptics4231.ACTION);DocumentReference ref=chatRef411(room).collection("messages").document(d.getId());db48.runTransaction(tx->{DocumentSnapshot fresh=tx.get(ref);if(!fresh.exists()||Boolean.TRUE.equals(fresh.getBoolean("deleted")))throw new IllegalStateException("message");Map<String,Object> m=reactions420(fresh);if(emoji.equals(m.get(account)))m.remove(account);else m.put(account,emoji);tx.update(ref,"reactions420",m);return null;}).addOnFailureListener(e->{if(activeRoom413(account,room))toast("Не удалось изменить реакцию");});}
     private String reactionName420(String person){String name=chatNames411.get(person);if(name!=null&&!person.equals(uid48))return name;if(chatSnapshot411!=null)for(DocumentSnapshot message:chatSnapshot411.getDocuments())if(person.equals(message.getString("sender"))&&message.getString("name")!=null)return message.getString("name");return "Участник";}
     private void updateReaction420(DocumentSnapshot d){LinearLayout row=reactionRows420.get(d.getId());if(row==null)return;Map<String,Object> m=reactions420(d);if(Objects.equals(row.getTag(),m))return;row.setTag(m);row.removeAllViews();for(String emoji:REACTIONS420){ArrayList<String> names=new ArrayList<>();for(Map.Entry<String,Object> e:m.entrySet())if(emoji.equals(e.getValue()))names.add(e.getKey().equals(uid48)?"Вы":reactionName420(e.getKey()));if(names.isEmpty())continue;TextView chip=text(emoji+" "+names.size(),12,true);chip.setPadding(dp(7),dp(3),dp(7),dp(3));chip.setBackground(shape(emoji.equals(m.get(uid48))?0xffc7dffa:surface,14));chip.setTextColor(emoji.equals(m.get(uid48))?0xff175aaa:DARK);row.addView(chip);if(emoji.equals(m.get(uid48))&&motionEnabled47()&&row.isAttachedToWindow()){chip.setScaleX(.85f);chip.setScaleY(.85f);chip.animate().scaleX(1f).scaleY(1f).setDuration(120).start();}chip.setOnClickListener(v->react420(d,emoji));chip.setOnLongClickListener(v->{dialog4().setTitle(emoji).setItems(names.toArray(new String[0]),null).show();return true;});}row.setVisibility(row.getChildCount()==0?View.GONE:View.VISIBLE);if(row.getParent() instanceof View)((View)row.getParent()).setVisibility(row.getChildCount()==0?View.GONE:View.VISIBLE);}
     private boolean reactionOnly420(QuerySnapshot old,QuerySnapshot next){if(old==null||old.size()!=next.size())return false;boolean diff=false;for(int i=0;i<old.size();i++){DocumentSnapshot a=old.getDocuments().get(i),b=next.getDocuments().get(i);if(!a.getId().equals(b.getId())||a.getMetadata().hasPendingWrites()!=b.getMetadata().hasPendingWrites())return false;Map<String,Object> x=new HashMap<>(a.getData()),y=new HashMap<>(b.getData());diff|=!Objects.equals(x.remove("reactions420"),y.remove("reactions420"));if(!x.equals(y))return false;}return diff;}
@@ -7941,7 +7989,7 @@ public class MainActivity extends Activity {
         sharedMedia422=new SharedMedia422(uid48,room);sharedMedia422.show();
     }
     private final class SharedMedia422 {
-        final String account,room; final Dialog dialog=new Dialog(MainActivity.this,android.R.style.Theme_Material_NoActionBar);
+        final String account,room; final Dialog dialog=new HapticDialog4231(MainActivity.this,android.R.style.Theme_Material_NoActionBar);
         final LinearLayout shell=vertical(),tabs=horizontal(),list=vertical(); final ScrollView scroll=new ScrollView(MainActivity.this);
         final TextView[] labels=new TextView[4]; final View[] lines=new View[4];
         int kind,generation; String lastDay=""; LinearLayout photoRow; int photoCount; boolean loading; int total;
