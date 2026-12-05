@@ -1,0 +1,25 @@
+package com.masterpro.app;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.media.MediaCodec;
+import android.media.MediaExtractor;
+import android.media.MediaFormat;
+import android.widget.SeekBar;
+import java.io.File;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.List;
+
+/** SeekBar semantics and accessibility with real PCM peak rendering. */
+final class MagicWave420 extends SeekBar {
+    private final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final int played,remaining;
+    private int[] values;
+    MagicWave420(Context c,int played,int remaining){super(c);this.played=played;this.remaining=remaining;setMax(1000);setPadding(0,0,0,0);}
+    void samples(int[] v){values=v;invalidate();}
+    @Override protected synchronized void onDraw(Canvas c){if(values==null||values.length==0){super.onDraw(c);return;}float step=getWidth()/(float)values.length;float mid=getHeight()/2f;pen.setStrokeWidth(Math.max(1,step*.57f));pen.setStrokeCap(Paint.Cap.ROUND);for(int i=0;i<values.length;i++){float half=Math.max(1,mid*.82f*values[i]/100f);pen.setColor(i*1000f/values.length<getProgress()?played:remaining);float x=(i+.5f)*step;c.drawLine(x,mid-half,x,mid+half,pen);}}
+    static int[] normalize(List<Integer> samples){int[] out=new int[samples.size()];int max=1;for(int x:samples)max=Math.max(max,x);for(int i=0;i<out.length;i++)out[i]=(int)(100*Math.sqrt(samples.get(i)/(double)max));return out;}
+    static int[] decode(File dir,byte[] data){File f=null;MediaExtractor ex=null;MediaCodec codec=null;try{f=File.createTempFile("mp_wave_",".m4a",dir);java.nio.file.Files.write(f.toPath(),data);ex=new MediaExtractor();ex.setDataSource(f.getAbsolutePath());MediaFormat format=null;for(int i=0;i<ex.getTrackCount();i++){MediaFormat m=ex.getTrackFormat(i);String mime=m.getString(MediaFormat.KEY_MIME);if(mime!=null&&mime.startsWith("audio/")){format=m;ex.selectTrack(i);break;}}if(format==null)return null;long duration=format.getLong(MediaFormat.KEY_DURATION);if(duration<=0)return null;codec=MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME));codec.configure(format,null,null,0);codec.start();MediaCodec.BufferInfo info=new MediaCodec.BufferInfo();int[] peaks=new int[48];boolean inputDone=false,outputDone=false;long deadline=android.os.SystemClock.elapsedRealtime()+12000;while(!outputDone&&android.os.SystemClock.elapsedRealtime()<deadline){if(!inputDone){int i=codec.dequeueInputBuffer(1000);if(i>=0){ByteBuffer b=codec.getInputBuffer(i);b.clear();int n=ex.readSampleData(b,0);if(n<0){codec.queueInputBuffer(i,0,0,0,MediaCodec.BUFFER_FLAG_END_OF_STREAM);inputDone=true;}else{codec.queueInputBuffer(i,0,n,ex.getSampleTime(),0);ex.advance();}}}int j=codec.dequeueOutputBuffer(info,1000);if(j>=0){ByteBuffer b=codec.getOutputBuffer(j);if(b!=null&&info.size>0){b.order(ByteOrder.nativeOrder());b.position(info.offset);b.limit(info.offset+info.size);int bin=(int)Math.max(0,Math.min(47,info.presentationTimeUs*48/duration));while(b.remaining()>=2)peaks[bin]=Math.max(peaks[bin],Math.abs((int)b.getShort()));}outputDone=(info.flags&MediaCodec.BUFFER_FLAG_END_OF_STREAM)!=0;codec.releaseOutputBuffer(j,false);}}if(!outputDone)return null;java.util.ArrayList<Integer> list=new java.util.ArrayList<>();for(int x:peaks)list.add(x);return normalize(list);}catch(Exception e){return null;}finally{if(codec!=null)try{codec.release();}catch(Exception ignored){}if(ex!=null)try{ex.release();}catch(Exception ignored){}if(f!=null)f.delete();}}
+}
