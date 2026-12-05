@@ -1750,8 +1750,8 @@ public class MainActivity extends Activity {
         String title=!address.isEmpty()?address:!name.isEmpty()?name:!type.isEmpty()?type:orderNumber(o);
         LinearLayout header=vertical();header.setGravity(Gravity.CENTER_HORIZONTAL);header.setPadding(0,dp(4),0,dp(4));
         View avatar=new OrderIcon391(device.equals("Ноутбук")?1:device.equals("ПК")||device.equals("Моноблок")?2:3);avatar.setBackground(shape(darkMode?0xff293e60:0xffdfe7f4,32));header.addView(avatar,new LinearLayout.LayoutParams(dp(64),dp(64)));
-        TextView heading=center456(title,26,true);heading.setPadding(0,dp(8),0,dp(4));header.addView(heading,new LinearLayout.LayoutParams(-1,-2));TextView meta=center456("Заказ "+orderNumber(o)+" · "+effectiveLabel441(o),13,false);meta.setTextColor(MUTED);header.addView(meta,new LinearLayout.LayoutParams(-1,-2));
-        TextView st=orderStatusChip4143(status);st.setTextSize(14);st.setOnClickListener(v->quickStatus(detailOrder451));LinearLayout.LayoutParams statusLp=new LinearLayout.LayoutParams(-2,-2);statusLp.topMargin=dp(12);statusLp.bottomMargin=dp(12);header.addView(st,statusLp);body.addView(header);
+        TextView heading=center456(title,26,true);heading.setPadding(0,dp(8),0,dp(4));header.addView(heading,new LinearLayout.LayoutParams(-1,-2));TextView meta=center456("Заказ "+orderNumber(o)+" · "+orderDateLabel4243(o),13,false);meta.setTextColor(MUTED);header.addView(meta,new LinearLayout.LayoutParams(-1,-2));
+        TextView st=orderStatusChip4143(status);st.setTextSize(14);st.setOnClickListener(v->quickStatus(detailOrder451));LinearLayout.LayoutParams statusLp=new LinearLayout.LayoutParams(-2,-2);statusLp.topMargin=dp(12);statusLp.bottomMargin=dp(12);header.addView(st,statusLp);addClosure4243(header,o,0,true);body.addView(header);
         LinearLayout actions=horizontal();actions.setPadding(0,0,0,dp(4));
         if(!o.optString("phone").trim().isEmpty())action456(actions,"Звонок",5,()->callClient(o.optString("phone")));
         if(!address.isEmpty())action456(actions,"Карта",6,()->openAddress(address));
@@ -2228,8 +2228,7 @@ public class MainActivity extends Activity {
     }
 
     private boolean isActive(String status) {
-        return !status.equals("Выполнен") &&
-               !status.equals("Отменён") && !status.equals("Отказ от ремонта");
+        return !MagicClosure4243.isClosed(status);
     }
 
     // Older orders have no recorded completion time; use their order date.
@@ -2242,13 +2241,8 @@ public class MainActivity extends Activity {
     private boolean refused(JSONObject o) { return "Отказ от ремонта".equals(o.optString("status")); }
     private double received(JSONObject o) { return refused(o) ? o.optDouble("refusalPaid",0) : "Выполнен".equals(o.optString("status")) ? o.optDouble("price",0) : 0; }
     private void recordStatus(JSONObject o, String status) throws JSONException {
-        if ("Выполнен".equals(status) || "Отказ от ремонта".equals(status)) {
-            if (!status.equals(o.optString("status"))) {
-                o.put("completedAt", System.currentTimeMillis());
-            }
-        } else {
-            o.remove("completedAt");
-        }
+        long closedAt=MagicClosure4243.transition(o.optString("status"),status,o.optLong("completedAt",0),System.currentTimeMillis());
+        if(closedAt>0)o.put("completedAt",closedAt);else o.remove("completedAt");
         if (!"Отказ от ремонта".equals(status)) { o.remove("refusalReason"); o.remove("refusalComment"); o.remove("refusalPaid"); }
         o.put("status", status);
 
@@ -2312,6 +2306,20 @@ public class MainActivity extends Activity {
     }
     private long effectiveTime441(JSONObject o){Date d=effectiveDate441(o);return d==null?Long.MIN_VALUE:d.getTime();}
     private String effectiveLabel441(JSONObject o){Date d=effectiveDate441(o);return d==null?o.optString("date"):formatDate(d,"dd.MM.yyyy HH:mm");}
+    // Display the original order date separately from its saved closing time.
+    private String orderDateLabel4243(JSONObject o){
+        Date d=parseDate(o.optString("date"));
+        if(d==null){long t=o.optLong("createdAt",0);if(t>0)d=new Date(t);}
+        return d==null?"Дата не указана":formatDate(d,"dd.MM.yyyy HH:mm");
+    }
+    private void addClosure4243(LinearLayout parent,JSONObject o,int inset,boolean centered){
+        if(!MagicClosure4243.isClosed(o.optString("status")))return;
+        long t=o.optLong("completedAt",0);
+        TextView line=muted(t>0?"Закрытие: "+formatDate(new Date(t),"dd.MM.yyyy HH:mm"):"Дата закрытия не сохранена",11);
+        line.setPadding(dp(inset),dp(3),0,dp(2));
+        if(centered)line.setGravity(Gravity.CENTER);
+        parent.addView(line,new LinearLayout.LayoutParams(-1,-2));
+    }
     private long creation392(JSONObject o) {
         long t = o.optLong("createdAt", 0);
         if (t > 0) return t;
@@ -2361,10 +2369,10 @@ public class MainActivity extends Activity {
         JSONObject o=orders.optJSONObject(index);if(o==null||deleted401(o))return;String status=o.optString("status"),type=o.optString("type"),address=o.optString("address").trim(),device=o.optString("device"),problem=o.optString("problem");
         LinearLayout c=card(parent);c.setPadding(dp(10),dp(studioPad423(8)),dp(10),dp(studioPad423(8)));LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);c.addView(row);
         View icon=new OrderIcon391(device.equals("Ноутбук")?1:device.equals("ПК")||device.equals("Моноблок")?2:3);icon.setBackground(shape(darkMode?0xff293e60:0xffe4ecf8,20));row.addView(icon,new LinearLayout.LayoutParams(dp(38),dp(38)));
-        LinearLayout labels=vertical();labels.setPadding(dp(8),0,dp(6),0);row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));labels.addView(muted(orderNumber(o)+" · "+effectiveLabel441(o),11));String title=orderCardTitle4143(o);labels.addView(text(title,15,true));String issue=device+(device.isEmpty()||problem.isEmpty()?"":" · ")+problem;if(!issue.isEmpty())labels.addView(muted(issue,12));
+        LinearLayout labels=vertical();labels.setPadding(dp(8),0,dp(6),0);row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));labels.addView(muted(orderNumber(o)+" · "+orderDateLabel4243(o),11));String title=orderCardTitle4143(o);labels.addView(text(title,15,true));String issue=device+(device.isEmpty()||problem.isEmpty()?"":" · ")+problem;if(!issue.isEmpty())labels.addView(muted(issue,12));
         if(cloudOwner48)labels.addView(muted("Исполнитель: "+assignedLabel495(o),11));TextView st=orderStatusChip4143(status);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-2,-2);sp.topMargin=dp(4);labels.addView(st,sp);st.setOnClickListener(v->quickStatus(index));long stale=staleDays(o);if(stale>=3){TextView warn=text("Без изменений: "+stale+" дн.",11,false);warn.setTextColor(attentionColor44(stale));labels.addView(warn);}
         if(cloudOwner48||balanceRight497("reward")||balanceRight497("price")){double gross=balanceValue497(o,"price"),net=balanceValue497(o,"reward");LinearLayout amounts=vertical();amounts.setGravity(Gravity.END);row.addView(amounts,new LinearLayout.LayoutParams(0,-2,0.65f));TextView amount=text(balanceLabel497(net,"reward"),17,true);amount.setTextColor(net<0?RED:GREEN);amount.setGravity(Gravity.END);amounts.addView(amount);TextView total=muted("из "+balanceLabel497(gross,"price"),11);total.setGravity(Gravity.END);amounts.addView(total);if(isActive(status))amounts.addView(muted("Расчётный",10));}
-        row.addView(new HomeIcon393(8,MUTED),new LinearLayout.LayoutParams(dp(18),dp(24)));c.setOnClickListener(v->openOrder451(index));
+        row.addView(new HomeIcon393(8,MUTED),new LinearLayout.LayoutParams(dp(18),dp(24)));addClosure4243(c,o,46,false);c.setOnClickListener(v->openOrder451(index));
     }
 
     private String homeDateText393(){String d=new SimpleDateFormat("EEEE, d MMMM",new Locale("ru","RU")).format(new Date());return d.substring(0,1).toUpperCase(new Locale("ru","RU"))+d.substring(1);}
@@ -2430,7 +2438,7 @@ public class MainActivity extends Activity {
     private void showCompactOrder391(LinearLayout parent,int index){
         JSONObject o=orders.optJSONObject(index);if(o==null||deleted401(o))return;String status=o.optString("status"),type=o.optString("type").trim(),address=o.optString("address").trim(),device=o.optString("device").trim(),problem=o.optString("problem").trim(),name=o.optString("name").trim();int color=statusColor(status);
         LinearLayout c=card(parent);c.setPadding(dp(12),dp(studioPad423(8)),dp(12),dp(studioPad423(8)));
-        LinearLayout header=horizontal();header.setGravity(Gravity.CENTER_VERTICAL);header.addView(muted(orderNumber(o)+" · "+effectiveLabel441(o),11),new LinearLayout.LayoutParams(0,-2,1));TextView badge=orderStatusChip4143(status);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,-2);bp.leftMargin=dp(6);header.addView(badge,bp);c.addView(header);
+        LinearLayout header=horizontal();header.setGravity(Gravity.CENTER_VERTICAL);header.addView(muted(orderNumber(o)+" · "+orderDateLabel4243(o),11),new LinearLayout.LayoutParams(0,-2,1));TextView badge=orderStatusChip4143(status);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,-2);bp.leftMargin=dp(6);header.addView(badge,bp);c.addView(header);addClosure4243(c,o,0,false);
         LinearLayout main=horizontal();main.setGravity(Gravity.CENTER_VERTICAL);View deviceIcon=new OrderIcon391(device.equals("Ноутбук")?1:device.equals("ПК")||device.equals("Моноблок")?2:3);deviceIcon.setBackground(shape(darkMode?0xff293e60:0xffe5ecfa,10));main.addView(deviceIcon,new LinearLayout.LayoutParams(dp(40),dp(40)));LinearLayout labels=vertical();labels.setPadding(dp(8),0,dp(8),0);String title=orderCardTitle4143(o);labels.addView(text(title,16,true));String issue=device+(device.isEmpty()||problem.isEmpty()?"":" · ")+problem;if(!issue.isEmpty())labels.addView(muted(issue,12));main.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
         main.addView(muted(" ›",20));c.addView(main);if(cloudOwner48)c.addView(muted("Исполнитель: "+assignedLabel495(o),12));line452(c);double gross=balanceValue497(o,"price"),net=balanceValue497(o,"reward");LinearLayout amounts=horizontal(),left=vertical(),right=vertical();left.addView(muted(isActive(status)?"Расчётный доход":"Чистый доход",11));TextView profit=text(balanceLabel497(net,"reward"),19,true);profit.setTextColor(net<0?RED:GREEN);left.addView(profit);right.setGravity(Gravity.END);right.addView(muted("Общий доход",11));right.addView(text(balanceLabel497(gross,"price"),15,true));amounts.addView(left,new LinearLayout.LayoutParams(0,-2,1));amounts.addView(right,new LinearLayout.LayoutParams(0,-2,1));c.addView(amounts);
         long stale=staleDays(o);if(stale>=3){TextView warn=text("Без изменений: "+stale+" дн.",12,false);warn.setTextColor(attentionColor44(stale));c.addView(warn);}
@@ -3433,12 +3441,11 @@ public class MainActivity extends Activity {
         EditText problem=orderField4221(orderCard,"Неисправность",old.optString("problem"),true);
 
         String dateValue = index>=0 ? effectiveLabel441(old) : old.optString("date");
-        final String initialDate441=dateValue;
-
         if (index < 0 && dateValue.isEmpty()) {
             dateValue = formatDate(
                 new Date(), "dd.MM.yyyy HH:mm");
         }
+        final String initialDate441=dateValue;
 
         EditText date=orderField4221(dateCol4221,"Дата и время",dateValue,false);date.setTextSize(13);
 
@@ -3638,8 +3645,13 @@ public class MainActivity extends Activity {
                 boolean wasClosed441="Выполнен".equals(old.optString("status"))||refused(old);
                 boolean changedDate441=!chosenDate441.equals(initialDate441);
                 if(index<0 || !closed441&&!wasClosed441)o.put("date",chosenDate441);
+                // A new order can be restored from a draft that already has a terminal status.
+                // Its actual closing time starts only when the order is saved.
+                if(index<0){o.remove("status");o.remove("completedAt");}
                 recordStatus(o, status.getSelectedItem().toString());
-                if(closed441 && (index<0 || changedDate441 || wasClosed441 && !old.has("completedAt")))
+                // Keep deliberate accounting-date edits for completed/refused orders, but never
+                // fabricate an old closing date during an unrelated edit.
+                if(closed441 && changedDate441)
                     o.put("completedAt",parseDate(chosenDate441).getTime());
                 if(!closed441 && wasClosed441 && changedDate441)o.put("date",chosenDate441);
                 if (refused(o)) { o.put("refusalReason",refusalReason.getSelectedItem().toString()); o.put("refusalComment",refusalComment.getText().toString()); o.put("refusalPaid",number(refusalPaid)); }
