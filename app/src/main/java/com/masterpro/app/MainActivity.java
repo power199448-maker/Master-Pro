@@ -6911,6 +6911,8 @@ public class MainActivity extends Activity {
     private long presenceLastBeat412=0;
     private final Map<String,ListenerRegistration> presenceWatches412=new HashMap<>();
     private final Map<String,Timestamp> presenceTimes412=new HashMap<>();
+    // Last server-confirmed visit survives the transition to offline.
+    private final Map<String,Timestamp> presenceLastVisit4242=new HashMap<>();
     private final Map<String,Boolean> presenceStates412=new HashMap<>();
     private String presenceKey412(String room){return cloudOwner48?room:"owner";}
     private boolean presenceOnline412(String room){
@@ -6920,9 +6922,19 @@ public class MainActivity extends Activity {
     private void presenceRefresh412(){
         boolean changed=false;
         for(String room:new ArrayList<>(presenceWatches412.keySet())){boolean now=presenceOnline412(room);if(!Objects.equals(presenceStates412.put(room,now),now))changed=true;}
-        if(changed&&chatOpen411()){
-            if(chatRoom411.isEmpty())drawChatList411();
-            else {View decor=messenger411.getWindow().getDecorView();View dot=decor.findViewWithTag("presence412_"+chatRoom411);if(dot!=null)dot.setBackground(shape(presenceOnline412(chatRoom411)?0xff22c55e:0xff9ca3af,5));TextView sub=decor.findViewWithTag("chatPresenceSubtitle189");if(sub!=null&&remoteStatus420.isEmpty()){boolean online=presenceOnline412(chatRoom411);sub.setText(online?"в сети":chatSubtitle411(chatRoom411));sub.setTextColor(online?link456():MUTED);}}
+        if(chatOpen411()){
+            if(chatRoom411.isEmpty()){if(changed)drawChatList411();}
+            else if(!multiRoom4217(chatRoom411)&&normalHeader415!=null){
+                boolean online=presenceOnline412(chatRoom411);
+                View dot=normalHeader415.findViewWithTag("presence412_"+chatRoom411);
+                if(changed&&dot!=null)dot.setBackground(shape(online?0xff22c55e:0xff9ca3af,5));
+                TextView sub=normalHeader415.findViewWithTag("chatPresenceSubtitle189");
+                if(sub!=null&&remoteStatus420.isEmpty()){
+                    String value=online?"в сети":chatSubtitle411(chatRoom411);
+                    if(!value.contentEquals(sub.getText()))sub.setText(value);
+                    int color=online?link456():MUTED;if(sub.getCurrentTextColor()!=color)sub.setTextColor(color);
+                }
+            }
         }
     }
     private void watchPresence412(String room){
@@ -6930,11 +6942,18 @@ public class MainActivity extends Activity {
         final String account=uid48;
         presenceWatches412.put(room,db48.collection("workPresence412").document(presenceKey412(room)).addSnapshotListener(MetadataChanges.INCLUDE,(d,e)->{
             if(!chatValid411()||!account.equals(uid48)||!chatNames411.containsKey(room))return;
-            if(e==null&&d!=null&&d.exists()&&!d.getMetadata().isFromCache()&&!d.getMetadata().hasPendingWrites()&&Boolean.TRUE.equals(d.getBoolean("active")))presenceTimes412.put(room,d.getTimestamp("at"));else presenceTimes412.remove(room);
+            if(e==null&&d!=null&&!d.getMetadata().isFromCache()&&!d.getMetadata().hasPendingWrites()){
+                Timestamp at=d.exists()?d.getTimestamp("at"):null;
+                if(at!=null)presenceLastVisit4242.put(room,at);else presenceLastVisit4242.remove(room);
+                if(at!=null&&Boolean.TRUE.equals(d.getBoolean("active")))presenceTimes412.put(room,at);else presenceTimes412.remove(room);
+            }else{
+                // A cached or failed read cannot prove online; retain only confirmed history.
+                presenceTimes412.remove(room);
+            }
             presenceRefresh412();
         }));
     }
-    private void unwatchPresence412(String room){ListenerRegistration r=presenceWatches412.remove(room);if(r!=null)r.remove();presenceTimes412.remove(room);presenceStates412.remove(room);}
+    private void unwatchPresence412(String room){ListenerRegistration r=presenceWatches412.remove(room);if(r!=null)r.remove();presenceTimes412.remove(room);presenceLastVisit4242.remove(room);presenceStates412.remove(room);}
     private void writePresence412(String key,boolean active,int generation){
         if(db48==null||key.isEmpty())return;
         DocumentReference ref=db48.collection("workPresence412").document(key);
@@ -7044,6 +7063,9 @@ public class MainActivity extends Activity {
         if(subtitle!=null&&!subtitle.trim().isEmpty()){
             TextView sub=muted(subtitle,12);if(!chatRoom411.isEmpty()){sub.setTag("chatPresenceSubtitle189");if(presenceOnline412(chatRoom411)){sub.setText("в сети");sub.setTextColor(link456());}}
             sub.setPadding(0,dp(2),0,0);
+            if(!chatRoom411.isEmpty()&&!multiRoom4217(chatRoom411)){
+                sub.setMaxLines(2);sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            }
             labels.addView(sub);
         }
         bar.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
@@ -7052,7 +7074,8 @@ public class MainActivity extends Activity {
     }
     private String chatSubtitle411(String room){
         if(groupRoom4217(room))return "Группа · участников: "+groupIds4217(groups4217.get(room),"members").size();if("team".equals(room))return "Рабочая переписка команды";
-        return cloudOwner48?"Мастер":"Владелец";
+        Timestamp seen=presenceLastVisit4242.get(room);
+        return MagicPresence4242.lastVisit(seen==null?0L:seen.toDate().getTime(),System.currentTimeMillis(),java.time.ZoneId.systemDefault());
     }
     private String chatInitial411(String room){
         String name=chatNames411.get(room);
