@@ -118,7 +118,7 @@ public class MainActivity extends Activity {
     private int studioSecondary423(){return studioAccent423==0?MagicDesign.secondary(darkMode):Studio423.blend(surface,BLUE,darkMode?22:10);}
     private final Runnable studioClock423=new Runnable(){public void run(){
         if(isFinishing()||isDestroyed()||paused473)return;
-        if("По расписанию".equals(studioTheme423())&&studioDark423(studioTheme423())!=darkMode&&cloudAllowed48&&localReady48&&hasWindowFocus()&&"Главная".equals(page)&&main421()&&!chatOpen411()&&!noticeScreen4973&&voicePlayer412==null&&!(getCurrentFocus() instanceof EditText)){recreate();return;}
+        if("По расписанию".equals(studioTheme423())&&studioDark423(studioTheme423())!=darkMode&&cloudAllowed48&&localReady48&&hasWindowFocus()&&"Главная".equals(page)&&main421()&&!chatOpen411()&&voicePlayer412==null&&!(getCurrentFocus() instanceof EditText)){recreate();return;}
         if("По расписанию".equals(studioTheme423()))cloudHandler48.postDelayed(this,30000);
     }};
 
@@ -212,7 +212,7 @@ public class MainActivity extends Activity {
         Window w=d.getWindow();if(w!=null)w.setWindowAnimations(motionEnabled47()?android.R.style.Animation_Dialog:0);
     }
     private boolean main421(){return detailOrder451<0&&!editing&&!warrantyScreen&&selectedClient.isEmpty()&&settings39.isEmpty()&&!expenseScreen42;}
-    private boolean swipe421(){return MagicGesture194.supports(navRoute186(page))&&!noticeScreen4973&&voiceTarget43==null&&main421()&&!selecting401()&&!selectingClients411()&&!(getCurrentFocus() instanceof EditText);}
+    private boolean swipe421(){return MagicGesture194.supports(navRoute186(page))&&voiceTarget43==null&&main421()&&!selecting401()&&!selectingClients411()&&!(getCurrentFocus() instanceof EditText);}
     private boolean gestureAccess194(){return cloudAllowed48&&localReady48&&!blocked36&&!editing&&(cloudOwner48||elapsed493()<leaseDeadline493);}
     private String gestureTarget194(String origin,int step){return MagicGesture194.target(navOrder191(),origin,step);}
     private boolean gestureControl194(View tree,MotionEvent e){
@@ -322,7 +322,7 @@ public class MainActivity extends Activity {
         }
     }
     private int balanceVersion499;
-    private boolean cacheable499(){return cloudAllowed48&&!blocked36&&main421()&&!noticeScreen4973&&!selecting401()&&!selectingClients411()&&undoOrder==null&&searchTask41==null&&root!=null&&root.isAttachedToWindow()&&renderedKey4.equals(viewKey4())&&renderedStamp499!=null&&renderedStamp499.valid(page);}
+    private boolean cacheable499(){return cloudAllowed48&&!blocked36&&main421()&&!selecting401()&&!selectingClients411()&&undoOrder==null&&searchTask41==null&&root!=null&&root.isAttachedToWindow()&&renderedKey4.equals(viewKey4())&&renderedStamp499!=null&&renderedStamp499.valid(page);}
     private void storePage499(){
         if(!cacheable499())return;
         ready473.put(page,new SwipePage473());
@@ -343,7 +343,7 @@ public class MainActivity extends Activity {
         if(list41!=null&&first!=null)restoreList196(list41,position,top);
         else if(mainScroll!=null)restoreScroll196(mainScroll,y);
         motionKey47=screenMotion47();motionTab47=page;motionBack47=false;direction421=0;
-        beforeFrame196(root,()->{if(root==target.r){updateTop421();refreshNotice4972();chatBadge411();}return true;});
+        beforeFrame196(root,()->{if(root==target.r){updateTop421();chatBadge411();}return true;});
     }
     private final android.os.Handler warmHandler473=new android.os.Handler(android.os.Looper.getMainLooper());
     private class SwipePage473 {
@@ -949,7 +949,6 @@ public class MainActivity extends Activity {
     }
     private void clearSession48(){
         cancelSwipe192();
-        clearNotice4973();
         NotificationWorker.stop(this);
         clearLease493(uid48);retryGate493=false;startupState48=null;blocked36=false;groups4=null;duplicateDraft=null;undoOrder=null;selected401.clear();lastCheckElapsed493=0;lastAttempt493=0;leaseDeadline493=0;
         stopListeners48();cloudAllowed48=false;cloudOwner48=false;localReady48=false;uid48="";licenseId48="";cloudExpiry48=Long.MAX_VALUE;
@@ -1010,7 +1009,7 @@ public class MainActivity extends Activity {
     }
     private void showCloudGate48(String title,String message){
         identityStarting433=false;
-        clearNotice4973();
+        
         dismissTeamDialogs493();
         if(cloudAllowed48&&draftCapture!=null)try{draftCapture.run();}catch(Exception ignored){}
         draftCapture=null;editing=false;editorSave181=null;editorView181=null;editorTeamId181="";
@@ -1130,7 +1129,6 @@ public class MainActivity extends Activity {
         boolean anotherProfile=localReady48&&!scopedPrefs48.equals(scope);
         boolean changedRights=!cloudRights48.equals(rights);
         if(anotherProfile){
-            clearNotice4973();
             stopOwnerSync491();stopTeam493();syncOwnerUid491="";baselineReady491=false;
             lastLocal491.clear();pendingCloud491.clear();versionsCloud491.clear();conflicts435.clear();bases435.clear();
             orders=new JSONArray();expenses=new JSONArray();deletedClients411=new JSONObject();nextId=1;
@@ -1349,7 +1347,7 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onResume() { super.onResume(); paused473=false; cloudHandler48.removeCallbacks(studioClock423); if("По расписанию".equals(studioTheme423()))cloudHandler48.postDelayed(studioClock423,1000); presenceForeground412=true; if(statusWatch420!=null){voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.post(statusTick420);} scheduleVisibleRead4218(); startPresence412();if(auth48!=null&&auth48.getCurrentUser()!=null){cloudHandler48.removeCallbacks(cloudWatch48);cloudWatch48.run();}if(!cloudAllowed48||!localReady48)return;checkUpdate416(false);schedule473(); if(blocked36)return; refreshNotice4972(); autoBackup(); dailyHandler.removeCallbacks(dailyRefresh); dailyRefresh.run(); if(cloudOwner48){cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);} }
+    protected void onResume() { super.onResume(); paused473=false; cloudHandler48.removeCallbacks(studioClock423); if("По расписанию".equals(studioTheme423()))cloudHandler48.postDelayed(studioClock423,1000); presenceForeground412=true; if(statusWatch420!=null){voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.post(statusTick420);} scheduleVisibleRead4218(); startPresence412();if(auth48!=null&&auth48.getCurrentUser()!=null){cloudHandler48.removeCallbacks(cloudWatch48);cloudWatch48.run();}if(!cloudAllowed48||!localReady48)return;checkUpdate416(false);schedule473(); if(blocked36)return;  autoBackup(); dailyHandler.removeCallbacks(dailyRefresh); dailyRefresh.run(); if(cloudOwner48){cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);} }
 
     @Override
     protected void onPause() { cloudHandler48.removeCallbacks(studioClock423); if(previewDialog420!=null)previewDialog420.dismiss();publishStatus420(""); finishVoice412(false); stopVoicePlayer412(); presenceForeground412=false; voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.removeCallbacks(typingEnd420); stopPresence412(); paused473=true;pending473=false;invalidate473();cloudHandler48.removeCallbacks(ownerPulse491);if(dragging471)finishSwipe471(false);if(settling471&&settle471!=null)settle471.end(); if(draftCapture!=null)draftCapture.run(); dailyHandler.removeCallbacks(dailyRefresh); super.onPause(); }
@@ -1373,7 +1371,6 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         if(!cloudAllowed48){finish();return;}
-        if(noticeScreen4973){closeNotice4973();return;}
         if(dragging471){finishSwipe471(false);return;}if(settling471){if(settle471!=null)settle471.end();return;}
         if(editing){confirmExitEditor();return;}
 
@@ -1869,11 +1866,10 @@ public class MainActivity extends Activity {
         cancelSwipe192();
         if(chatOpen411()&&chatSnapshot411!=null&&!chatRoom411.isEmpty())drawChatMessages411(false);
         if(!cloudAllowed48){showCloudGate48(cloudTitle48.isEmpty()?"Мастер PRO":cloudTitle48,cloudMessage48.isEmpty()?"Требуется проверка доступа":cloudMessage48);return;}
-        if(suppressMotion471&&!noticeScreen4973&&detailOrder451<0){
+        if(suppressMotion471&&detailOrder451<0){
             SwipePage473 prepared=takeHandoff195(page);if(prepared!=null){attachPage499(prepared);return;}
         }
         if(!preparing473&&!tabRender499)invalidate473();
-        if(noticeScreen4973){if(uid48.equals(noticeAccount4973)&&!blocked36){showNoticeScreen4973(false);return;}clearNotice4973();}
         if(detailOrder451>=0){renderOrder451();return;}
         if(!page.equals("Финансы"))expenseScreen42=false;
         if(!inTrash403())trashSelected403.clear();
@@ -2019,7 +2015,7 @@ public class MainActivity extends Activity {
         avatar.setContentDescription("Профиль и настройки");avatar.setFocusable(true);feedback47(avatar);avatar.setOnClickListener(v->settingsFrom187(fromChat));
         row.addView(avatar,new LinearLayout.LayoutParams(dp(44),dp(44)));
         LinearLayout labels=vertical();labels.setPadding(dp(10),0,dp(4),0);labels.addView(text(title,20,true));if(subtitle!=null)labels.addView(muted(subtitle,12));row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
-        View bell=noticeBell4973();if(fromChat)bell.setOnClickListener(v->{closeChatList186();noticeCenter4972();});row.addView(bell,new LinearLayout.LayoutParams(dp(48),dp(48)));return row;
+        return row;
     }
     private LinearLayout workSelector186(){
         LinearLayout row=horizontal();row.setPadding(dp(3),dp(3),dp(3),dp(3));row.setBackground(shape(darkMode?0xff38383a:0xffe5e8ef,18));
@@ -5253,7 +5249,7 @@ public class MainActivity extends Activity {
                 if(!cloudOwner48||!account.equals(uid48))return;
                 if(error!=null){ownerSyncMessage491="Ошибка получения заказов";refreshSyncLabel491();return;}
                 if(snap==null||snap.getMetadata().isFromCache())return;
-                NotificationWorker.observe(this,account,true,snap);deferredOrders491=snap;applyDeferred491();refreshNotice4972();openNotice4972(getIntent());
+                NotificationWorker.observe(this,account,true,snap);deferredOrders491=snap;applyDeferred491();openNotice4972(getIntent());
             });
             ownerExpenses491=base.collection("expenses").addSnapshotListener(MetadataChanges.INCLUDE,(snap,error)->{
                 if(!cloudOwner48||!account.equals(uid48))return;
@@ -5776,7 +5772,7 @@ public class MainActivity extends Activity {
             if(!masterCurrent494(account,epoch))return;
             if(error!=null){if(denied493(error))reject493("Нет доступа","Сервер закрыл доступ к назначенным заявкам.");else stopTeam493();return;}
             if(snap==null||snap.getMetadata().isFromCache()||snap.getMetadata().hasPendingWrites())return;
-            NotificationWorker.observe(this,account,false,snap);deferredTeam493=snap;applyTeam493();refreshNotice4972();openNotice4972(getIntent());
+            NotificationWorker.observe(this,account,false,snap);deferredTeam493=snap;applyTeam493();openNotice4972(getIntent());
         });
     }
     private void applyTeam493(){
@@ -6142,6 +6138,7 @@ public class MainActivity extends Activity {
             case "Напоминания":
                 c.addView(muted("Чтобы назначить или изменить напоминание, нажмите «Напомнить» в карточке заказа.",14));
                 c.addView(button("Открыть заказы",()->{push466();settings39="";page="Заказы";render();}));
+                c.addView(secondary("Настройки уведомлений о заказах",()->noticeSettings4972()));
                 if(android.os.Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED) c.addView(secondary("Разрешить уведомления",()->requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},35))); break;
             case "Безопасность":
                 c.addView(muted("Данные хранятся локально. При восстановлении проверяется резервная копия. Храните внешнюю копию в безопасном месте.",14));
@@ -6717,12 +6714,6 @@ public class MainActivity extends Activity {
     }
 
 
-    // 4.9.7.3: presentation only. Existing notification observer and order writes unchanged.
-    private boolean noticeScreen4973=false;
-    private String noticeAccount4973="",noticeFingerprint4973="";
-    private int noticeTab4973=0;
-    private LinearLayout noticeRoot4973;
-    private ScrollView noticeScroll4973;
         // 4.11.0: work messenger, isolated from order synchronization.
     private Dialog messenger411;
     private ListenerRegistration chatMessages411, chatReceipt411;
@@ -7823,15 +7814,13 @@ public class MainActivity extends Activity {
     private void updateVoicePlayer412(){voiceHandler412.removeCallbacks(voicePlayTick412);if(voicePlayer412!=null&&(!chatValid411()||!voiceAccount4212.equals(uid48)||!chatNames411.containsKey(voiceRoom4212))){stopVoicePlayer412();return;}syncMini4212();if(voicePlayer412!=null){if(chatRoom411.equals(voiceRoom4212)){VoiceRow412 row=voiceRows412.get(voicePlayingId412),media=mediaVoiceRows422.get(voicePlayingId412);if(row!=null)refreshVoiceRow412(voicePlayingId412,row);if(media!=null)refreshVoiceRow412(voicePlayingId412,media);}voiceHandler412.postDelayed(voicePlayTick412,250);}}
     private void stopVoicePlayer412(){voiceHandler412.removeCallbacks(voicePlayTick412);if(voiceWatch4212!=null){voiceWatch4212.remove();voiceWatch4212=null;}releaseFocus4212();removeMini4212();voiceRoom4212="";voiceAccount4212="";voiceName4212="";if(voicePlayer412!=null){try{voicePlayer412.release();}catch(Exception ignored){}voicePlayer412=null;}voicePlayingId412=null;voiceSpeed412=1f;if(voicePlayFile412!=null){voicePlayFile412.delete();voicePlayFile412=null;}for(Map.Entry<String,VoiceRow412> e:voiceRows412.entrySet())refreshVoiceRow412(e.getKey(),e.getValue());for(Map.Entry<String,VoiceRow412> e:mediaVoiceRows422.entrySet())refreshVoiceRow412(e.getKey(),e.getValue());}
 
-    private static final String NOTICE_BELL_TAG4973="mp_notice_bell_4973";
     private class NoticeIcon4973 extends View {
         final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
         final int kind,color; int count;
         NoticeIcon4973(int kind,int color){super(MainActivity.this);this.kind=kind;this.color=color;}
-        void count(int n){count=n;setContentDescription((kind==5?"Сообщения. Непрочитанных чатов: ":"Уведомления. Непрочитанных: ")+n);invalidate();}
+        void count(int n){count=n;setContentDescription("Сообщения. Непрочитанных чатов: "+n);invalidate();}
         @Override protected void onDraw(Canvas c){super.onDraw(c);c.save();float unit=Math.min(getWidth(),getHeight())/48f;c.translate((getWidth()-48*unit)/2,(getHeight()-48*unit)/2);c.scale(unit,unit);pen.setColor(color);pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(2.4f);pen.setStrokeCap(Paint.Cap.ROUND);pen.setStrokeJoin(Paint.Join.ROUND);
-            if(kind==0){Path bell=new Path();bell.moveTo(12,31);bell.lineTo(15,27);bell.lineTo(15,20);bell.cubicTo(15,9,33,9,33,20);bell.lineTo(33,27);bell.lineTo(36,31);bell.close();c.drawPath(bell,pen);c.drawLine(24,8,24,11,pen);c.drawArc(20,30,28,38,10,160,false,pen);}
-            else if(kind==1){c.drawRoundRect(13,13,35,37,3,3,pen);c.drawRoundRect(19,9,29,16,2,2,pen);c.drawLine(19,23,29,23,pen);c.drawLine(19,29,29,29,pen);}
+            if(kind==1){c.drawRoundRect(13,13,35,37,3,3,pen);c.drawRoundRect(19,9,29,16,2,2,pen);c.drawLine(19,23,29,23,pen);c.drawLine(19,29,29,29,pen);}
             else if(kind==2){c.drawArc(12,12,36,36,-145,145,false,pen);c.drawArc(12,12,36,36,35,145,false,pen);c.drawLine(36,24,36,17,pen);c.drawLine(36,24,29,24,pen);c.drawLine(12,24,12,31,pen);c.drawLine(12,24,19,24,pen);}
             else if(kind==3){c.drawCircle(24,24,13,pen);c.drawLine(17,24,22,29,pen);c.drawLine(22,29,31,19,pen);}
             else if(kind==7){c.drawCircle(21,21,9,pen);c.drawLine(28,28,36,36,pen);}
@@ -7842,53 +7831,20 @@ public class MainActivity extends Activity {
                 Path front=new Path();front.moveTo(12,9);front.cubicTo(3,9,2,20,7,26);front.lineTo(5,34);front.lineTo(15,29);front.lineTo(25,29);front.cubicTo(39,29,39,9,25,9);front.close();pen.setStyle(Paint.Style.FILL);pen.setColor(studioFilled423?color:BG);c.drawPath(front,pen);pen.setStyle(Paint.Style.STROKE);pen.setColor(color);c.drawPath(front,pen);pen.setStyle(Paint.Style.FILL);if(studioFilled423)pen.setColor(surface);for(int i=0;i<3;i++)c.drawCircle(13+i*7,19,1.65f,pen);}
             else if(kind==6){c.drawCircle(18,20,5,pen);c.drawCircle(30,20,5,pen);c.drawCircle(24,16,5,pen);c.drawArc(10,23,26,37,180,180,false,pen);c.drawArc(22,23,38,37,180,180,false,pen);c.drawArc(14,19,34,39,180,180,false,pen);}
             else {c.drawLine(32,12,20,24,pen);c.drawLine(20,24,32,36,pen);c.drawLine(20,24,38,24,pen);}
-            if((kind==0||kind==5)&&count>0){pen.setStyle(Paint.Style.FILL);pen.setColor(kind==5?0xffe5484d:0xff28569a);c.drawCircle(37,10,10,pen);pen.setColor(Color.WHITE);pen.setTextSize(count>99?8:11);pen.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));pen.setTextAlign(Paint.Align.CENTER);c.drawText(count>99?"99+":String.valueOf(count),37,10-(pen.ascent()+pen.descent())/2,pen);}
+            if(kind==5&&count>0){pen.setStyle(Paint.Style.FILL);pen.setColor(0xffe5484d);c.drawCircle(37,10,10,pen);pen.setColor(Color.WHITE);pen.setTextSize(count>99?8:11);pen.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));pen.setTextAlign(Paint.Align.CENTER);c.drawText(count>99?"99+":String.valueOf(count),37,10-(pen.ascent()+pen.descent())/2,pen);}
             c.restore();
         }
-        @Override protected void onAttachedToWindow(){super.onAttachedToWindow();if(kind==0&&NOTICE_BELL_TAG4973.equals(getTag())&&cloudAllowed48)count(NotificationWorker.unread(MainActivity.this,uid48));if(kind==5&&"mp_chat411".equals(getTag())&&cloudAllowed48){cloudHandler48.post(()->{if(isAttachedToWindow()){startChatSummaries411();count(chatUnread411());}});}}
+        @Override protected void onAttachedToWindow(){super.onAttachedToWindow();if(kind==5&&"mp_chat411".equals(getTag())&&cloudAllowed48){cloudHandler48.post(()->{if(isAttachedToWindow()){startChatSummaries411();count(chatUnread411());}});}}
     }
-    private View noticeBell4973(){NoticeIcon4973 bell=new NoticeIcon4973(0,link456());bell.setTag(NOTICE_BELL_TAG4973);bell.count(NotificationWorker.unread(this,uid48));bell.setOnClickListener(v->noticeCenter4972());bell.setFocusable(true);return bell;}
-    private void clearNotice4973(){noticeScreen4973=false;noticeAccount4973="";noticeFingerprint4973="";noticeRoot4973=null;noticeScroll4973=null;noticeTab4973=0;}
-    private void closeNotice4973(){clearNotice4973();render();}
-    private Set<String> archivedNotice4973(String account){return new HashSet<>(NotificationWorker.prefs(this,account).getStringSet("archive4973",Collections.emptySet()));}
-    private void archiveNotice4973(String account,String event,boolean archived){if(!cloudAllowed48||!account.equals(uid48))return;Set<String> ids=archivedNotice4973(account);if(archived){ids.add(event);NotificationWorker.read(this,account,event);}else ids.remove(event);Set<String> retained=new HashSet<>();JSONArray h=NotificationWorker.history(this,account);for(int i=0;i<h.length();i++){JSONObject e=h.optJSONObject(i);if(e!=null&&ids.contains(e.optString("event")))retained.add(e.optString("event"));}NotificationWorker.prefs(this,account).edit().putStringSet("archive4973",retained).apply();refreshNotice4972();}
-    private void refreshNotice4972(){if(!cloudAllowed48)return;View bell=findViewById(android.R.id.content);if(bell!=null){View tagged=bell.findViewWithTag(NOTICE_BELL_TAG4973);if(tagged instanceof NoticeIcon4973)((NoticeIcon4973)tagged).count(NotificationWorker.unread(this,uid48));}if(messenger411!=null&&messenger411.isShowing()){View cv=messenger411.findViewById(android.R.id.content);View v=cv==null?null:cv.findViewWithTag(NOTICE_BELL_TAG4973);if(v instanceof NoticeIcon4973)((NoticeIcon4973)v).count(NotificationWorker.unread(this,uid48));}if(noticeScreen4973&&uid48.equals(noticeAccount4973)&&!blocked36&&noticeRoot4973!=null&&noticeRoot4973.isAttachedToWindow())showNoticeScreen4973(false);}
     private void openNotice4972(Intent intent){
         if(intent==null||!cloudAllowed48||!localReady48||editing||blocked36)return;
         String id=intent.getStringExtra(NotificationWorker.EXTRA);if(id==null)return;
         if(!uid48.equals(intent.getStringExtra(NotificationWorker.ACCOUNT))){intent.removeExtra(NotificationWorker.EXTRA);return;}
         int index=teamIndex494(id);if(index<0)return;
         JSONObject o=orders.optJSONObject(index);if(o==null||deleted401(o))return;
-        intent.removeExtra(NotificationWorker.EXTRA);NotificationWorker.read(this,uid48,intent.getStringExtra("mp_notice_event"));clearNotice4973();openOrder451(index);
-    }
-    private void noticeCenter4972(){
-        if(!cloudAllowed48||!localReady48||blocked36||editing)return;
-        rememberScroll4();invalidate473();noticeScreen4973=true;noticeAccount4973=uid48;noticeTab4973=0;noticeFingerprint4973="";showNoticeScreen4973(true);
+        intent.removeExtra(NotificationWorker.EXTRA);NotificationWorker.read(this,uid48,intent.getStringExtra("mp_notice_event"));openOrder451(index);
     }
     private Button noticeAction4973(String label,Runnable action){Button b=new Button(this);b.setAllCaps(false);b.setText(label);b.setTextSize(13);b.setTextColor(link456());b.setMinHeight(dp(44));b.setMinimumHeight(0);b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(7),0,dp(7),0);b.setBackground(shape(darkMode?0xff293e60:0xffe6edf9,12));b.setElevation(0);b.setStateListAnimator(null);b.setOnClickListener(v->action.run());return b;}
-    private String noticeDay4973(long time){Calendar now=Calendar.getInstance(),then=Calendar.getInstance();then.setTimeInMillis(time);String date=formatDate(new Date(time),"d MMMM");if(now.get(Calendar.YEAR)==then.get(Calendar.YEAR)&&now.get(Calendar.DAY_OF_YEAR)==then.get(Calendar.DAY_OF_YEAR))return "Сегодня, "+date;now.add(Calendar.DAY_OF_YEAR,-1);if(now.get(Calendar.YEAR)==then.get(Calendar.YEAR)&&now.get(Calendar.DAY_OF_YEAR)==then.get(Calendar.DAY_OF_YEAR))return "Вчера, "+date;return formatDate(new Date(time),"d MMMM yyyy");}
-    private void showNoticeScreen4973(boolean force){
-        cancelSwipe192();
-        if(!noticeScreen4973||!cloudAllowed48||blocked36||!uid48.equals(noticeAccount4973))return;
-        final String account=uid48;JSONArray h=NotificationWorker.history(this,account);Set<String> archived=archivedNotice4973(account);String fingerprint=h.toString()+"|"+new TreeSet<>(archived)+"|"+noticeTab4973+"|"+darkMode;
-        if(!force&&fingerprint.equals(noticeFingerprint4973)&&noticeRoot4973!=null&&noticeRoot4973.isAttachedToWindow())return;
-        int scrollY=force||noticeScroll4973==null?0:noticeScroll4973.getScrollY();noticeFingerprint4973=fingerprint;
-        LinearLayout screen=vertical();screen.setBackgroundColor(BG);noticeRoot4973=screen;
-        LinearLayout bar=horizontal();bar.setPadding(dp(8),dp(8),dp(10),dp(4));NoticeIcon4973 back=new NoticeIcon4973(4,link456());back.setContentDescription("Назад");back.setOnClickListener(v->closeNotice4973());bar.addView(back,new LinearLayout.LayoutParams(dp(44),dp(48)));bar.addView(text("Уведомления",22,true),new LinearLayout.LayoutParams(0,-2,1));Button menu=noticeAction4973("⋮",()->{});menu.setTextSize(25);menu.setContentDescription("Действия и настройки");menu.setOnClickListener(v->{PopupMenu pm=new PopupMenu(this,menu);pm.getMenu().add("Прочитать все");pm.getMenu().add("Настройки уведомлений");pm.setOnMenuItemClickListener(item->{if(!cloudAllowed48||!account.equals(uid48))return false;if("Прочитать все".contentEquals(item.getTitle())){NotificationWorker.read(this,account,null);refreshNotice4972();}else noticeSettings4972();return true;});pm.show();});bar.addView(menu,new LinearLayout.LayoutParams(dp(44),dp(44)));screen.addView(bar);
-        LinearLayout tabs=horizontal();tabs.setPadding(dp(12),dp(8),dp(12),dp(8));int unread=NotificationWorker.unread(this,account);String[] labels={"Все","Непрочитанные"+(unread>0?" · "+unread:""),"Архив"};
-        for(int i=0;i<3;i++){final int tab=i;Button b=noticeAction4973(labels[i],()->{noticeTab4973=tab;showNoticeScreen4973(true);});if(i==1)b.setTextSize(12);if(i==noticeTab4973){b.setBackground(shape(0xff28569a,18));b.setTextColor(Color.WHITE);}else b.setBackground(shape(darkMode?0xff30303a:0xffe4e6ed,18));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(44),i==1?1.8f:1f);lp.setMargins(dp(2),0,dp(2),0);tabs.addView(b,lp);}screen.addView(tabs);
-        ScrollView scroll=new ScrollView(this);noticeScroll4973=scroll;scroll.setFillViewport(true);LinearLayout panel=vertical();panel.setPadding(dp(12),dp(4),dp(12),dp(16));scroll.addView(panel);screen.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        ArrayList<JSONObject> items=new ArrayList<>();for(int i=0;i<h.length();i++){JSONObject e=h.optJSONObject(i);if(e!=null)items.add(e);}items.sort((a,b)->Long.compare(b.optLong("time"),a.optLong("time")));String lastDay="";int shown=0;
-        for(JSONObject e:items){String event=e.optString("event");boolean isArchived=archived.contains(event),read=e.optBoolean("read");if(noticeTab4973==2?!isArchived:isArchived||(noticeTab4973==1&&read))continue;shown++;String day=noticeDay4973(e.optLong("time"));if(!day.equals(lastDay)){TextView date=muted(day,14);date.setPadding(dp(4),dp(12),0,dp(5));panel.addView(date);lastDay=day;}
-            LinearLayout c=card(panel);c.setBackground(shape(read?surface:darkMode?0xff293e60:0xffe5edfc,16));LinearLayout row=horizontal();row.setGravity(Gravity.TOP);String kind=e.optString("kind");int iconKind="assignment".equals(kind)?1:"closed".equals(kind)?3:2;int color=iconKind==3?GREEN:iconKind==2?(darkMode?0xffffc36a:0xffa66a15):link456();NoticeIcon4973 icon=new NoticeIcon4973(iconKind,color);icon.setBackground(shape(darkMode?0xff343b48:iconKind==3?0xffdff2e4:iconKind==2?0xfff8ecd5:0xffdce8fa,14));row.addView(icon,new LinearLayout.LayoutParams(dp(44),dp(44)));
-            LinearLayout info=vertical();info.setPadding(dp(10),0,dp(4),0);LinearLayout meta=horizontal();TextView time=muted(formatDate(new Date(e.optLong("time")),"HH:mm"),12);meta.addView(muted("Мастер PRO",12),new LinearLayout.LayoutParams(0,-2,1));meta.addView(time);if(!read){View dot=new View(this);dot.setBackground(shape(0xff28569a,5));LinearLayout.LayoutParams dlp=new LinearLayout.LayoutParams(dp(8),dp(8));dlp.setMargins(dp(7),0,0,0);meta.addView(dot,dlp);}info.addView(meta);info.addView(text(e.optString("title"),16,true));info.addView(text(e.optString("body"),14,false));row.addView(info,new LinearLayout.LayoutParams(0,-2,1));c.addView(row);
-            c.setOnClickListener(v->{if(!cloudAllowed48||!account.equals(uid48))return;NotificationWorker.read(this,account,event);int index=teamIndex494(e.optString("order"));if(index<0||deleted401(orders.optJSONObject(index))){refreshNotice4972();toast("Заказ недоступен");return;}clearNotice4973();openOrder451(index);});
-            c.setOnLongClickListener(v->{if(!cloudAllowed48||!account.equals(uid48))return true;PopupMenu pm=new PopupMenu(this,c);pm.getMenu().add(isArchived?"Вернуть из архива":"В архив");pm.getMenu().add("Отметить прочитанным");pm.setOnMenuItemClickListener(item->{if(!cloudAllowed48||!account.equals(uid48))return false;if("Отметить прочитанным".contentEquals(item.getTitle())){NotificationWorker.read(this,account,event);refreshNotice4972();}else archiveNotice4973(account,event,!isArchived);return true;});pm.show();return true;});
-        }
-        if(shown==0){LinearLayout empty=card(panel);empty.setGravity(Gravity.CENTER);empty.setPadding(dp(16),dp(32),dp(16),dp(32));NoticeIcon4973 icon=new NoticeIcon4973(0,link456());icon.setBackground(shape(darkMode?0xff293e60:0xffe5edfc,20));empty.addView(icon,new LinearLayout.LayoutParams(dp(64),dp(64)));TextView title=center456(noticeTab4973==2?"Архив пуст":noticeTab4973==1?"Всё прочитано":"Пока нет уведомлений",19,true);title.setPadding(0,dp(12),0,dp(6));empty.addView(title);empty.addView(center456(noticeTab4973==2?"Удержи карточку, чтобы переместить её в архив.":"Здесь появятся события по заказам.",14,false));}
-        if(shown>0){TextView hint=center456("Удержи уведомление для дополнительных действий",12,false);hint.setTextColor(MUTED);hint.setPadding(0,dp(12),0,0);panel.addView(hint);}
-        setContentView(screen);scroll.post(()->scroll.scrollTo(0,scrollY));
-    }
     private void noticeSettings4972(){
         if(!cloudAllowed48)return;SharedPreferences p=NotificationWorker.prefs(this,uid48);LinearLayout panel=vertical();panel.setPadding(dp(16),dp(8),dp(16),dp(8));
         String[] keys={"assignment","status","closed"},labels={"Назначение заказа","Изменение статуса","Закрытие заказа"};
