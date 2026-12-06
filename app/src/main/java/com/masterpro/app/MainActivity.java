@@ -1822,6 +1822,13 @@ public class MainActivity extends Activity {
         if(!before.optString("problem").equals(after.optString("problem")))h.put("problemChanged",true);
         if(!before.optString("notes").equals(after.optString("notes")))h.put("notesChanged",true);
         for(String k:new String[]{"name","phone","address","device","type","date","source"})if(!before.optString(k).equals(after.optString(k))){h.put("detailsChanged",true);break;}
+        Map<String,Object> changes=new LinkedHashMap<>();
+        for(String k:new String[]{"name","phone","address","type","device","problem","date","status","notes"}){
+            String a=before.optString(k,""),b=after.optString(k,"");
+            if(!a.equals(b))changes.put(k,Arrays.asList(a.length()>160?a.substring(0,160)+"…":a,b.length()>160?b.substring(0,160)+"…":b));
+        }
+        if(before.optLong("completedAt",0)!=after.optLong("completedAt",0))changes.put("completedAt",Arrays.asList(before.optLong("completedAt",0),after.optLong("completedAt",0)));
+        if(!changes.isEmpty())h.put("changes274",changes);
         return h.size()==4?null:h;
     }
     private String historyAssignee410(JSONObject o,String owner){String id=o.optString("assignedUid493");return id.isEmpty()?"Не назначен":id.equals(owner)?"Владелец":o.optString("assignedName493",id);}
@@ -5522,14 +5529,18 @@ public class MainActivity extends Activity {
         catch(Exception e){postpone4151(key,"Некорректный номер заявки. Запись сохранена локально");return;}
         ownerSyncBusy491=true;
         final DocumentReference ref=docForKey491(key);
+        final java.util.concurrent.atomic.AtomicBoolean notify274=new java.util.concurrent.atomic.AtomicBoolean(false);
         db48.runTransaction(tx->{
+            notify274.set(false);
             DocumentSnapshot existing=tx.get(ref);
             long rev=revision491(existing);
             if(rev!=baseVersion){
                 // The previous commit may have succeeded immediately before the process was killed.
                 if(baseVersion<Long.MAX_VALUE&&rev==baseVersion+1&&existing.exists()&&existing.get("live497")==null&&existing.get("priceCents496")==null&&existing.get("costCents496")==null&&
                     Boolean.TRUE.equals(existing.getBoolean("deleted"))==(payload==null)&&
-                    Objects.equals(existing.getString("json"),payload==null?"":payload))return rev;
+                    Objects.equals(existing.getString("json"),payload==null?"":payload)){
+                    notify274.set(key.startsWith("o:")&&existing.getString("teamUid")!=null&&!existing.getString("teamUid").isEmpty());return rev;
+                }
                 throw new FirebaseFirestoreException("Конфликт версий",FirebaseFirestoreException.Code.ABORTED);
             }
             Map<String,Object> data=new HashMap<>();
@@ -5548,7 +5559,14 @@ public class MainActivity extends Activity {
                     JSONObject beforeHistory=null;
                     if(existing.exists()&&!Boolean.TRUE.equals(existing.getBoolean("deleted"))&&existing.getString("json")!=null){beforeHistory=new JSONObject(existing.getString("json"));applyLive497(beforeHistory,existing);}
                     Map<String,Object> history=ownerHistory410(beforeHistory,order,account,rev+1);
-                    if(history!=null)tx.set(historyRef410(ref).document("owner_"+(rev+1)),history);
+                    if(history!=null){
+                        if(!next.isEmpty()){
+                            history.put("target274",next);
+                            history.put("assignment274",!next.equals(prior));
+                            notify274.set(!next.equals(prior)||history.containsKey("changes274")||history.containsKey("priceAfter")||history.containsKey("costAfter"));
+                        }
+                        tx.set(historyRef410(ref).document("owner_"+(rev+1)),history);
+                    }
                     if(prior!=null&&!prior.isEmpty()&&!prior.equals(next))tx.delete(teamRef493(prior,id));
                     if(!next.isEmpty()){tx.set(teamRef493(next,id),projection493(order,account,rev+1));tfWriteOrderViews496(tx,next,id,order,rev+1);}
                 }catch(Exception e){throw new FirebaseFirestoreException("Некорректное назначение",FirebaseFirestoreException.Code.INVALID_ARGUMENT);}
@@ -5570,6 +5588,7 @@ public class MainActivity extends Activity {
             }
             retryAt4151.remove(key);retryCount4151.remove(key);
             long newRev=t.getResult()==null?baseVersion+1:t.getResult();
+            if(notify274.get())ChatPushService413.dispatchOrder274(this,account,account,key.substring(2),"owner_"+newRev);
             versionsCloud491.put(key,newRev);
             String current=currentLocal491().get(key);
             if(Objects.equals(payload,current))pendingCloud491.remove(key);
@@ -5752,6 +5771,8 @@ public class MainActivity extends Activity {
             history.put("statusBefore",before);history.put("statusAfter",status);
             history.put("problemChanged",!Objects.equals(problem,doc.getString("problem")));
             history.put("notesChanged",!Objects.equals(notes,doc.getString("notes")));
+            if(!Objects.equals(problem,doc.getString("problem"))){history.put("problemBefore274",doc.getString("problem"));history.put("problemAfter274",problem);}
+            if(!Objects.equals(notes,doc.getString("notes"))){history.put("notesBefore274",doc.getString("notes"));history.put("notesAfter274",notes);}
             // All reads precede all writes. An edit-only permission does not grant a read.
             for(int j=0;j<TF_EDIT_FIELDS496.length;j++){
                 String k=TF_EDIT_FIELDS496[j];String kind=j==0?"price":"cost";
@@ -5776,6 +5797,7 @@ public class MainActivity extends Activity {
             if(!masterCurrent494(account,epoch))return;masterBusy494=false;
             if(t.isSuccessful()){
                 long rev=t.getResult();
+                ChatPushService413.dispatchOrder274(this,account,owner,id,rid);
                 try{
                     JSONObject queue=teamQueue494(),entry=queue.optJSONObject(id);
                     if(entry==null||!rid.equals(entry.optString("requestId")))return;
@@ -8038,11 +8060,11 @@ public class MainActivity extends Activity {
     private Button noticeAction4973(String label,Runnable action){Button b=new Button(this);b.setAllCaps(false);b.setText(label);b.setTextSize(13);b.setTextColor(link456());b.setMinHeight(dp(44));b.setMinimumHeight(0);b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(7),0,dp(7),0);b.setBackground(shape(darkMode?0xff293e60:0xffe6edf9,12));b.setElevation(0);b.setStateListAnimator(null);b.setOnClickListener(v->action.run());return b;}
     private void noticeSettings4972(){
         if(!cloudAllowed48)return;SharedPreferences p=NotificationWorker.prefs(this,uid48);LinearLayout panel=vertical();panel.setPadding(dp(16),dp(8),dp(16),dp(8));
-        String[] keys={"assignment","status","closed"},labels={"Назначение заказа","Изменение статуса","Закрытие заказа"};
+        String[] keys={"assignment","status","closed","details"},labels={"Назначение заказа","Изменение статуса","Закрытие заказа","Изменение деталей заказа"};
         for(int i=0;i<keys.length;i++){final String key=keys[i];Switch sw=new Switch(this);sw.setText(labels[i]);sw.setChecked(p.getBoolean(key,true));sw.setMinHeight(dp(48));sw.setOnCheckedChangeListener((b,v)->p.edit().putBoolean(key,v).apply());panel.addView(sw);}
         if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)panel.addView(secondary("Разрешить уведомления Android",()->requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},4972)));
         panel.addView(secondary("Звук и вибрация Android",()->{Intent i=new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName());startActivity(i);}));
-        panel.addView(muted("В фоне проверка периодическая; Android может задерживать уведомления.",13));dialog4().setTitle("Настройки уведомлений").setView(panel).setPositiveButton("Готово",null).show();
+        panel.addView(muted("Push после сохранения на сервере; при сбое назначения и статусы проверяются периодически. Android может задерживать доставку.",13));dialog4().setTitle("Настройки уведомлений").setView(panel).setPositiveButton("Готово",null).show();
     }
     // 4.13.0: bounded attachments and owner-only physical chat cleanup.
     private static final int PART413=600000, DOC_MAX413=5*1024*1024, PHOTO_MAX413=500*1024;

@@ -68,13 +68,34 @@ public class NotificationWorker extends JobService {
             for(JSONObject e:notices)if(p.getBoolean(e.optString("kind"),true))notifyEvent(c,uid,e);
         }catch(Exception e){android.util.Log.w("MasterNotice","Snapshot not processed",e);}
     }
+    static synchronized void acceptPush274(Context c,String uid,JSONObject e){
+        if(!active(c,uid))return;
+        try{
+            SharedPreferences p=prefs(c,uid);JSONArray a=history(c,uid),next=new JSONArray();boolean found=false,update=false;
+            String event=e.getString("event");
+            for(int j=0;j<a.length();j++){
+                JSONObject old=a.getJSONObject(j);
+                if(event.equals(old.optString("event"))){
+                    if(old.optBoolean("push274"))return;
+                    found=true;e.put("read",old.optBoolean("read"));next.put(e);
+                    NotificationManager nm=c.getSystemService(NotificationManager.class);
+                    if(nm!=null&&!old.optBoolean("read"))for(android.service.notification.StatusBarNotification n:nm.getActiveNotifications())if("mp_team".equals(n.getTag())&&n.getId()==event.hashCode()){update=true;break;}
+                }else next.put(old);
+            }
+            if(!found)next.put(e);
+            JSONArray limited=new JSONArray();for(int i=Math.max(0,next.length()-200);i<next.length();i++)limited.put(next.get(i));
+            if(!p.edit().putString("history",limited.toString()).commit())return;
+            if((!found||update)&&p.getBoolean(e.optString("kind"),true))notifyEvent(c,uid,e);
+        }catch(Exception ignored){}
+    }
     static void notifyEvent(Context c,String uid,JSONObject e){
         if(!active(c,uid)||android.os.Build.VERSION.SDK_INT>=33&&c.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)return;
         NotificationManager n=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);if(n==null)return;
-        NotificationChannel ch=new NotificationChannel(CHANNEL,"События заказов",NotificationManager.IMPORTANCE_HIGH);ch.enableVibration(true);ch.setDescription("Назначения, статусы и завершение заказов");n.createNotificationChannel(ch);
+        NotificationChannel ch=new NotificationChannel(CHANNEL,"События заказов",NotificationManager.IMPORTANCE_HIGH);ch.enableVibration(true);ch.setDescription("Назначения, статусы, изменения и завершение заказов");n.createNotificationChannel(ch);
         Intent i=new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(EXTRA,e.optString("order")).putExtra(ACCOUNT,uid).putExtra("mp_notice_event",e.optString("event"));
         int id=e.optString("event").hashCode();PendingIntent pi=PendingIntent.getActivity(c,id,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-        Notification notification=new Notification.Builder(c,CHANNEL).setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(e.optString("title")).setContentText(e.optString("body")).setContentIntent(pi).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PRIVATE).build();
+        Notification publicNotice=new Notification.Builder(c,CHANNEL).setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("Мастер PRO").setContentText("Событие по заказу").build();
+        Notification notification=new Notification.Builder(c,CHANNEL).setOnlyAlertOnce(true).setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(e.optString("title")).setContentText(e.optString("body")).setStyle(new Notification.BigTextStyle().bigText(e.optString("body"))).setContentIntent(pi).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(publicNotice).build();
         n.notify("mp_team",id,notification);
     }
 }

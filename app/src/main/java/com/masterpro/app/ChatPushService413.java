@@ -81,8 +81,51 @@ public class ChatPushService413 extends FirebaseMessagingService {
             }catch(Exception e){record(app,uid,"relay","Нет подтверждения от сервера");android.util.Log.w("MasterPROPush","Relay unavailable");}finally{if(conn!=null)conn.disconnect();}},"mp-chat-push").start();
         }).addOnFailureListener(e->record(app,uid,"relay","Не удалось получить авторизацию"));
     }
+    static void dispatchOrder274(Context c,String uid,String owner,String id,String event){
+        Context app=c.getApplicationContext();FirebaseUser u=FirebaseAuth.getInstance().getCurrentUser();
+        if(u==null||!allowed(app,uid))return;
+        u.getIdToken(false).addOnSuccessListener(result->{String jwt=result.getToken();if(jwt==null||!allowed(app,uid))return;
+            new Thread(()->{HttpURLConnection conn=null;try{
+                conn=(HttpURLConnection)new URL(ENDPOINT.replace("/notify","/notify-order")).openConnection();conn.setConnectTimeout(12000);conn.setReadTimeout(20000);conn.setRequestMethod("POST");conn.setDoOutput(true);conn.setRequestProperty("Authorization","Bearer "+jwt);conn.setRequestProperty("Content-Type","application/json");
+                JSONObject payload=new JSONObject();payload.put("actor",uid);payload.put("owner",owner);payload.put("orderId",id);payload.put("eventId",event);
+                try(OutputStream out=conn.getOutputStream()){out.write(payload.toString().getBytes(StandardCharsets.UTF_8));}
+                int status=conn.getResponseCode();record(app,uid,"relay",status>=200&&status<300?"Заказы: HTTP "+status+" (доставка не подтверждена)":"Заказы: ошибка HTTP "+status);
+            }catch(Exception e){record(app,uid,"relay","Заказы: нет подтверждения от сервера");}finally{if(conn!=null)conn.disconnect();}},"mp-order-push").start();
+        }).addOnFailureListener(e->record(app,uid,"relay","Заказы: не удалось получить авторизацию"));
+    }
+    private void orderPush274(Map<String,String> d){
+        String uid=d.get("recipient"),owner=d.get("owner"),id=d.get("orderId"),kind=d.get("eventKind");
+        if(uid==null||owner==null||id==null||!id.matches("[0-9a-f-]{36}")||!owner.matches("[A-Za-z0-9_-]{1,128}")||!Arrays.asList("assignment","status","closed","details").contains(kind)||!allowed(this,uid))return;
+        long rev;try{rev=Long.parseLong(d.get("revision"));if(rev<1)return;}catch(Exception e){return;}
+        boolean isOwner=uid.equals(owner);String price=d.get("price"),cost=d.get("cost");
+        try{
+            // Revalidate access at reception; delayed pushes must not expose a revoked assignment.
+            FirebaseFirestore db=FirebaseFirestore.getInstance();
+            com.google.firebase.firestore.DocumentReference order=db.collection(isOwner?"ownerData":"teamOrders").document(uid).collection("orders").document(id);
+            com.google.firebase.firestore.DocumentSnapshot doc=com.google.android.gms.tasks.Tasks.await(order.get(com.google.firebase.firestore.Source.SERVER),5,java.util.concurrent.TimeUnit.SECONDS);
+            if(!doc.exists()||Boolean.TRUE.equals(doc.getBoolean("deleted"))||(!isOwner&&!owner.equals(doc.getString("ownerUid"))))return;
+            Long current=doc.getLong("revision");if(current==null||current<rev)return;
+            if(!isOwner){
+                // A permission may have changed between FCM submission and reception.
+                if(price!=null&&!price.isEmpty()&&!orderMoneyReadable274(order,"price"))price="";
+                if(cost!=null&&!cost.isEmpty()&&!orderMoneyReadable274(order,"cost"))cost="";
+            }
+        }catch(Exception e){return;}
+        if(!allowed(this,uid))return;
+        if("details".equals(kind)&&!"true".equals(d.get("hasDetails"))&&(price==null||price.isEmpty())&&(cost==null||cost.isEmpty()))return;
+        String body=d.get("body"),title=d.get("title");if(body==null||title==null)return;
+        if(price!=null&&!price.isEmpty())body+="\n"+price;
+        if(cost!=null&&!cost.isEmpty())body+="\n"+cost;
+        try{
+            JSONObject event=new JSONObject().put("event",id+":"+rev+":"+kind).put("order",id).put("title",title).put("body",body).put("time",System.currentTimeMillis()).put("kind",kind).put("read",false).put("push274",true);
+            NotificationWorker.acceptPush274(this,uid,event);record(this,uid,"received","Заказы: передано системе Android (если разрешено)");
+        }catch(Exception e){android.util.Log.w("MasterPROPush","Invalid order event");}
+    }
+    private boolean orderMoneyReadable274(com.google.firebase.firestore.DocumentReference order,String kind){
+        try{return com.google.android.gms.tasks.Tasks.await(order.collection("finance496").document(kind).get(com.google.firebase.firestore.Source.SERVER),3,java.util.concurrent.TimeUnit.SECONDS).exists();}catch(Exception e){return false;}
+    }
     @Override public void onMessageReceived(RemoteMessage message){
-        Map<String,String> d=message.getData();String uid=d.get("recipient"),room=d.get("room"),id=d.get("messageId");
+        Map<String,String> d=message.getData();if("order274".equals(d.get("kind"))){orderPush274(d);return;}String uid=d.get("recipient"),room=d.get("room"),id=d.get("messageId");
         if(!"chat413".equals(d.get("kind"))||uid==null||room==null||id==null||!allowed(this,uid))return;
         android.content.SharedPreferences chatSettings=getSharedPreferences("chatNotify421",MODE_PRIVATE);String chatKey=uid+":"+room;if(chatSettings.getLong(chatKey,0)>System.currentTimeMillis())return;
         if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)return;
