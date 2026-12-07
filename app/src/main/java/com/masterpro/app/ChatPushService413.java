@@ -103,6 +103,7 @@ public class ChatPushService413 extends FirebaseMessagingService {
             FirebaseFirestore db=FirebaseFirestore.getInstance();
             com.google.firebase.firestore.DocumentReference order=db.collection(isOwner?"ownerData":"teamOrders").document(uid).collection("orders").document(id);
             com.google.firebase.firestore.DocumentSnapshot doc=com.google.android.gms.tasks.Tasks.await(order.get(com.google.firebase.firestore.Source.SERVER),5,java.util.concurrent.TimeUnit.SECONDS);
+            MagicSmartReminder.confirmedOrder(this,uid,isOwner,doc);
             if(!doc.exists()||Boolean.TRUE.equals(doc.getBoolean("deleted"))||(!isOwner&&!owner.equals(doc.getString("ownerUid"))))return;
             Long current=doc.getLong("revision");if(current==null||current<rev)return;
             if(!isOwner){
