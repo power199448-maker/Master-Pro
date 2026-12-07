@@ -537,69 +537,6 @@ public class MainActivity extends Activity {
     @Override public boolean dispatchTouchEvent(MotionEvent e){
         return hapticDispatch4231(getWindow().getDecorView(),mainTap4231,e,()->dispatchMainTouch4231(e));
     }
-    // 4.28.0: row gestures own only order cards; the Activity still owns tab gestures elsewhere.
-    private OrderSwipe480 swipeDown480, swipeOpen480;
-    private float swipeX480,swipeY480;
-    private boolean swipeCaptured480,swipeVertical480,swipeActionTouch480;
-    private boolean orderSwipePage480(){return main421()&&!selecting401()&&gestureAccess194()&&("Главная".equals(page)||"Заказы".equals(page));}
-    private OrderSwipe480 orderSwipeHit480(MotionEvent e){
-        if(!orderSwipePage480())return null;
-        View decor=getWindow().getDecorView();int[] xy=new int[2];decor.getRootView().getLocationOnScreen(xy);
-        View v=copyHit499(decor,e.getRawX()-xy[0],e.getRawY()-xy[1]);
-        while(v!=null){if(v instanceof OrderSwipe480)return (OrderSwipe480)v;android.view.ViewParent p=v.getParent();v=p instanceof View?(View)p:null;}
-        return null;
-    }
-    private void closeOrderSwipe480(){if(swipeOpen480!=null){swipeOpen480.reset480();swipeOpen480=null;}}
-    private void cancelOrderSwipe480(){closeOrderSwipe480();if(swipeDown480!=null)swipeDown480.reset480();swipeDown480=null;swipeVertical480=false;}
-    private final class OrderSwipe480 extends FrameLayout {
-        final LinearLayout front;final long id;final String account;LinearLayout actions;int direction,actionWidth;float offset;
-        OrderSwipe480(LinearLayout card,long key){super(MainActivity.this);front=card;id=key;account=uid48;setClipChildren(true);setClipToPadding(true);addView(card,new FrameLayout.LayoutParams(-1,-2));}
-        JSONObject current480(){if(!orderSwipePage480()||!account.equals(uid48)||!isAttachedToWindow())return null;return orders.optJSONObject(navOrderIndex466(id));}
-        int width480(int dir){JSONObject o=current480();if(o==null)return 0;int count=dir>0?(isActive(o.optString("status"))&&canFinish475(o)?1:0):((o.optString("phone").trim().isEmpty()?0:1)+(can48("ordersEdit")?1:0));return Math.min(dp(84)*count,Math.max(0,getWidth()-dp(64)));}
-        void action480(int kind){JSONObject o=current480();reset480();if(swipeOpen480==this)swipeOpen480=null;if(o==null){toast("Заказ недоступен");return;}int index=navOrderIndex466(id);if(index<0)return;
-            if(kind==0){if(isActive(o.optString("status"))&&canFinish475(o))quickFinish475(id);else toast("Закрытие недоступно");}
-            else if(kind==1){if(!o.optString("phone").trim().isEmpty())callClient(o.optString("phone"));}
-            else if(can48("ordersEdit"))editOrder(index);
-        }
-        void addAction480(String label,int color,int kind){TextView b=text(label,13,true);b.setTextColor(WHITE);b.setGravity(Gravity.CENTER);b.setPadding(dp(3),0,dp(3),0);b.setBackgroundColor(color);b.setContentDescription(label+" заказа");b.setFocusable(true);b.setOnClickListener(v->action480(kind));actions.addView(b,new LinearLayout.LayoutParams(0,-1,1));}
-        void move480(int dir,float amount){
-            if(direction!=dir){int width=width480(dir);reset480();direction=dir;if(width<=0)return;actionWidth=width;JSONObject o=current480();if(o==null)return;actions=horizontal();actions.setBackground(shape(dir>0?0xff176b3a:0xff28569a,MagicDesign.CARD_RADIUS));actions.setClipToOutline(true);
-                if(dir>0)addAction480("✓\nЗакрыть",0xff176b3a,0);
-                else{if(!o.optString("phone").trim().isEmpty())addAction480("Звонок",0xff28569a,1);if(can48("ordersEdit"))addAction480("Правка",0xff1764ae,2);}
-                addView(actions,0,new FrameLayout.LayoutParams(width,-1,dir>0?Gravity.LEFT:Gravity.RIGHT));actions.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-            }
-            if(actions==null)return;offset=dir*Math.min(actionWidth,Math.abs(amount));front.setTranslationX(offset);
-        }
-        void settle480(int dir){int width=width480(dir);if(width<=0||actions==null||actionWidth!=width){reset480();return;}offset=dir*width;front.setTranslationX(offset);actions.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);swipeOpen480=this;}
-        void reset480(){front.setTranslationX(0);offset=0;direction=0;actionWidth=0;if(actions!=null){removeView(actions);actions=null;}}
-        boolean onActions480(MotionEvent e){if(actions==null||swipeOpen480!=this)return false;int[] loc=new int[2];getLocationOnScreen(loc);float x=e.getRawX()-loc[0];return offset>0?x<offset:x>getWidth()+offset;}
-        @Override protected void onAttachedToWindow(){super.onAttachedToWindow();reset480();}
-        @Override protected void onDetachedFromWindow(){if(swipeOpen480==this)swipeOpen480=null;if(swipeDown480==this)swipeDown480=null;front.setTranslationX(0);offset=0;if(actions!=null)actions.setVisibility(View.GONE);super.onDetachedFromWindow();}
-    }
-    private void wrapOrderSwipe480(LinearLayout parent,LinearLayout card,JSONObject order){
-        if(!main421()||selecting401()||!("Главная".equals(page)||"Заказы".equals(page))||order.optLong("id",-1)<0)return;
-        int index=parent.indexOfChild(card);if(index<0)return;ViewGroup.LayoutParams lp=card.getLayoutParams();parent.removeViewAt(index);parent.addView(new OrderSwipe480(card,order.optLong("id")),index,lp);
-    }
-    private boolean orderSwipeTouch480(MotionEvent e){
-        int a=e.getActionMasked();
-        if(a==MotionEvent.ACTION_DOWN){swipeCaptured480=false;swipeVertical480=false;swipeActionTouch480=false;swipeDown480=orderSwipeHit480(e);swipeX480=e.getRawX();swipeY480=e.getRawY();
-            if(swipeOpen480!=null&&swipeOpen480!=swipeDown480)closeOrderSwipe480();
-            if(swipeDown480!=null&&swipeDown480.onActions480(e)){swipeActionTouch480=true;return false;}
-            if(swipeOpen480!=null&&swipeOpen480==swipeDown480)closeOrderSwipe480();return false;}
-        if(a==MotionEvent.ACTION_CANCEL||a==MotionEvent.ACTION_POINTER_DOWN){boolean consume=swipeCaptured480;cancelOrderSwipe480();swipeCaptured480=consume&&a==MotionEvent.ACTION_POINTER_DOWN;return consume;}
-        if(swipeDown480==null){if(swipeCaptured480){if(a==MotionEvent.ACTION_UP)swipeCaptured480=false;return true;}return false;}
-        if(swipeActionTouch480){if(a==MotionEvent.ACTION_UP){swipeDown480=null;swipeActionTouch480=false;}return false;}
-        OrderSwipe480 row=swipeDown480;float dx=e.getRawX()-swipeX480,dy=e.getRawY()-swipeY480;
-        if(a==MotionEvent.ACTION_MOVE){
-            if(!swipeCaptured480&&MagicOrderSwipe480.vertical(dx,dy,dp(12)))swipeVertical480=true;
-            if(!swipeCaptured480&&!swipeVertical480&&MagicOrderSwipe480.horizontal(dx,dy,dp(12))&&row.current480()!=null){swipeCaptured480=true;tracking421=false;copyTarget499=null;MotionEvent cancel=MotionEvent.obtain(e);cancel.setAction(MotionEvent.ACTION_CANCEL);super.dispatchTouchEvent(cancel);cancel.recycle();}
-            if(swipeCaptured480){row.move480(dx>=0?1:-1,dx);return true;}
-        }
-        if(a==MotionEvent.ACTION_UP){swipeDown480=null;boolean consumed=swipeCaptured480;swipeCaptured480=false;
-            if(consumed){int dir=dx>=0?1:-1;int width=row.width480(dir);if(MagicOrderSwipe480.reveal(dx,dy,dp(48),width)&&row.current480()!=null){row.move480(dir,dx);row.settle480(dir);studioHaptics4231.pulse(row,StudioHaptics4231.TAP);}else row.reset480();return true;}
-        }
-        return false;
-    }
     private boolean dispatchMainTouch4231(MotionEvent e){
         copyObserve499(e);
         int action=e.getActionMasked();
@@ -613,8 +550,7 @@ public class MainActivity extends Activity {
             else if(action==MotionEvent.ACTION_CANCEL||action==MotionEvent.ACTION_POINTER_DOWN)finishSwipe471(false);
             return true;
         }
-        if(orderSwipeTouch480(e))return true;
-        if(action==MotionEvent.ACTION_DOWN){capturedSwipe197=false;attemptedSwipe192=0;gestureOrigin194=navRoute186(page);downX421=e.getX();downY421=e.getY();vertical421=false;tracking421=swipeDown480==null&&gestureAccess194()&&swipe421()&&body421!=null&&downX421>dp(24)&&downX421<getResources().getDisplayMetrics().widthPixels-dp(24)&&!gestureControl194(root,e);if(tracking421){int[] loc=new int[2];body421.getLocationInWindow(loc);tracking421=downY421<loc[1]+body421.getHeight();}}
+        if(action==MotionEvent.ACTION_DOWN){capturedSwipe197=false;attemptedSwipe192=0;gestureOrigin194=navRoute186(page);downX421=e.getX();downY421=e.getY();vertical421=false;tracking421=gestureAccess194()&&swipe421()&&body421!=null&&downX421>dp(24)&&downX421<getResources().getDisplayMetrics().widthPixels-dp(24)&&!gestureControl194(root,e);if(tracking421){int[] loc=new int[2];body421.getLocationInWindow(loc);tracking421=downY421<loc[1]+body421.getHeight();}}
         else if(action==MotionEvent.ACTION_POINTER_DOWN||action==MotionEvent.ACTION_CANCEL){tracking421=false;gestureOrigin194="";if(capturedSwipe197){capturedSwipe197=false;return true;}}
         else if(tracking421&&action==MotionEvent.ACTION_MOVE){
             float dx=e.getX()-downX421,dy=e.getY()-downY421;
@@ -1420,7 +1356,7 @@ public class MainActivity extends Activity {
     protected void onResume() { super.onResume(); paused473=false; cloudHandler48.removeCallbacks(studioClock423); if("По расписанию".equals(studioTheme423()))cloudHandler48.postDelayed(studioClock423,1000); presenceForeground412=true; if(statusWatch420!=null){voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.post(statusTick420);} scheduleVisibleRead4218(); startPresence412();if(auth48!=null&&auth48.getCurrentUser()!=null){cloudHandler48.removeCallbacks(cloudWatch48);cloudWatch48.run();}if(!cloudAllowed48||!localReady48)return;checkUpdate416(false);schedule473(); if(blocked36)return;  autoBackup(); dailyHandler.removeCallbacks(dailyRefresh); dailyRefresh.run(); if(cloudOwner48){cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);} }
 
     @Override
-    protected void onPause() { cancelOrderSwipe480();swipeCaptured480=false;cloudHandler48.removeCallbacks(studioClock423); if(previewDialog420!=null)previewDialog420.dismiss();publishStatus420(""); finishVoice412(false); stopVoicePlayer412(); presenceForeground412=false; voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.removeCallbacks(typingEnd420); stopPresence412(); paused473=true;pending473=false;invalidate473();cloudHandler48.removeCallbacks(ownerPulse491);if(dragging471)finishSwipe471(false);if(settling471&&settle471!=null)settle471.end(); if(draftCapture!=null)draftCapture.run(); dailyHandler.removeCallbacks(dailyRefresh); super.onPause(); }
+    protected void onPause() { cloudHandler48.removeCallbacks(studioClock423); if(previewDialog420!=null)previewDialog420.dismiss();publishStatus420(""); finishVoice412(false); stopVoicePlayer412(); presenceForeground412=false; voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.removeCallbacks(typingEnd420); stopPresence412(); paused473=true;pending473=false;invalidate473();cloudHandler48.removeCallbacks(ownerPulse491);if(dragging471)finishSwipe471(false);if(settling471&&settle471!=null)settle471.end(); if(draftCapture!=null)draftCapture.run(); dailyHandler.removeCallbacks(dailyRefresh); super.onPause(); }
 
     @Override protected void onDestroy(){
         cancelSwipe192();stopListeners48();waveExecutor420.shutdownNow();cloudHandler48.removeCallbacksAndMessages(null);dailyHandler.removeCallbacksAndMessages(null);warmHandler473.removeCallbacksAndMessages(null);handler41.removeCallbacksAndMessages(null);undoHandler.removeCallbacksAndMessages(null);voiceHandler412.removeCallbacksAndMessages(null);super.onDestroy();
@@ -1877,7 +1813,7 @@ public class MainActivity extends Activity {
     private void quickFinish475(long id){
         int index=navOrderIndex466(id);JSONObject old=orders.optJSONObject(index);
         if(!canFinish475(old)){toast("Закрытие недоступно: проверь статус и права");return;}
-        final boolean master=!cloudOwner48,done="Выполнен".equals(old.optString("status")),fromList480=detailOrder451<0;
+        final boolean master=!cloudOwner48,done="Выполнен".equals(old.optString("status"));
         final String account=uid48,snapshot=old.toString(),teamId=old.optString("cloudId49"),owner=old.optString("teamOwner494");
         final long rev=old.optLong("teamRevision494",-1);
         final JSONObject prior=master?teamEntry494(teamId):null;
@@ -1969,13 +1905,13 @@ public class MainActivity extends Activity {
                 if(master){
                     JSONObject patch=new JSONObject();EditText[] fields={price,expense};boolean[] write={priceWrite,costWrite};
                     for(int i=0;i<fields.length;i++){String raw=fields[i].getText().toString().trim();if(write[i]&&!raw.isEmpty()){long cents=tfInputCents496(raw);if(baseline[i].isEmpty()||cents!=tfInputCents496(baseline[i]))patch.put(TF_EDIT_FIELDS496[i],cents);}}
-                    saving[0]=true;dialog.dismiss();if(!fromList480)detailOrder451=current;saveTeamForm496(teamId,account,rev,owner,"Выполнен",latest.optString("problem"),workText,patch);
+                    saving[0]=true;dialog.dismiss();detailOrder451=current;saveTeamForm496(teamId,account,rev,owner,"Выполнен",latest.optString("problem"),workText,patch);
                 }else{
                     double gross=number(price),cost=number(expense);JSONObject changed=new JSONObject(latest.toString());
                     changed.put("price",gross);changed.put("priceSpecified",true);changed.put("expense",cost);changed.put("notes",workText);changed.remove("workDraft4222");
                     recordStatus(changed,"Выполнен");changed.put("updatedAt",System.currentTimeMillis());
                     saving[0]=true;orders.put(current,changed);try{save();}catch(Exception e){orders.put(current,latest);throw e;}
-                    dialog.dismiss();if(!fromList480)detailOrder451=current;hideKeyboard();render();toast(done?"Работы сохранены":"Заказ закрыт");
+                    dialog.dismiss();detailOrder451=current;hideKeyboard();render();toast(done?"Работы сохранены":"Заказ закрыт");
                 }
             }catch(Exception e){saving[0]=false;toast("Не удалось сохранить. Проверь стоимость и расходы");}
         });
@@ -2071,7 +2007,6 @@ public class MainActivity extends Activity {
     }
     private void financeLine451(LinearLayout parent,String label,String value,int color,Runnable action){LinearLayout row=horizontal();row.setMinimumHeight(dp(action==null?28:48));row.setGravity(Gravity.CENTER_VERTICAL);row.addView(muted(label,13),new LinearLayout.LayoutParams(0,-2,1));TextView amount=text(value+(action==null?"":"  ›"),15,true);amount.setMaxLines(2);amount.setGravity(Gravity.END);amount.setTextColor(color);row.addView(amount);if(action!=null)row.setOnClickListener(v->action.run());parent.addView(row);}
     private void render() {
-        cancelOrderSwipe480();
         cancelSwipe192();
         if(chatOpen411()&&chatSnapshot411!=null&&!chatRoom411.isEmpty())drawChatMessages411(false);
         if(!cloudAllowed48){showCloudGate48(cloudTitle48.isEmpty()?"Мастер PRO":cloudTitle48,cloudMessage48.isEmpty()?"Требуется проверка доступа":cloudMessage48);return;}
@@ -2581,7 +2516,7 @@ public class MainActivity extends Activity {
         LinearLayout labels=vertical();labels.setPadding(dp(8),0,dp(6),0);row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));labels.addView(muted(orderNumber(o)+" · "+orderDateLabel4243(o),11));String title=orderCardTitle4143(o);labels.addView(text(title,15,true));String issue=device+(device.isEmpty()||problem.isEmpty()?"":" · ")+problem;if(!issue.isEmpty())labels.addView(muted(issue,12));
         if(cloudOwner48)labels.addView(muted("Исполнитель: "+assignedLabel495(o),11));TextView st=orderStatusChip4143(status);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-2,-2);sp.topMargin=dp(4);labels.addView(st,sp);st.setOnClickListener(v->quickStatus(index));long stale=staleDays(o);if(stale>=3){TextView warn=text("Без изменений: "+stale+" дн.",11,false);warn.setTextColor(attentionColor44(stale));labels.addView(warn);}
         if(cloudOwner48||balanceRight497("reward")||balanceRight497("price")){double gross=balanceValue497(o,"price"),net=balanceValue497(o,"reward");LinearLayout amounts=vertical();amounts.setGravity(Gravity.END);row.addView(amounts,new LinearLayout.LayoutParams(0,-2,0.65f));TextView amount=text(balanceLabel497(net,"reward"),17,true);amount.setTextColor(net<0?RED:GREEN);amount.setGravity(Gravity.END);amounts.addView(amount);TextView total=muted("из "+balanceLabel497(gross,"price"),11);total.setGravity(Gravity.END);amounts.addView(total);if(isActive(status))amounts.addView(muted("Расчётный",10));}
-        row.addView(new HomeIcon393(8,MUTED),new LinearLayout.LayoutParams(dp(18),dp(24)));addClosure4243(c,o,46,false);c.setOnClickListener(v->openOrder451(index));wrapOrderSwipe480(parent,c,o);
+        row.addView(new HomeIcon393(8,MUTED),new LinearLayout.LayoutParams(dp(18),dp(24)));addClosure4243(c,o,46,false);c.setOnClickListener(v->openOrder451(index));
     }
 
     private String homeDateText393(){String d=new SimpleDateFormat("EEEE, d MMMM",new Locale("ru","RU")).format(new Date());return d.substring(0,1).toUpperCase(new Locale("ru","RU"))+d.substring(1);}
@@ -2654,7 +2589,6 @@ public class MainActivity extends Activity {
         long stale=staleDays(o);if(stale>=3){TextView warn=text("Без изменений: "+stale+" дн.",12,false);warn.setTextColor(attentionColor44(stale));c.addView(warn);}
         View.OnClickListener click=v->{if(selecting401()&&page.equals("Заказы"))toggle401(o);else openOrder451(index);};c.setOnClickListener(click);main.setOnClickListener(click);header.setOnClickListener(click);badge.setOnClickListener(v->{if(selecting401())toggle401(o);else quickStatus(index);});
         if(page.equals("Заказы")){View.OnLongClickListener lp=v->{toggle401(o);return true;};for(View v:new View[]{c,main,header,badge})v.setOnLongClickListener(lp);if(selecting401()){CheckBox check=new CheckBox(this);check.setChecked(selected401.contains(o.optLong("id")));header.addView(check,0);check.setOnClickListener(v->toggle401(o));if(check.isChecked())c.setBackground(shape(darkMode?0xff293e60:0xffe5ecfa,14));}}
-        wrapOrderSwipe480(parent,c,o);
     }
 
     private ListView list41;
