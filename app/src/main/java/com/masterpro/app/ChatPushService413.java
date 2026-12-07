@@ -103,7 +103,7 @@ public class ChatPushService413 extends FirebaseMessagingService {
             FirebaseFirestore db=FirebaseFirestore.getInstance();
             com.google.firebase.firestore.DocumentReference order=db.collection(isOwner?"ownerData":"teamOrders").document(uid).collection("orders").document(id);
             com.google.firebase.firestore.DocumentSnapshot doc=com.google.android.gms.tasks.Tasks.await(order.get(com.google.firebase.firestore.Source.SERVER),5,java.util.concurrent.TimeUnit.SECONDS);
-            MagicSmartReminder.confirmedOrder(this,uid,isOwner,doc);
+            MagicSmartReminder.confirmedOrder(this,uid,isOwner,doc);MagicLiveWidgets.invalidateFinance(this,uid);
             if(!doc.exists()||Boolean.TRUE.equals(doc.getBoolean("deleted"))||(!isOwner&&!owner.equals(doc.getString("ownerUid"))))return;
             Long current=doc.getLong("revision");if(current==null||current<rev)return;
             if(!isOwner){
@@ -128,6 +128,7 @@ public class ChatPushService413 extends FirebaseMessagingService {
     @Override public void onMessageReceived(RemoteMessage message){
         Map<String,String> d=message.getData();if("order274".equals(d.get("kind"))){orderPush274(d);return;}String uid=d.get("recipient"),room=d.get("room"),id=d.get("messageId");
         if(!"chat413".equals(d.get("kind"))||uid==null||room==null||id==null||!allowed(this,uid))return;
+        MagicLiveWidgets.invalidateChats(this,uid);
         android.content.SharedPreferences chatSettings=getSharedPreferences("chatNotify421",MODE_PRIVATE);String chatKey=uid+":"+room;if(chatSettings.getLong(chatKey,0)>System.currentTimeMillis())return;
         if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)return;
         channel(this);NotificationManager nm=getSystemService(NotificationManager.class);if(nm==null||!nm.areNotificationsEnabled())return;

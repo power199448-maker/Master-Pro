@@ -33,7 +33,7 @@ public class NotificationWorker extends JobService {
             boolean owner="owner".equals(a.getString("activeScope48",""));
             FirebaseFirestore.getInstance().collection(owner?"ownerData":"teamOrders").document(uid).collection("orders").get(Source.SERVER).addOnCompleteListener(t->{
                 if(g!=generation)return;
-                if(t.isSuccessful()&&active(this,uid)){observe(this,uid,owner,t.getResult());MagicSmartReminder.background(this,uid,owner,t.getResult());}
+                if(t.isSuccessful()&&active(this,uid)){observe(this,uid,owner,t.getResult());MagicSmartReminder.background(this,uid,owner,t.getResult());MagicLiveWidgets.refresh(this);}else if(t.getException() instanceof FirebaseFirestoreException){FirebaseFirestoreException.Code code=((FirebaseFirestoreException)t.getException()).getCode();if(code==FirebaseFirestoreException.Code.PERMISSION_DENIED||code==FirebaseFirestoreException.Code.UNAUTHENTICATED)MagicLiveWidgets.block(this,uid);}
                 jobFinished(p,!t.isSuccessful());
             });return true;
         }catch(Exception e){return false;}

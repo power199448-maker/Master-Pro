@@ -35,14 +35,15 @@ final class MagicSmartReminder {
     static JSONObject minimal(JSONObject o) throws JSONException{
         long id=o.optLong("id",-1);if(id<=0||o.optBoolean("deleted401"))return null;
         String key=o.optString("cloudId49");if(key.isEmpty())key="local_"+id;
-        JSONObject v=new JSONObject().put("key",key).put("id",id);
+        JSONObject v=new JSONObject().put("key",key).put("id",id).put("completedAt",o.optLong("completedAt",0));
         for(String k:new String[]{"status","type","date","address","device","problem","assignedUid493"})v.put(k,o.optString(k));
         return v;
     }
     static JSONArray compact(JSONArray raw) throws JSONException{JSONArray a=new JSONArray();for(int i=0;i<raw.length();i++){JSONObject o=raw.optJSONObject(i);if(o!=null){JSONObject v=minimal(o);if(v!=null)a.put(v);}}return a;}
+    private static SharedPreferences scopeSnapshot490(Context c,String u){SharedPreferences p=settings(c,u);String scope=ReminderReceiver.scope(c),previous=p.getString("snapshotScope490","");if(!scope.equals(previous)){SharedPreferences.Editor e=p.edit().remove("snapshot").remove("lastLocal").remove("snapshotAt490").putString("snapshotScope490",scope);if(!previous.isEmpty())e.remove("states").remove("delivered").remove("snoozed");e.commit();}return p;}
     static synchronized void attach(Context c){
         Context app=c.getApplicationContext();String u=uid(app);if(!allowed(app,u))return;
-        SharedPreferences local=ReminderReceiver.prefs(app);SharedPreferences p=settings(app,u);
+        SharedPreferences local=ReminderReceiver.prefs(app);SharedPreferences p=scopeSnapshot490(app,u);
         if(watched!=local||!u.equals(watchedUid)){if(watched!=null&&listener!=null)watched.unregisterOnSharedPreferenceChangeListener(listener);watched=local;watchedUid=u;
             listener=(sp,k)->{if("orders".equals(k)&&allowed(app,u)&&u.equals(uid(app)))localChanged(app,u,sp);};local.registerOnSharedPreferenceChangeListener(listener);}
         if(!p.contains("snapshot")||!p.contains("lastLocal"))localChanged(app,u,local);else refresh(app);
@@ -50,30 +51,30 @@ final class MagicSmartReminder {
     private static LinkedHashMap<String,JSONObject> map(JSONArray a){LinkedHashMap<String,JSONObject> m=new LinkedHashMap<>();for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o!=null&&!key(o).isEmpty())m.put(key(o),o);}return m;}
     private static JSONArray values(Map<String,JSONObject> m){JSONArray a=new JSONArray();for(JSONObject v:m.values())a.put(v);return a;}
     static synchronized void localChanged(Context c,String uid,SharedPreferences local){try{
-        if(!allowed(c,uid))return;SharedPreferences p=settings(c,uid);JSONArray current=compact(new JSONArray(local.getString("orders","[]")));
+        if(!allowed(c,uid))return;SharedPreferences p=scopeSnapshot490(c,uid);JSONArray current=compact(new JSONArray(local.getString("orders","[]")));
         LinkedHashMap<String,JSONObject> before=map(array(p.getString("lastLocal","[]"))),after=map(current),merged=map(array(p.getString("snapshot","[]")));
         if(!p.contains("lastLocal")){if(!p.contains("snapshot"))merged=after;else for(Map.Entry<String,JSONObject> e:after.entrySet())if(pending(c,owner(c),e.getKey())||owner(c)&&e.getKey().startsWith("local_"))merged.put(e.getKey(),e.getValue());}else{for(String k:before.keySet())if(!after.containsKey(k))merged.remove(k);for(Map.Entry<String,JSONObject> e:after.entrySet()){JSONObject old=before.get(e.getKey());if(old==null||!old.toString().equals(e.getValue().toString()))merged.put(e.getKey(),e.getValue());}}
         if(p.edit().putString("lastLocal",current.toString()).commit())accept(c,uid,values(merged));
     }catch(Exception e){log(e);}}
     private static JSONObject fromDoc(boolean owner,DocumentSnapshot d)throws JSONException{
         if(!d.exists()||Boolean.TRUE.equals(d.getBoolean("deleted")))return null;JSONObject o;
-        if(owner){o=new JSONObject(d.getString("json"));Map<?,?> overlay=(Map<?,?>)d.get("live497");if(overlay!=null&&overlay.get("status") instanceof String)o.put("status",overlay.get("status"));}
-        else{o=new JSONObject();Long id=d.getLong("legacyId");if(id==null)return null;o.put("id",id);for(String k:new String[]{"status","type","date","address","device","problem"})o.put(k,d.getString(k)==null?"":d.getString(k));}
+        if(owner){o=new JSONObject(d.getString("json"));Map<?,?> overlay=(Map<?,?>)d.get("live497");if(overlay!=null&&overlay.get("status") instanceof String)o.put("status",overlay.get("status"));if(overlay!=null&&overlay.get("completedAtLocal") instanceof Number)o.put("completedAt",((Number)overlay.get("completedAtLocal")).longValue());}
+        else{o=new JSONObject();Long id=d.getLong("legacyId");if(id==null)return null;o.put("id",id);Long done=d.getLong("completedAtLocal");o.put("completedAt",done==null?0:done);for(String k:new String[]{"status","type","date","address","device","problem"})o.put(k,d.getString(k)==null?"":d.getString(k));}
         o.put("cloudId49",d.getId());return minimal(o);
     }
     private static boolean pending(Context c,boolean owner,String k){SharedPreferences local=ReminderReceiver.prefs(c);JSONObject q=object(local.getString(owner?"cloudPending491":"teamPending494","{}"));if(owner)return q.has("o:"+k);JSONObject v=q.optJSONObject(k);return v!=null&&!"rejected".equals(v.optString("state"));}
     // Reuse the existing read-only background snapshot. Retain unsent local changes.
     static synchronized void background(Context c,String uid,boolean owner,QuerySnapshot snap){
-        if(!allowed(c,uid)||snap==null||snap.getMetadata().isFromCache()||snap.getMetadata().hasPendingWrites())return;
-        try{SharedPreferences p=settings(c,uid);LinkedHashMap<String,JSONObject> old=map(array(p.getString("snapshot","[]"))),next=new LinkedHashMap<>();
+        if(!allowed(c,uid)||owner!=owner(c)||snap==null||snap.getMetadata().isFromCache()||snap.getMetadata().hasPendingWrites())return;
+        try{SharedPreferences p=scopeSnapshot490(c,uid);LinkedHashMap<String,JSONObject> old=map(array(p.getString("snapshot","[]"))),next=new LinkedHashMap<>();
             for(DocumentSnapshot d:snap.getDocuments()){JSONObject v=fromDoc(owner,d);String k=d.getId();if(pending(c,owner,k)&&(owner||v!=null)){if(old.containsKey(k))next.put(k,old.get(k));}else if(v!=null)next.put(k,v);}
             if(owner)for(String k:old.keySet())if(!next.containsKey(k)&&(k.startsWith("local_")||pending(c,true,k)))next.put(k,old.get(k));
             accept(c,uid,values(next));
         }catch(Exception e){log(e);}
     }
     // FCM already retrieves this document for authorization; reuse that same result.
-    static synchronized void confirmedOrder(Context c,String uid,boolean owner,DocumentSnapshot doc){if(!allowed(c,uid)||doc==null||doc.getMetadata().isFromCache()||doc.getMetadata().hasPendingWrites())return;
-        try{SharedPreferences p=settings(c,uid);if(!p.contains("snapshot"))attach(c);LinkedHashMap<String,JSONObject> m=map(array(p.getString("snapshot","[]")));String k=doc.getId();JSONObject o=fromDoc(owner,doc);
+    static synchronized void confirmedOrder(Context c,String uid,boolean owner,DocumentSnapshot doc){if(!allowed(c,uid)||owner!=owner(c)||doc==null||doc.getMetadata().isFromCache()||doc.getMetadata().hasPendingWrites())return;
+        try{SharedPreferences p=scopeSnapshot490(c,uid);if(!p.contains("snapshot"))attach(c);LinkedHashMap<String,JSONObject> m=map(array(p.getString("snapshot","[]")));String k=doc.getId();JSONObject o=fromDoc(owner,doc);
             if(!pending(c,owner,k)||(!owner&&o==null)){if(o==null)m.remove(k);else m.put(k,o);accept(c,uid,values(m));}
         }catch(Exception e){log(e);}}
     private static void accept(Context c,String uid,JSONArray a) throws JSONException{
@@ -81,7 +82,7 @@ final class MagicSmartReminder {
         for(int i=0;i<a.length();i++){JSONObject o=a.getJSONObject(i);String k=key(o),status=o.optString("status"),assigned=o.optString("assignedUid493");JSONObject prior=old.optJSONObject(k);
             long since=prior!=null&&status.equals(prior.optString("status"))&&assigned.equals(prior.optString("assigned"))?prior.optLong("since",now):now;
             next.put(k,new JSONObject().put("status",status).put("assigned",assigned).put("since",since));}
-        if(p.edit().putString("snapshot",a.toString()).putString("states",next.toString()).commit())refresh(c);
+        String raw=a.toString();boolean changed=!raw.equals(p.getString("snapshot","[]"));if(p.edit().putString("snapshot",raw).putLong("snapshotAt490",now).putString("states",next.toString()).commit()){refresh(c);if(changed)MagicLiveWidgets.invalidateFinance(c,uid);else MagicLiveWidgets.refresh(c);}
     }
     static void channel(Context c){NotificationManager n=c.getSystemService(NotificationManager.class);NotificationChannel ch=new NotificationChannel(CHANNEL,"Умные напоминания",NotificationManager.IMPORTANCE_HIGH);ch.enableVibration(true);ch.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);n.createNotificationChannel(ch);}
     static PendingIntent tick(Context c,String uid){return PendingIntent.getBroadcast(c,0,new Intent(c,ReminderReceiver.class).setAction(TICK).setData(Uri.parse("masterpro://smart/"+uid)).putExtra("uid482",uid),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}

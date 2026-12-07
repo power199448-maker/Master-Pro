@@ -13,14 +13,14 @@ assert a.get(ns + "usesCleartextTraffic") == "false"
 assert a.get(ns + "debuggable") != "true"
 for element in a:
     if element.tag in ("provider", "receiver", "service", "activity") and element.get(ns + "exported") == "true":
-        assert element.get(ns + "name") == ".MainActivity" or element.get(ns + "permission") == "android.permission.BIND_JOB_SERVICE", element.attrib
+        assert element.get(ns + "name") in (".MainActivity", ".MagicWidgetSettings") or element.get(ns + "permission") == "android.permission.BIND_JOB_SERVICE", element.attrib
 for path in root.rglob("*"):
     if path.is_file() and ".git" not in path.parts and "build" not in path.parts:
         assert path.suffix.lower() not in (".p12", ".jks", ".keystore", ".pem", ".key"), path
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 150" in config and "versionName '4.28.2'" in config
+assert "versionCode 151" in config and "versionName '4.29.0'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
