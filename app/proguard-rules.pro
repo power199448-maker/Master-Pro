@@ -3,3 +3,5 @@
 -keep class com.masterpro.app.ChatPushService413 { public <init>(); }
 -keep class com.masterpro.app.NotificationWorker { public <init>(); }
 -keep class com.masterpro.app.ReminderReceiver { public <init>(); }
+
+-keep class com.masterpro.app.MagicVoiceText491 { native <methods>; }
