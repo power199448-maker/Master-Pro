@@ -45,8 +45,8 @@ final class MagicChatSound493 {
             prepare(c);if(pool==null)return;
             if(!(sent?outReady:inReady)){pending=()->playMain(c,a,r,token,sent,requested);return;}
             long now=SystemClock.elapsedRealtime();if(now-lastPlay<110)return;lastPlay=now;
-            // Quiet dry taps; incoming is a little more distinct than outgoing.
-            float gain=sent?0.34f:0.38f;
+            // Glass Tick #3: approved sample amplitude is already baked into the PCM.
+            float gain=1f;
             pool.play(sent?outgoing:incoming,gain,gain,1,0,1f);
         }catch(RuntimeException ignored){}
     }
