@@ -13,8 +13,8 @@ android {
         applicationId 'com.masterpro.app'
         minSdk 26
         targetSdk 34
-        versionCode 152
-        versionName '4.29.1'
+        versionCode 153
+        versionName '4.29.2'
         ndk { abiFilters 'arm64-v8a', 'x86_64', 'armeabi-v7a', 'x86' }
         externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_static', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'; if (System.getenv('MP_WHISPER_SOURCE')) arguments "-DFETCHCONTENT_SOURCE_DIR_WHISPER_SRC=${System.getenv('MP_WHISPER_SOURCE')}"; targets 'mpvoice' } }
     }
