@@ -1736,49 +1736,147 @@ public class MainActivity extends Activity {
         tile.addView(new NavIcon(kind,link456()),new LinearLayout.LayoutParams(dp(24),dp(24)));TextView caption=center456(label,11,false);caption.setTextColor(link456());tile.addView(caption,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(2),0,dp(2),0);row.addView(tile,lp);tile.setContentDescription(label);tile.setFocusable(true);tile.setOnClickListener(v->action.run());
     }
+    // 4.27.5 Magic Express: prioritize visit time, contacts and fault; keep all legacy actions.
+    private void expressCopy475(LinearLayout row,String label,String value){
+        if(value.trim().isEmpty())return;
+        FrameLayout target=new FrameLayout(this);target.addView(new NavIcon(7,MUTED),new FrameLayout.LayoutParams(dp(19),dp(19),Gravity.CENTER));
+        target.setContentDescription("Копировать: "+label);target.setFocusable(true);target.setOnClickListener(v->copyValue499(value));row.addView(target,new LinearLayout.LayoutParams(dp(44),dp(44)));
+    }
+    private void expressRow475(LinearLayout parent,int icon,String label,String value,int size,boolean blue){
+        LinearLayout r=horizontal();r.setGravity(Gravity.CENTER_VERTICAL);
+        NavIcon image=new NavIcon(icon,BLUE);LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(dp(22),dp(22));ip.rightMargin=dp(9);r.addView(image,ip);
+        TextView t=text(value.trim().isEmpty()?"Не указано":value,size,true);if(value.trim().isEmpty())t.setTextColor(MUTED);else if(blue)t.setTextColor(link456());
+        t.setContentDescription(label+": "+t.getText());r.addView(t,new LinearLayout.LayoutParams(0,-2,1));expressCopy475(r,label,value);parent.addView(r,new LinearLayout.LayoutParams(-1,-2));
+    }
+    private boolean canFinish475(JSONObject o){
+        return o!=null&&cloudAllowed48&&!blocked36&&!deleted401(o)&&can48("ordersEdit")&&(isActive(o.optString("status"))||"Выполнен".equals(o.optString("status")))&&(cloudOwner48||"Выполнен".equals(o.optString("status"))||right495("editStatus495"));
+    }
     private void renderOrder451(){
         JSONObject o=orders.optJSONObject(detailOrder451);if(o==null){closeOrder451();return;}
         editing=false;editorSave181=null;editorView181=null;editorTeamId181="";draftCapture=null;clearContactTarget();list41=null;mainScroll=null;
-        LinearLayout screen=vertical();screen.setBackgroundColor(darkMode?0xff000000:0xfff2f2f7);setContentView(screen);
+        final long orderId=o.optLong("id",-1);
+        LinearLayout screen=vertical();screen.setBackgroundColor(BG);setContentView(screen);
         enterMotion47(screenMotion47(),screen);
-        LinearLayout bar=horizontal();bar.setPadding(dp(12),0,dp(12),0);Button back=action453("‹ Назад",()->closeOrder451());back.setTextColor(link456());bar.addView(back,new LinearLayout.LayoutParams(0,-2,1));Button edit=action453("Изменить",()->editOrder(detailOrder451));edit.setTextColor(link456());edit.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);if(cloudOwner48||can48("ordersEdit"))bar.addView(edit,new LinearLayout.LayoutParams(0,-2,1));screen.addView(bar);
+        LinearLayout bar=horizontal();bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(10),0,dp(10),0);
+        Button back=action453("‹ Назад",()->closeOrder451());back.setTextColor(link456());bar.addView(back,new LinearLayout.LayoutParams(0,-2,1));
+        TextView number=center456("Заказ "+orderNumber(o),14,true);bar.addView(number,new LinearLayout.LayoutParams(0,-2,1.3f));
+        Button edit=action453("Изменить",()->editOrder(detailOrder451));edit.setTextColor(link456());edit.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);if(cloudOwner48||can48("ordersEdit"))bar.addView(edit,new LinearLayout.LayoutParams(0,-2,1));else bar.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));screen.addView(bar);
         ScrollView scroll=new ScrollView(this);orderScroll466=scroll;LinearLayout body=vertical();body.setPadding(dp(12),0,dp(12),dp(16));scroll.addView(body);screen.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        String address=o.optString("address").trim(),name=o.optString("name").trim(),device=o.optString("device").trim(),type=o.optString("type").trim(),status=o.optString("status");
-        String title=!address.isEmpty()?address:!name.isEmpty()?name:!type.isEmpty()?type:orderNumber(o);
-        LinearLayout header=vertical();header.setGravity(Gravity.CENTER_HORIZONTAL);header.setPadding(0,dp(4),0,dp(4));
-        View avatar=new OrderIcon391(device.equals("Ноутбук")?1:device.equals("ПК")||device.equals("Моноблок")?2:3);avatar.setBackground(shape(darkMode?0xff293e60:0xffdfe7f4,32));header.addView(avatar,new LinearLayout.LayoutParams(dp(64),dp(64)));
-        TextView heading=center456(title,26,true);heading.setPadding(0,dp(8),0,dp(4));header.addView(heading,new LinearLayout.LayoutParams(-1,-2));TextView meta=center456("Заказ "+orderNumber(o)+" · "+orderDateLabel4243(o),13,false);meta.setTextColor(MUTED);header.addView(meta,new LinearLayout.LayoutParams(-1,-2));
-        TextView st=orderStatusChip4143(status);st.setTextSize(14);st.setOnClickListener(v->quickStatus(detailOrder451));LinearLayout.LayoutParams statusLp=new LinearLayout.LayoutParams(-2,-2);statusLp.topMargin=dp(12);statusLp.bottomMargin=dp(12);header.addView(st,statusLp);addClosure4243(header,o,0,true);body.addView(header);
-        LinearLayout actions=horizontal();actions.setPadding(0,0,0,dp(4));
-        if(!o.optString("phone").trim().isEmpty())action456(actions,"Звонок",5,()->callClient(o.optString("phone")));
-        if(!address.isEmpty())action456(actions,"Карта",6,()->openAddress(address));
-        action456(actions,"Копия",8,()->copy35(o));if(cloudOwner48){action456(actions,"Дубль",7,()->duplicateOrder(detailOrder451));action456(actions,"Напомнить",9,()->reminder35(o));}body.addView(actions);
-        if(cloudOwner48)assignmentCard493(body,o);else teamCard494(body,o);
-        if(cloudOwner48)body.addView(secondary("История изменений  ›",()->showHistory410(o)));
-        if(cloudOwner48&&!tfMaster(o).isEmpty())tfOrderCard(body,o);
-        if(cloudOwner48||balanceRight497("reward")||balanceRight497("price")||balanceRight497("cost")){LinearLayout fin=card(body);fin.setPadding(dp(12),dp(10),dp(12),dp(10));double gross=balanceValue497(o,"price"),cost=balanceValue497(o,"cost"),net=balanceValue497(o,"reward");
-        fin.addView(muted(cloudOwner48?(isActive(status)?"Расчётный чистый доход":"Чистый доход"):(isActive(status)?"Расчётный заработок мастера":"Заработок мастера"),13));TextView netText=text(balanceLabel497(net,"reward"),30,true);netText.setTextColor(net<0?RED:net>0?GREEN:DARK);fin.addView(netText);line454(fin);
+        String address=o.optString("address").trim(),name=o.optString("name").trim(),device=o.optString("device").trim(),type=o.optString("type").trim(),status=o.optString("status"),phone=prettyPhones4(o.optString("phone"));
+        if(phone.isEmpty())phone=o.optString("phone").trim();
+        LinearLayout visit=card(body);compactCard4221(visit);LinearLayout top=horizontal();top.setGravity(Gravity.CENTER_VERTICAL);LinearLayout when=vertical();
+        Date visitDate=parseDate(o.optString("date"));
+        when.addView(muted(visitDate==null?"Дата не указана":formatDate(visitDate,"dd MMMM yyyy"),13));TextView time=text(visitDate==null?"—":formatDate(visitDate,"HH:mm"),30,true);time.setTextColor(BLUE);when.addView(time);top.addView(when,new LinearLayout.LayoutParams(0,-2,1));
+        TextView st=orderStatusChip4143(status);st.setTextSize(studioText423(13));st.setMinHeight(dp(44));st.setOnClickListener(v->quickStatus(detailOrder451));top.addView(st,new LinearLayout.LayoutParams(-2,-2));visit.addView(top);line454(visit);
+        expressRow475(visit,6,"Адрес",address,20,false);expressRow475(visit,5,"Телефон",phone,16,true);
+        LinearLayout contacts=horizontal();contacts.setGravity(Gravity.CENTER_VERTICAL);
+        if(!o.optString("phone").trim().isEmpty()){Button call=button("Позвонить",()->callClient(o.optString("phone")));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(44),1);lp.rightMargin=dp(4);contacts.addView(call,lp);}
+        if(!address.isEmpty()){Button map=secondary("Маршрут",()->openAddress(address));contacts.addView(map,new LinearLayout.LayoutParams(0,dp(44),1));}
+        if(contacts.getChildCount()>0)visit.addView(contacts);
+        LinearLayout fault=card(body);compactCard4221(fault);
+        expressRow475(fault,11,"Тип техники",device,16,false);if(!type.isEmpty()){TextView service=muted(type,12);fault.addView(service);service.setOnClickListener(v->copyValue499(type));}
+        fault.addView(muted("Причина обращения",12));expressRow475(fault,12,"Неисправность",o.optString("problem"),16,false);
+        if(canFinish475(o)){
+            boolean done="Выполнен".equals(status);LinearLayout finish=card(body);compactCard4221(finish);finish.setBackground(shape(done?studioSecondary423():0xff176b3a,MagicDesign.CARD_RADIUS));
+            LinearLayout r=horizontal();r.setGravity(Gravity.CENTER_VERTICAL);int fg=done?BLUE:0xffffffff;NavIcon tick=new NavIcon(8,fg);r.addView(tick,new LinearLayout.LayoutParams(dp(24),dp(24)));
+            LinearLayout copy=vertical();copy.setPadding(dp(10),dp(3),dp(4),dp(3));TextView label=text(done?"Скорректировать работы":"Закрыть заказ",16,true);label.setTextColor(fg);copy.addView(label);TextView sub=text("Указать работы и стоимость",12,false);sub.setTextColor(fg);copy.addView(sub);r.addView(copy,new LinearLayout.LayoutParams(0,-2,1));TextView arrow=text("›",22,true);arrow.setTextColor(fg);r.addView(arrow);finish.addView(r);finish.setMinimumHeight(dp(54));finish.setContentDescription(label.getText());finish.setFocusable(true);finish.setOnClickListener(v->quickFinish475(orderId));
+        }
+        LinearLayout assignment=card(body);compactCard4221(assignment);LinearLayout a=horizontal();a.setGravity(Gravity.CENTER_VERTICAL);a.addView(muted("Исполнитель",13),new LinearLayout.LayoutParams(0,-2,1));String assignee=cloudOwner48?assignedLabel495(o):("Мастер".equals(chatOwnName411)?"Я (мастер)":chatOwnName411);TextView who=text(assignee+(cloudOwner48?" ›":""),15,true);who.setTextColor(BLUE);who.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);who.setMinHeight(dp(44));a.addView(who,new LinearLayout.LayoutParams(0,-2,1.5f));expressCopy475(a,"Исполнитель",assignee);assignment.addView(a);if(cloudOwner48){a.setFocusable(true);a.setOnClickListener(v->chooseMaster493(orderId));}else{JSONObject q=teamEntry494(o.optString("cloudId49"));assignment.addView(muted(teamState494(q),12));if(can48("ordersEdit")&&q!=null&&"rejected".equals(q.optString("state")))assignment.addView(secondary("Открыть черновик",()->editTeam494(o.optString("cloudId49"))));}
+        addClosure4243(assignment,o,0,false);
+        
+        if(cloudOwner48||balanceRight497("reward")||balanceRight497("price")||balanceRight497("cost")){LinearLayout fin=card(body);fin.setPadding(dp(10),dp(7),dp(10),dp(7));double gross=balanceValue497(o,"price"),cost=balanceValue497(o,"cost"),net=balanceValue497(o,"reward");
+        fin.addView(muted(cloudOwner48?(isActive(status)?"Расчётный чистый доход":"Чистый доход"):(isActive(status)?"Расчётный заработок мастера":"Заработок мастера"),13));TextView netText=text(balanceLabel497(net,"reward"),30,true);netText.setTextColor(net<0?RED:net>0?GREEN:DARK);netText.setTextSize(studioText423(23));fin.addView(netText);line454(fin);
         LinearLayout totals=horizontal(),grossBox=vertical(),costBox=vertical();grossBox.addView(muted("Общий доход",13));grossBox.addView(text(balanceLabel497(gross,"price"),18,true));costBox.addView(muted("Расходы",13));TextView costText=text(balanceLabel497(cost,"cost"),18,true);costText.setTextColor(cost!=0?RED:DARK);costBox.addView(costText);totals.addView(grossBox,new LinearLayout.LayoutParams(0,-2,1));totals.addView(costBox,new LinearLayout.LayoutParams(0,-2,1));fin.addView(totals);
         if(!cloudOwner48&&balanceRight497("reward")&&balanceRight497("price")&&balanceRight497("cost")&&Double.isFinite(gross)&&Double.isFinite(cost)&&Double.isFinite(net)&&commissionPolicyVisible427(o)){line454(fin);financeLine451(fin,"Доля владельца",money(Math.max(0,gross-cost-net)),link456(),null);if(completed458(o)||refused(o)){Map<String,Object> policy=rewardPolicies498.get(policyKey498(o));Object raw=policy==null?null:policy.get("closed");if(raw instanceof Map)try{commissionApplied4271(fin,commissionJson4271((Map<?,?>)raw),tfCents(gross),tfCents(cost),policy.containsKey("override"));}catch(Exception ignored){}}}}
-        LinearLayout info=card(body);info.addView(text("Информация о заказе",17,true));
+        String notes=o.optString("notes");if(!notes.trim().isEmpty()){LinearLayout works=card(body);value456(works,"Проделанные работы",notes,false);}
+        if(cloudOwner48&&!tfMaster(o).isEmpty())tfOrderCard(body,o);
+        LinearLayout actions=horizontal();action456(actions,"Копия",8,()->copy35(o));if(cloudOwner48){action456(actions,"Дубль",7,()->duplicateOrder(detailOrder451));action456(actions,"Напомнить",9,()->reminder35(o));action456(actions,"История",8,()->showHistory410(o));}body.addView(actions);
+        LinearLayout info=card(body);compactCard4221(info);info.addView(text("Дополнительные сведения",15,true));
         orderInfo4144(info,2,"Имя клиента",name,false);
-        orderInfo4144(info,5,"Телефон",prettyPhones4(o.optString("phone")),true);
-        orderInfo4144(info,6,"Адрес",address,false);
-        orderInfo4144(info,1,"Обслуживание",type,false);
-        orderInfo4144(info,11,"Тип техники",device,false);
-        orderInfo4144(info,12,"Неисправность",o.optString("problem"),false);
-        orderInfo4144(info,2,"Исполнитель",cloudOwner48?assignedLabel495(o):("Мастер".equals(chatOwnName411)?"Я (мастер)":chatOwnName411),false);
         if(cloudOwner48)orderInfo4144(info,1,"Источник клиента",o.optString("source"),false);
         if(status.equals("Ожидает запчасти"))value456(info,"Состояние","Ожидают запчасти",false);
         if(!page.equals("Клиенты")||selectedClient.isEmpty()){
             if(info.getChildCount()>0)line454(info);LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);row.setMinimumHeight(dp(48));TextView label=text("Карточка клиента",16,false);label.setTextColor(link456());row.addView(label,new LinearLayout.LayoutParams(0,-2,1));row.addView(muted("›",22));row.setFocusable(true);row.setOnClickListener(v->{push466();detailOrder451=-1;page="Клиенты";selectedClient=clientKey(o);warrantyScreen=false;render();});info.addView(row);
         }
         if(info.getChildCount()==0)body.removeView(info);
-        String notes=o.optString("notes");if(!notes.trim().isEmpty()){LinearLayout works=card(body);value456(works,"Проделанные работы",notes,false);}
         if(reportAvailable175(o)){final long id=o.optLong("id",-1);body.addView(secondary("Отправить отчёт клиенту",()->previewClientReport175(id)));}
         if(refused(o)){LinearLayout refusal=card(body);value456(refusal,"Причина отказа",o.optString("refusalReason"),false);value456(refusal,"Комментарий",o.optString("refusalComment"),false);if(refusal.getChildCount()==0)body.removeView(refusal);}
-        if(!cloudOwner48&&!refused(o)&&!deleted401(o)&& (isActive(status)||"Выполнен".equals(status))){final int idx=detailOrder451;boolean done="Выполнен".equals(status);Button finish=button(done?"Внести изменения":"Закрыть заказ",()->editOrder(idx,null,true));finish.setEnabled(can48("ordersEdit")&&(done||right495("editStatus495")));if(!finish.isEnabled())finish.setAlpha(.55f);body.addView(finish);}
         long reminder=prefs().getLong("remTime35_"+o.optLong("id"),0);if(reminder>0){LinearLayout rem=card(body);value456(rem,"Напоминание",formatDate(new Date(reminder),"dd.MM.yyyy HH:mm"),false);}
+    }
+    // Dedicated completion dialog. No order mutation until the existing save pipeline accepts the form.
+    private void quickFinish475(long id){
+        int index=navOrderIndex466(id);JSONObject old=orders.optJSONObject(index);
+        if(!canFinish475(old)){toast("Закрытие недоступно: проверь статус и права");return;}
+        final boolean master=!cloudOwner48,done="Выполнен".equals(old.optString("status"));
+        final String account=uid48,snapshot=old.toString(),teamId=old.optString("cloudId49"),owner=old.optString("teamOwner494");
+        final long rev=old.optLong("teamRevision494",-1);
+        final JSONObject prior=master?teamEntry494(teamId):null;
+        final String priorSnapshot=prior==null?"":prior.toString();
+        if(master&&(teamId.isEmpty()||owner.isEmpty()||rev<0)){toast("Сначала получи актуальную заявку из облака");return;}
+        if(prior!=null&&!"queued".equals(prior.optString("state"))){
+            toast(teamState494(prior));if("rejected".equals(prior.optString("state")))editTeam494(teamId);return;
+        }
+        final boolean notesWrite=!master||right495("editNotes495"),priceWrite=!master||tfRight496("tfEditPrice496"),costWrite=!master||tfRight496("tfEditCost496");
+        final boolean priceRead=balanceRight497("price"),costRead=balanceRight497("cost"),rewardRead=balanceRight497("reward");
+        LinearLayout panel=vertical();panel.setPadding(dp(14),dp(2),dp(14),dp(8));
+        panel.addView(muted(orderNumber(old)+" · "+old.optString("address",old.optString("name")),13));
+        LinearLayout works=card(panel);compactCard4221(works);
+        LinearLayout finance=card(panel);compactCard4221(finance);
+        LinearLayout amounts=orderRow4221(finance);
+        EditText price=orderField4221(orderColumn4221(amounts,1,false),"Взято с клиента, ₽",master?"":old.optBoolean("priceSpecified",old.has("price")&&!old.isNull("price"))?old.optString("price"):"",false);
+        EditText expense=orderField4221(orderColumn4221(amounts,1,true),"Расходы, ₽",master?"":old.optString("expense","0"),false);
+        price.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);expense.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        LinearLayout notesCard=card(panel);compactCard4221(notesCard);
+        EditText notes=orderField4221(notesCard,"Список проделанных работ",old.optString("notes"),true);
+        if(!notesWrite)lockForm496(notesCard);
+        final String[] baseline={"",""};
+        final AlertDialog[] active={null};
+        java.util.function.BooleanSupplier dialogLive=()->active[0]!=null&&active[0].isShowing()&&account.equals(uid48)&&cloudAllowed48&&!blocked36&&master!=cloudOwner48;
+        if(master){
+            tfPrepareInput496(price,baseline,0,teamId,rev,"price","tfViewPrice496","tfEditPrice496",prior,dialogLive);
+            tfPrepareInput496(expense,baseline,1,teamId,rev,"cost","tfViewCost496","tfEditCost496",prior,dialogLive);
+        }
+        final WorkFinance4222 workEditor=notesWrite&&priceWrite?new WorkFinance4222(works,price,notes,master,index,old):null;
+        if(workEditor==null)panel.removeView(works);
+        // A single summary uses the same reward calculation as the main editor.
+        line454(finance);TextView result=text("—",22,true);finance.addView(muted(master?"Заработок мастера":"Чистый доход до распределения",12));finance.addView(result);
+        Runnable preview=()->{try{
+            double v;if(master){boolean changed=!price.getText().toString().equals(baseline[0])||!expense.getText().toString().equals(baseline[1]);v=changed?calculatedReward498(old,price.length()==0?Double.NaN:number(price),expense.length()==0?Double.NaN:number(expense)):balanceValue497(old,"reward");}else v=number(price)-number(expense);
+            result.setText(master&&!rewardRead?"Скрыто":balanceMoney497(v));result.setTextColor(Double.isNaN(v)?MUTED:v<0?RED:GREEN);
+        }catch(Exception e){result.setText("—");result.setTextColor(MUTED);}};
+        TextWatcher watch=new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){preview.run();}public void afterTextChanged(Editable e){}};
+        price.addTextChangedListener(watch);expense.addTextChangedListener(watch);preview.run();
+        panel.addView(muted(done?"Дата закрытия и сохранённая ставка не изменятся.":"После сохранения статус станет «Выполнен».",12));
+        panel.setFocusableInTouchMode(true);panel.requestFocus();ScrollView sc=new ScrollView(this);sc.addView(panel);
+        AlertDialog dialog=dialog4().setTitle(done?"Корректировка работ":"Закрытие заказа").setView(sc).setNegativeButton("Отмена",null).setPositiveButton(done?"Сохранить":"Сохранить и закрыть",null).create();
+        active[0]=dialog;dialog.show();dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN|WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        final boolean[] saving={false};
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            if(saving[0])return;
+            int current=navOrderIndex466(id);JSONObject latest=orders.optJSONObject(current);JSONObject pending=master?teamEntry494(teamId):null;
+            if(!dialogLive.getAsBoolean()||!canFinish475(latest)||!snapshot.equals(latest.toString())||!priorSnapshot.equals(pending==null?"":pending.toString())||notesWrite!=(!master||right495("editNotes495"))||priceWrite!=(!master||tfRight496("tfEditPrice496"))||costWrite!=(!master||tfRight496("tfEditCost496"))||priceRead!=balanceRight497("price")||costRead!=balanceRight497("cost")||rewardRead!=balanceRight497("reward")){
+                dialog.dismiss();toast("Заказ или права изменились. Открой карточку заново");return;
+            }
+            if(workEditor!=null&&!workEditor.apply(true))return;
+            String workText=notesWrite?notes.getText().toString():latest.optString("notes");
+            if(notesWrite&&workText.trim().isEmpty()){toast("Укажи проделанные работы");return;}
+            if(priceWrite&&price.getText().toString().trim().isEmpty()){toast("Укажи стоимость заказа (0, если бесплатно)");price.requestFocus();return;}
+            if(costWrite&&expense.getText().toString().trim().isEmpty()){toast("Укажи расходы (0, если их нет)");expense.requestFocus();return;}
+            if(workText.length()>TEAM_TEXT494){toast("Слишком длинный список работ");return;}
+            try{
+                if(master){
+                    JSONObject patch=new JSONObject();EditText[] fields={price,expense};boolean[] write={priceWrite,costWrite};
+                    for(int i=0;i<fields.length;i++){String raw=fields[i].getText().toString().trim();if(write[i]&&!raw.isEmpty()){long cents=tfInputCents496(raw);if(baseline[i].isEmpty()||cents!=tfInputCents496(baseline[i]))patch.put(TF_EDIT_FIELDS496[i],cents);}}
+                    saving[0]=true;dialog.dismiss();detailOrder451=current;saveTeamForm496(teamId,account,rev,owner,"Выполнен",latest.optString("problem"),workText,patch);
+                }else{
+                    double gross=number(price),cost=number(expense);JSONObject changed=new JSONObject(latest.toString());
+                    changed.put("price",gross);changed.put("priceSpecified",true);changed.put("expense",cost);changed.put("notes",workText);changed.remove("workDraft4222");
+                    recordStatus(changed,"Выполнен");changed.put("updatedAt",System.currentTimeMillis());
+                    saving[0]=true;orders.put(current,changed);try{save();}catch(Exception e){orders.put(current,latest);throw e;}
+                    dialog.dismiss();detailOrder451=current;hideKeyboard();render();toast(done?"Работы сохранены":"Заказ закрыт");
+                }
+            }catch(Exception e){saving[0]=false;toast("Не удалось сохранить. Проверь стоимость и расходы");}
+        });
     }
     private boolean reportAvailable175(JSONObject o){
         return cloudAllowed48&&!blocked36&&o!=null&&!deleted401(o)&&completed458(o)&&balanceRight497("price")&&Double.isFinite(balanceValue497(o,"price"));
@@ -2665,6 +2763,7 @@ public class MainActivity extends Activity {
             .setSingleChoiceItems(
                 statuses, current, (dialog, which) -> {
 
+                    if(detailOrder451>=0&&"Выполнен".equals(statuses[which])&&isActive(o.optString("status"))){dialog.dismiss();quickFinish475(o.optLong("id",-1));return;}
                     if ("Отказ от ремонта".equals(statuses[which])) { dialog.dismiss(); if("Главная".equals(page)){if(!refused(o)) homeRefusal393(index); }else{refusalEditIndex = index; editOrder(index);} return; }
                     try {
                         if(statuses[which].equals(o.optString("status"))){dialog.dismiss();return;}
@@ -2704,7 +2803,7 @@ public class MainActivity extends Activity {
             if(pending!=null&&!"queued".equals(pending.optString("state"))&&!"rejected".equals(pending.optString("state"))){
                 toast(teamState494(pending));nextTeamPoll494=0;pumpMaster494();return;
             }
-            if("Выполнен".equals(next)){editOrder(current,null,true);return;}
+            if("Выполнен".equals(next)){if(detailOrder451>=0)quickFinish475(latest.optLong("id",-1));else editOrder(current,null,true);return;}
             if(pending!=null&&"rejected".equals(pending.optString("state"))){toast("Сначала проверь сохранённый черновик заказа");editTeam494(id);return;}
             saveTeamForm496(id,account,rev,owner,next,latest.optString("problem"),latest.optString("notes"),new JSONObject());
         }).setNegativeButton("Отмена",null).show();
@@ -6726,10 +6825,13 @@ public class MainActivity extends Activity {
     private DocumentReference tfOrderView496(String m,String id,String kind){return teamRef493(m,id).collection("finance496").document(kind);}
     private void tfWriteOrderViews496(Transaction tx,String m,String id,JSONObject o,long revision){long[] values={tfCents(refused(o)?received(o):o.optDouble("price",0)),tfCents(o.optDouble("expense",0))};String[] kinds={"price","cost"};for(int i=0;i<kinds.length;i++){Map<String,Object> d=new HashMap<>();d.put("cents",values[i]);d.put("revision",revision);d.put("updatedAt",FieldValue.serverTimestamp());tx.set(tfOrderView496(m,id,kinds[i]),d);}Map<String,Object> policy=rewardPolicy498(o,m,tfState());if(policy!=null)tx.set(tfOrderView496(m,id,"policy498"),policy);else tx.delete(tfOrderView496(m,id,"policy498"));}
     private void tfPrepareInput496(EditText e,String[] baseline,int index,String id,long revision,String kind,String viewRight,String editRight,JSONObject draft){
+        tfPrepareInput496(e,baseline,index,id,revision,kind,viewRight,editRight,draft,()->editing);
+    }
+    private void tfPrepareInput496(EditText e,String[] baseline,int index,String id,long revision,String kind,String viewRight,String editRight,JSONObject draft,java.util.function.BooleanSupplier alive){
         boolean write=tfRight496(editRight)&&can48("ordersEdit"),read=tfRight496(viewRight);e.setEnabled(write);e.setFocusable(write);e.setFocusableInTouchMode(write);e.setClickable(write);e.setAlpha(write?1f:0.55f);e.setHint(write?"Новая сумма (пусто — без изменений)":"—");
         if(write&&draft!=null&&draft.has(TF_EDIT_FIELDS496[index]))e.setText(java.math.BigDecimal.valueOf(draft.optLong(TF_EDIT_FIELDS496[index]),2).toPlainString());
         if(read&&e.length()==0){JSONObject order=orders.optJSONObject(teamIndex494(id));if(order!=null){double value=balanceValue497(order,kind);if(!Double.isNaN(value)){baseline[index]=java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();e.setText(baseline[index]);}}}
-        if(!read||!hasInternet48())return;String account=uid48;tfOrderView496(account,id,kind).get(Source.SERVER).addOnSuccessListener(doc->{if(!account.equals(uid48)||!tfRight496(viewRight)||!editing||!e.isAttachedToWindow()||!doc.exists()||doc.getLong("revision")==null||doc.getLong("revision")!=financeRevision498(orders.optJSONObject(teamIndex494(id)),kind,revision)||e.length()!=0)return;Long cents=doc.getLong("cents");if(cents==null)return;String value=java.math.BigDecimal.valueOf(cents,2).toPlainString();baseline[index]=value;e.setText(value);});
+        if(!read||!hasInternet48())return;String account=uid48;tfOrderView496(account,id,kind).get(Source.SERVER).addOnSuccessListener(doc->{if(!account.equals(uid48)||!tfRight496(viewRight)||!alive.getAsBoolean()||!e.isAttachedToWindow()||!doc.exists()||doc.getLong("revision")==null||doc.getLong("revision")!=financeRevision498(orders.optJSONObject(teamIndex494(id)),kind,revision)||e.length()!=0)return;Long cents=doc.getLong("cents");if(cents==null)return;String value=java.math.BigDecimal.valueOf(cents,2).toPlainString();baseline[index]=value;e.setText(value);});
     }
     private Map<String,Object> rewardPolicy498(JSONObject o,String master,JSONObject state){
         JSONObject terms=state.optJSONObject("terms"),active=terms==null?null:terms.optJSONObject(master),frozen=state.optJSONObject("frozen"),closed=frozen==null?null:frozen.optJSONObject(tfOrder(o));
