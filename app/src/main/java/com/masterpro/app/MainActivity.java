@@ -354,14 +354,14 @@ public class MainActivity extends Activity {
         final View top=top421;
         final ScrollView scroll=mainScroll;
         final ListView list=list41;
-        final TextView amount=dailyAmount,profit=dailyProfit444,date=dailyDate,homeDate=homeDate393,cost=dailyCosts457;
+        final TextView amount=dailyAmount,profit=dailyProfit444,date=dailyDate,homeDate=homeDate393,average=dailyAverage476;
         final LinkedHashMap<String,ArrayList<Integer>> groups=groups4;
         final Set<Long> ordersVisible=new LinkedHashSet<>(visible401);
         final Set<String> clientsVisible=new LinkedHashSet<>(visibleClients411);
         void activate(){
             page=tab;renderedKey4=key;renderedStamp499=stamp;recentDay392=day;root=r;content=c;recentHome392=recent;
             body421=body;top421=top;mainScroll=scroll;list41=list;
-            dailyAmount=amount;dailyProfit444=profit;dailyDate=date;homeDate393=homeDate;dailyCosts457=cost;groups4=groups;
+            dailyAmount=amount;dailyProfit444=profit;dailyDate=date;homeDate393=homeDate;dailyAverage476=average;groups4=groups;
             visible401.clear();visible401.addAll(ordersVisible);visibleClients411.clear();visibleClients411.addAll(clientsVisible);
         }
     }
@@ -384,7 +384,7 @@ public class MainActivity extends Activity {
         try{
             preparing473=true;page="Работа".equals(route)?workTarget186():route;
             selectedClient="";settings39="";warrantyScreen=false;expenseScreen42=false;detailOrder451=-1;
-            selected401.clear();selectedClients411.clear();list41=null;groups4=null;recentHome392=null;dailyAmount=null;dailyProfit444=null;dailyDate=null;homeDate393=null;dailyCosts457=null;top421=null;
+            selected401.clear();selectedClients411.clear();list41=null;groups4=null;recentHome392=null;dailyAmount=null;dailyProfit444=null;dailyDate=null;homeDate393=null;dailyAverage476=null;top421=null;
             renderedKey4=viewKey4();root=vertical();studioRoot423(root);
             LinearLayout header=vertical();header.setPadding(dp(14),dp(6),dp(14),dp(6));
             if("Главная".equals(page)){
@@ -612,8 +612,8 @@ public class MainActivity extends Activity {
         @Override public AlertDialog show(){AlertDialog d=create();d.show();return d;}
     };}
 
-    private final Set<AlertDialog> teamDialogs493=Collections.newSetFromMap(new WeakHashMap<AlertDialog,Boolean>());
-    private void dismissTeamDialogs493(){for(AlertDialog d:new ArrayList<>(teamDialogs493))if(d!=null&&d.isShowing())d.dismiss();teamDialogs493.clear();}
+    private final Set<Dialog> teamDialogs493=Collections.newSetFromMap(new WeakHashMap<Dialog,Boolean>());
+    private void dismissTeamDialogs493(){for(Dialog d:new ArrayList<>(teamDialogs493))if(d!=null&&d.isShowing())d.dismiss();teamDialogs493.clear();}
     private final Set<Long> selected401=new LinkedHashSet<>();
     private final Set<Long> visible401=new LinkedHashSet<>();
     private boolean deleted401(JSONObject o){return o!=null&&o.optBoolean("deleted401",false);}
@@ -757,7 +757,7 @@ public class MainActivity extends Activity {
         @Override public void run() {
             if (!dragging471 && !settling471 && !editing && detailOrder451<0 && "Главная".equals(page) && !warrantyScreen) {
                 if (!formatDate(new Date(), "dd.MM.yyyy").equals(recentDay392)) render();
-                else if(dailyAmount!=null){Totals42 t=monthTotals468();dailyAmount.setText(balanceLabel497(t.revenue,"price"));dailyProfit444.setText(balanceLabel497(t.profit(),"reward"));dailyProfit444.setTextColor(t.profit()<0?RED:(darkMode?0xff6dd99a:GREEN));if(dailyCosts457!=null)dailyCosts457.setText(balanceLabel497(t.costs(),"cost")+"  ›");}
+                else if(dailyAmount!=null){Totals42 t=monthTotals468();dailyAmount.setText(balanceLabel497(t.revenue,"price"));dailyProfit444.setText(balanceLabel497(t.profit(),"reward"));dailyProfit444.setTextColor(t.profit()<0?RED:(darkMode?0xff6dd99a:GREEN));if(dailyAverage476!=null)dailyAverage476.setText(balanceLabel497(t.averageCheck476(),"price"));}
             }
             Calendar next = Calendar.getInstance();
             next.add(Calendar.DAY_OF_YEAR, 1);
@@ -1818,40 +1818,72 @@ public class MainActivity extends Activity {
         }
         final boolean notesWrite=!master||right495("editNotes495"),priceWrite=!master||tfRight496("tfEditPrice496"),costWrite=!master||tfRight496("tfEditCost496");
         final boolean priceRead=balanceRight497("price"),costRead=balanceRight497("cost"),rewardRead=balanceRight497("reward");
-        LinearLayout panel=vertical();panel.setPadding(dp(14),dp(2),dp(14),dp(8));
-        panel.addView(muted(orderNumber(old)+" · "+old.optString("address",old.optString("name")),13));
+        // Magic Express Sheet: anchored to the bottom, with an independently scrolling body.
+        // Use a tracked Dialog rather than a new Activity, preserving the current order and speech input.
+        final Dialog dialog=new HapticDialog4231(this,darkMode?R.style.MagicDialogDark:R.style.MagicDialogLight);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout shell=vertical();GradientDrawable sheet=shape(BG,24);
+        sheet.setCornerRadii(new float[]{dp(24),dp(24),dp(24),dp(24),0,0,0,0});shell.setBackground(sheet);
+        LinearLayout header=vertical();header.setPadding(dp(14),dp(7),dp(14),dp(4));
+        View handle=new View(this);handle.setBackground(shape(darkMode?0xff64646b:0xffc6c8ce,2));LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(dp(34),dp(4));hp.gravity=Gravity.CENTER_HORIZONTAL;hp.bottomMargin=dp(6);header.addView(handle,hp);
+        header.addView(text(done?"Корректировка работ":"Закрытие заказа",19,true));
+        header.addView(muted(orderNumber(old)+" · "+old.optString("address",old.optString("name")),12));shell.addView(header);
+        LinearLayout panel=vertical();panel.setPadding(dp(10),0,dp(10),dp(3));
+        LinearLayout summary=card(panel);compactCard4221(summary);
+        TextView count=muted("Сводка",12);summary.addView(count);
+        LinearLayout sumRow=horizontal(),grossBox=vertical(),costBox=vertical();
+        grossBox.addView(muted("Взято с клиента",11));TextView sumGross=text("—",16,true);grossBox.addView(sumGross);
+        costBox.addView(muted("Расходы",11));TextView sumCost=text("—",16,true);costBox.addView(sumCost);sumCost.setTextColor(RED);
+        sumRow.addView(grossBox,new LinearLayout.LayoutParams(0,-2,1));sumRow.addView(costBox,new LinearLayout.LayoutParams(0,-2,1));summary.addView(sumRow);
+        line454(summary);LinearLayout netRow=horizontal();TextView netLabel=muted(master?"Заработок мастера":"Чистый доход",12);netRow.addView(netLabel,new LinearLayout.LayoutParams(0,-2,1));TextView result=text("—",22,true);result.setGravity(Gravity.END);netRow.addView(result,new LinearLayout.LayoutParams(0,-2,1));summary.addView(netRow);
+        if(!master)summary.addView(muted("До распределения",11));
         LinearLayout works=card(panel);compactCard4221(works);
         LinearLayout finance=card(panel);compactCard4221(finance);
         LinearLayout amounts=orderRow4221(finance);
         EditText price=orderField4221(orderColumn4221(amounts,1,false),"Взято с клиента, ₽",master?"":old.optBoolean("priceSpecified",old.has("price")&&!old.isNull("price"))?old.optString("price"):"",false);
         EditText expense=orderField4221(orderColumn4221(amounts,1,true),"Расходы, ₽",master?"":old.optString("expense","0"),false);
         price.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);expense.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        LinearLayout notesCard=card(panel);compactCard4221(notesCard);
+        LinearLayout extra=card(panel);compactCard4221(extra);
+        Button more=secondary("Список работ и голосовой ввод  ▾",()->{});more.setTextSize(13);more.setMinHeight(dp(44));more.setMinimumHeight(dp(44));more.setPadding(dp(6),0,dp(6),0);extra.addView(more,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout notesCard=vertical();extra.addView(notesCard);
         EditText notes=orderField4221(notesCard,"Список проделанных работ",old.optString("notes"),true);
         if(!notesWrite)lockForm496(notesCard);
         final String[] baseline={"",""};
-        final AlertDialog[] active={null};
-        java.util.function.BooleanSupplier dialogLive=()->active[0]!=null&&active[0].isShowing()&&account.equals(uid48)&&cloudAllowed48&&!blocked36&&master!=cloudOwner48;
+        java.util.function.BooleanSupplier dialogLive=()->dialog.isShowing()&&account.equals(uid48)&&cloudAllowed48&&!blocked36&&master!=cloudOwner48;
         if(master){
             tfPrepareInput496(price,baseline,0,teamId,rev,"price","tfViewPrice496","tfEditPrice496",prior,dialogLive);
             tfPrepareInput496(expense,baseline,1,teamId,rev,"cost","tfViewCost496","tfEditCost496",prior,dialogLive);
         }
-        final WorkFinance4222 workEditor=notesWrite&&priceWrite?new WorkFinance4222(works,price,notes,master,index,old):null;
+        final WorkFinance4222 workEditor=notesWrite&&priceWrite?new WorkFinance4222(works,price,notes,master,index,old,true):null;
         if(workEditor==null)panel.removeView(works);
-        // A single summary uses the same reward calculation as the main editor.
-        line454(finance);TextView result=text("—",22,true);finance.addView(muted(master?"Заработок мастера":"Чистый доход до распределения",12));finance.addView(result);
+        // Keep the editable report available; unfold automatically if it is the only work entry or has legacy free text.
+        boolean expandNotes=workEditor==null||(!notes.getText().toString().trim().isEmpty()&&workEditor.appliedLines.isEmpty());
+        notesCard.setVisibility(expandNotes?View.VISIBLE:View.GONE);more.setText("Список работ и голосовой ввод  "+(expandNotes?"▴":"▾"));
+        more.setOnClickListener(v->{boolean show=notesCard.getVisibility()!=View.VISIBLE;notesCard.setVisibility(show?View.VISIBLE:View.GONE);more.setText("Список работ и голосовой ввод  "+(show?"▴":"▾"));});
+        // The same reward calculation as before; summaries respect price/cost visibility and do not guess missing values.
         Runnable preview=()->{try{
-            double v;if(master){boolean changed=!price.getText().toString().equals(baseline[0])||!expense.getText().toString().equals(baseline[1]);v=changed?calculatedReward498(old,price.length()==0?Double.NaN:number(price),expense.length()==0?Double.NaN:number(expense)):balanceValue497(old,"reward");}else v=number(price)-number(expense);
+            int n=0;if(workEditor!=null)for(EditText[] pair:workEditor.fields)if(!workEditor.blank(pair))n++;
+            count.setText(workEditor==null?"Сводка":"Работ: "+n);
+            boolean valid=workEditor==null||!workEditor.pending;
+            sumGross.setText(valid?financeSummary498(price,priceRead||priceWrite):"—");sumCost.setText(financeSummary498(expense,costRead||costWrite));
+            double v;if(!valid)v=Double.NaN;else if(master){boolean changed=!price.getText().toString().equals(baseline[0])||!expense.getText().toString().equals(baseline[1]);v=changed?calculatedReward498(old,price.length()==0?Double.NaN:number(price),expense.length()==0?Double.NaN:number(expense)):balanceValue497(old,"reward");}else v=number(price)-number(expense);
             result.setText(master&&!rewardRead?"Скрыто":balanceMoney497(v));result.setTextColor(Double.isNaN(v)?MUTED:v<0?RED:GREEN);
         }catch(Exception e){result.setText("—");result.setTextColor(MUTED);}};
         TextWatcher watch=new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){preview.run();}public void afterTextChanged(Editable e){}};
-        price.addTextChangedListener(watch);expense.addTextChangedListener(watch);preview.run();
-        panel.addView(muted(done?"Дата закрытия и сохранённая ставка не изменятся.":"После сохранения статус станет «Выполнен».",12));
-        panel.setFocusableInTouchMode(true);panel.requestFocus();ScrollView sc=new ScrollView(this);sc.addView(panel);
-        AlertDialog dialog=dialog4().setTitle(done?"Корректировка работ":"Закрытие заказа").setView(sc).setNegativeButton("Отмена",null).setPositiveButton(done?"Сохранить":"Сохранить и закрыть",null).create();
-        active[0]=dialog;dialog.show();dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN|WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        price.addTextChangedListener(watch);expense.addTextChangedListener(watch);if(workEditor!=null)workEditor.onRowsChanged=preview;preview.run();
+        panel.addView(muted(done?"Дата закрытия и сохранённая ставка не изменятся.":"Статус станет «Выполнен».",11));
+        ScrollView sc=new ScrollView(this);sc.setFillViewport(false);sc.addView(panel);shell.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
+        // Footer is outside the scroll view, including when the keyboard resizes the window.
+        LinearLayout footer=horizontal();footer.setBackgroundColor(surface);footer.setPadding(dp(10),dp(5),dp(10),dp(8));
+        Button cancel=secondary("Отмена",()->dialog.dismiss());cancel.setTextSize(13);cancel.setMinimumHeight(dp(44));cancel.setPadding(dp(6),0,dp(6),0);footer.addView(cancel,new LinearLayout.LayoutParams(0,-2,1));
+        Button commit=button(done?"Сохранить":"Сохранить и закрыть",()->{});commit.setTextColor(WHITE);commit.setTextSize(14);commit.setMinimumHeight(dp(44));commit.setPadding(dp(6),dp(4),dp(6),dp(4));commit.setBackground(shape(0xff176b3a,12));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,2.5f);cp.leftMargin=dp(7);footer.addView(commit,cp);shell.addView(footer);
+        shell.setFocusableInTouchMode(true);shell.requestFocus();dialog.setContentView(shell);dialog.setCanceledOnTouchOutside(false);dialogMotion47(dialog);
+        if(master)teamDialogs493.add(dialog);
+        dialog.setOnDismissListener(d->{teamDialogs493.remove(dialog);if(voiceTarget43==notes)voiceTarget43=null;});
+        Window window=dialog.getWindow();if(window!=null){window.setBackgroundDrawableResource(android.R.color.transparent);window.setGravity(Gravity.BOTTOM);window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN|WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);}
+        dialog.show();if(window!=null)window.setLayout(-1,-2);
         final boolean[] saving={false};
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+        commit.setOnClickListener(v->{
             if(saving[0])return;
             int current=navOrderIndex466(id);JSONObject latest=orders.optJSONObject(current);JSONObject pending=master?teamEntry494(teamId):null;
             if(!dialogLive.getAsBoolean()||!canFinish475(latest)||!snapshot.equals(latest.toString())||!priorSnapshot.equals(pending==null?"":pending.toString())||notesWrite!=(!master||right495("editNotes495"))||priceWrite!=(!master||tfRight496("tfEditPrice496"))||costWrite!=(!master||tfRight496("tfEditCost496"))||priceRead!=balanceRight497("price")||costRead!=balanceRight497("cost")||rewardRead!=balanceRight497("reward")){
@@ -2378,16 +2410,16 @@ public class MainActivity extends Activity {
         parent.addView(v,new LinearLayout.LayoutParams(-1,dp(42))); return v;
     }
 
-    private TextView dailyCosts457;
+    private TextView dailyAverage476;
     private void dashboard() {
-        recentDay392=formatDate(new Date(),"dd.MM.yyyy"); dailyCosts457=null;
+        recentDay392=formatDate(new Date(),"dd.MM.yyyy"); dailyAverage476=null;
         if(homeVisible(1)&&(cloudOwner48||balanceRight497("reward")||balanceRight497("price")||balanceRight497("cost"))){
             Totals42 t=monthTotals468(); LinearLayout hero=vertical();hero.setPadding(dp(12),dp(8),dp(12),dp(12));content.addView(hero);
             LinearLayout banner=vertical();GradientDrawable pearl461=new GradientDrawable(GradientDrawable.Orientation.TL_BR,darkMode?new int[]{0xff363b48,0xff2d323e,0xff242833}:new int[]{0xffffffff,0xffedf0f8,0xffdce1f0});if(android.os.Build.VERSION.SDK_INT>=29)pearl461.setColors(darkMode?new int[]{0xff363b48,0xff2d323e,0xff242833}:new int[]{0xffffffff,0xffedf0f8,0xffdce1f0},new float[]{0f,0.55f,1f});pearl461.setCornerRadius(dp(32));banner.setBackground(pearl461);banner.setPadding(dp(12),dp(24),dp(12),dp(24));LinearLayout.LayoutParams bannerParams=new LinearLayout.LayoutParams(-1,-2);bannerParams.setMargins(-dp(12),0,-dp(12),dp(12));hero.addView(banner,bannerParams);
             TextView profitLabel459=muted("Чистый доход за месяц",14);profitLabel459.setGravity(Gravity.CENTER);profitLabel459.setTextColor(darkMode?0xffc7c7cc:0xff636366);banner.addView(profitLabel459,new LinearLayout.LayoutParams(-1,-2));dailyProfit444=text(balanceLabel497(t.profit(),"reward"),50,true);dailyProfit444.setGravity(Gravity.CENTER);dailyProfit444.setTextColor(t.profit()<0?RED:(darkMode?0xff6dd99a:GREEN));dailyProfit444.setMaxLines(2);dailyProfit444.setAutoSizeTextTypeUniformWithConfiguration(16,50,1,android.util.TypedValue.COMPLEX_UNIT_SP);banner.addView(dailyProfit444,new LinearLayout.LayoutParams(-1,dp(76)));
             LinearLayout columns=horizontal(),left=vertical(),right=vertical();columns.addView(left,new LinearLayout.LayoutParams(0,-2,1));columns.addView(right,new LinearLayout.LayoutParams(0,-2,1));hero.addView(columns);
-            TextView revenueLabel459=muted("Общий доход",13);revenueLabel459.setGravity(Gravity.LEFT);left.addView(revenueLabel459,new LinearLayout.LayoutParams(-1,-2));dailyAmount=text(balanceLabel497(t.revenue,"price"),20,true);dailyAmount.setGravity(Gravity.LEFT);left.addView(dailyAmount,new LinearLayout.LayoutParams(-1,-2));TextView costsLabel459=muted("Расходы",13);costsLabel459.setGravity(Gravity.RIGHT);right.addView(costsLabel459,new LinearLayout.LayoutParams(-1,-2));dailyCosts457=text(balanceLabel497(t.costs(),"cost")+"  ›",20,true);dailyCosts457.setGravity(Gravity.RIGHT);dailyCosts457.setTextColor(RED);right.addView(dailyCosts457,new LinearLayout.LayoutParams(-1,-2));right.setMinimumHeight(dp(48));
-            hero.setOnClickListener(v->{push466();page="Финансы";expenseScreen42=false;detail443=false;financeMonth173=Integer.MIN_VALUE;tfScope=0;financeSection173=0;period="Месяц";savePeriod();render();});right.setOnClickListener(v->{if(!cloudOwner48){page="Финансы";render();return;}push466();page="Финансы";period="Месяц";savePeriod();range443=periodRange();homeDetail458=true;detail443=true;expenseScreen42=true;query443="";filter443=0;sort443=0;render();});
+            TextView revenueLabel459=muted("Общий доход",13);revenueLabel459.setGravity(Gravity.LEFT);left.addView(revenueLabel459,new LinearLayout.LayoutParams(-1,-2));dailyAmount=text(balanceLabel497(t.revenue,"price"),20,true);dailyAmount.setGravity(Gravity.LEFT);left.addView(dailyAmount,new LinearLayout.LayoutParams(-1,-2));TextView averageLabel476=muted("Средний чек",13);averageLabel476.setGravity(Gravity.RIGHT);right.addView(averageLabel476,new LinearLayout.LayoutParams(-1,-2));dailyAverage476=text(balanceLabel497(t.averageCheck476(),"price"),20,true);dailyAverage476.setGravity(Gravity.RIGHT);right.addView(dailyAverage476,new LinearLayout.LayoutParams(-1,-2));right.setMinimumHeight(dp(48));
+            hero.setOnClickListener(v->{push466();page="Финансы";expenseScreen42=false;detail443=false;financeMonth173=Integer.MIN_VALUE;tfScope=0;financeSection173=0;period="Месяц";savePeriod();render();});
         }
         if(homeVisible(2)){LinearLayout stats=card(content);stats.setPadding(dp(12),dp(2),dp(12),dp(2));homeStat457(stats,"Активные заказы",monthCount468(true),4,"Активные");line454(stats);homeStat457(stats,"Всего заявок за месяц",monthCount468(false),9,"Все заказы");}
         if(homeVisible(5)){
@@ -3006,8 +3038,11 @@ public class MainActivity extends Activity {
         ArrayList<String> appliedLines=new ArrayList<>();
         boolean pending, applied, ready;
         final TextView info;
-        WorkFinance4222(LinearLayout parent,EditText price,EditText notes,boolean master,int index,JSONObject old){
-            this.price=price;this.notes=notes;this.master=master;this.orderIndex=index;
+        final boolean compact476;
+        Runnable onRowsChanged;
+        WorkFinance4222(LinearLayout parent,EditText price,EditText notes,boolean master,int index,JSONObject old){this(parent,price,notes,master,index,old,false);}
+        WorkFinance4222(LinearLayout parent,EditText price,EditText notes,boolean master,int index,JSONObject old,boolean compact476){
+            this.compact476=compact476;this.price=price;this.notes=notes;this.master=master;this.orderIndex=index;
             LinearLayout section=vertical();parent.addView(section,0,new LinearLayout.LayoutParams(-1,-2));
             TextView title=text("Работы и стоимость",15,true);title.setTextColor(accent455(3));section.addView(title);
             info=muted("Добавьте работы с ценами. Список и сумма заполняются автоматически.",12);section.addView(info);
@@ -3024,7 +3059,10 @@ public class MainActivity extends Activity {
                 // Reuse an empty placeholder, rather than creating redundant empty rows.
                 for(EditText[] pair:fields)if(blank(pair)){pair[0].requestFocus();return;}
                 addRow("","");fields.get(fields.size()-1)[0].requestFocus();
-            });add.setTextSize(14);section.addView(add);ready=true;lockTotal();if(pending)apply(false);
+            });add.setTextSize(14);
+            if(compact476){add.setTextSize(13);add.setMinHeight(dp(44));add.setMinimumHeight(dp(44));add.setPadding(dp(6),0,dp(6),0);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,-2);ap.topMargin=dp(3);section.addView(add,ap);if(applied)info.setText("Сумма и список заполняются автоматически");}
+            else section.addView(add);
+            ready=true;lockTotal();if(pending)apply(false);
         }
         boolean allowed(){return account.equals(uid48)&&cloudOwner48!=master&&can48(orderIndex<0?"ordersCreate":"ordersEdit")&&(!master||(tfRight496("tfEditPrice496")&&right495("editNotes495")));}
         boolean blank(EditText[] pair){return pair[0].getText().toString().trim().isEmpty()&&pair[1].getText().toString().trim().isEmpty();}
@@ -3037,7 +3075,7 @@ public class MainActivity extends Activity {
             e.setSingleLine(true);compactInput4221(e);e.setHint(hint);e.setContentDescription(hint);e.setText(value);return e;
         }
         void addRow(String name,String amount){
-            LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(4);rows.addView(row,lp);
+            LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(compact476?3:4);rows.addView(row,lp);
             EditText work=input("Название услуги",name,false),cost=input("Цена, ₽",amount,true);
             row.addView(work,new LinearLayout.LayoutParams(0,dp(44),2.2f));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(44),1f);cp.leftMargin=dp(5);row.addView(cost,cp);
             TextView remove=text("×",23,true);remove.setTextColor(RED);remove.setGravity(Gravity.CENTER);remove.setContentDescription("Удалить работу");remove.setBackground(shape(soft455(5),9));LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(dp(44),dp(44));rp.leftMargin=dp(4);row.addView(remove,rp);
@@ -3052,7 +3090,7 @@ public class MainActivity extends Activity {
             }public void afterTextChanged(Editable e){}});cost.addTextChangedListener(w);
             remove.setOnClickListener(v->{if(!allowed())return;fields.remove(pair);rows.removeView(row);ensureFirstRow();changed();});
         }
-        void changed(){if(!ready)return;pending=true;lockTotal();apply(false);if(draftCapture!=null)draftCapture.run();}
+        void changed(){if(!ready)return;pending=true;lockTotal();apply(false);if(draftCapture!=null)draftCapture.run();if(onRowsChanged!=null)onRowsChanged.run();}
         boolean apply(boolean showError){
             if(!pending)return true;
             if(!allowed()){if(showError)toast("Нет прав на изменение работ и стоимости");return false;}
@@ -4459,6 +4497,8 @@ public class MainActivity extends Activity {
         double costs(){return orderCosts+extraCosts;}
         double profit(){return worker?workerNet:revenue-costs()-teamRewards;}
         double averageNet174(){return MagicFinance.averageNet(profit(),completed);}
+        // Gross customer receipts of completed orders only; not the existing net average in Finance.
+        double averageCheck476(){return completed<=0?0:completedRevenue173/completed;}
     }
     private boolean matches42(Date d,long[] r){return r[0]==Long.MIN_VALUE&&r[1]==Long.MAX_VALUE || d!=null&&d.getTime()>=r[0]&&d.getTime()<r[1];}
     private boolean orderIncluded443(JSONObject o,long[] r){return o!=null&&!deleted401(o)&&matches42(effectiveDate441(o),r);}
