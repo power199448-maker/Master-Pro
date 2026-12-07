@@ -41,6 +41,16 @@ final class MagicDates {
         Date parsed=parseDateUncached499(key);dates499.put(key,parsed==null?Long.MIN_VALUE:parsed.getTime());
         if(dates499.size()>2048)dates499.remove(dates499.keySet().iterator().next());return parsed;
     }
+    // Bounded formatting cache; SimpleDateFormat is mutable, so never share it outside this lock.
+    private final LinkedHashMap<String,SimpleDateFormat> formats480=new LinkedHashMap<>(16,.75f,true);
+    private TimeZone formatZone480;
+    synchronized String format480(Date date,String pattern){
+        TimeZone zone=TimeZone.getDefault();
+        if(formatZone480==null||!zone.equals(formatZone480)){formats480.clear();formatZone480=zone;}
+        SimpleDateFormat f=formats480.get(pattern);
+        if(f==null){f=new SimpleDateFormat(pattern,Locale.ROOT);f.setTimeZone(zone);formats480.put(pattern,f);if(formats480.size()>24)formats480.remove(formats480.keySet().iterator().next());}
+        return f.format(date);
+    }
     private Date parseDateUncached499(String value) {
         if (value == null) return null;
 
