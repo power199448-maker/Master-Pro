@@ -6,6 +6,18 @@ import java.util.regex.Pattern;
 
 /** Date parsing and bounded per-instance cache; no Android or account state. */
 final class MagicDates {
+    /** Display only: local calendar day, never elapsed 24-hour intervals. */
+    static String visitLabel478(Date visit, Date now, TimeZone zone) {
+        if (visit == null) return "Дата не указана";
+        java.time.ZoneId id = zone.toZoneId();
+        java.time.LocalDate day = visit.toInstant().atZone(id).toLocalDate();
+        java.time.LocalDate today = now.toInstant().atZone(id).toLocalDate();
+        if (day.equals(today)) return "Сегодня";
+        if (day.equals(today.plusDays(1))) return "Завтра";
+        String[] months = {"январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"};
+        return String.format(Locale.ROOT, "%02d %s %04d", day.getDayOfMonth(), months[day.getMonthValue()-1], day.getYear());
+    }
+
     private static final String[] patterns = {
             "dd.MM.yyyy HH:mm", "dd.MM.yy HH:mm",
             "dd.MM.yyyy", "dd.MM.yy"

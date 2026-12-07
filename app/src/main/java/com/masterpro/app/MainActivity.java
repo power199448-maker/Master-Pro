@@ -755,6 +755,11 @@ public class MainActivity extends Activity {
     private final android.os.Handler dailyHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable dailyRefresh = new Runnable() {
         @Override public void run() {
+            if (!editing && detailOrder451>=0 && orderScroll466!=null && orderScroll466.isAttachedToWindow()) {
+                TextView visitLabel=orderScroll466.findViewWithTag("orderVisitLabel478");
+                JSONObject current=orders.optJSONObject(detailOrder451);
+                if(visitLabel!=null && current!=null)visitLabel.setText(MagicDates.visitLabel478(parseDate(current.optString("date")),new Date(),TimeZone.getDefault()));
+            }
             if (!dragging471 && !settling471 && !editing && detailOrder451<0 && "Главная".equals(page) && !warrantyScreen) {
                 if (!formatDate(new Date(), "dd.MM.yyyy").equals(recentDay392)) render();
                 else if(dailyAmount!=null){Totals42 t=monthTotals468();dailyAmount.setText(balanceLabel497(t.revenue,"price"));dailyProfit444.setText(balanceLabel497(t.profit(),"reward"));dailyProfit444.setTextColor(t.profit()<0?RED:(darkMode?0xff6dd99a:GREEN));if(dailyAverage476!=null)dailyAverage476.setText(balanceLabel497(t.averageNet174(),"reward"));}
@@ -1766,7 +1771,7 @@ public class MainActivity extends Activity {
         if(phone.isEmpty())phone=o.optString("phone").trim();
         LinearLayout visit=card(body);compactCard4221(visit);LinearLayout top=horizontal();top.setGravity(Gravity.CENTER_VERTICAL);LinearLayout when=vertical();
         Date visitDate=parseDate(o.optString("date"));
-        when.addView(muted(visitDate==null?"Дата не указана":formatDate(visitDate,"dd MMMM yyyy"),13));TextView time=text(visitDate==null?"—":formatDate(visitDate,"HH:mm"),30,true);time.setTextColor(BLUE);when.addView(time);top.addView(when,new LinearLayout.LayoutParams(0,-2,1));
+        TextView visitLabel=muted(MagicDates.visitLabel478(visitDate,new Date(),TimeZone.getDefault()),13);visitLabel.setTag("orderVisitLabel478");when.addView(visitLabel);TextView time=text(visitDate==null?"—":formatDate(visitDate,"HH:mm"),30,true);time.setTextColor(BLUE);when.addView(time);top.addView(when,new LinearLayout.LayoutParams(0,-2,1));
         TextView st=orderStatusChip4143(status);st.setTextSize(studioText423(13));st.setMinHeight(dp(44));st.setOnClickListener(v->quickStatus(detailOrder451));top.addView(st,new LinearLayout.LayoutParams(-2,-2));visit.addView(top);line454(visit);
         expressRow475(visit,6,"Адрес",address,20,false);expressRow475(visit,5,"Телефон",phone,16,true);
         LinearLayout contacts=horizontal();contacts.setGravity(Gravity.CENTER_VERTICAL);
