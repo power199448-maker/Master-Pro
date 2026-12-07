@@ -45,7 +45,9 @@ final class MagicChatSound493 {
             prepare(c);if(pool==null)return;
             if(!(sent?outReady:inReady)){pending=()->playMain(c,a,r,token,sent,requested);return;}
             long now=SystemClock.elapsedRealtime();if(now-lastPlay<110)return;lastPlay=now;
-            pool.play(sent?outgoing:incoming,0.65f,0.65f,1,0,1f);
+            // Quiet dry taps; incoming is a little more distinct than outgoing.
+            float gain=sent?0.34f:0.38f;
+            pool.play(sent?outgoing:incoming,gain,gain,1,0,1f);
         }catch(RuntimeException ignored){}
     }
     static void sent(Context c,String a,String r,long token,boolean silent){if(!silent)play(c,a,r,token,true);}
