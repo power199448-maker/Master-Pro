@@ -11,8 +11,8 @@ final class MagicChatGlyph492 extends TextView {
     void glyph(String value){if(!value.equals(glyph)){glyph=value;invalidate();}}
     static final class CheckSpan extends android.text.style.ReplacementSpan {
         final boolean two;CheckSpan(boolean two){this.two=two;}
-        @Override public int getSize(Paint p,CharSequence text,int start,int end,Paint.FontMetricsInt fm){return Math.round(p.getTextSize()*(two?1.55f:1f));}
-        @Override public void draw(Canvas c,CharSequence text,int start,int end,float x,int top,int y,int bottom,Paint original){Paint p=new Paint(original);p.setAntiAlias(true);p.setStrokeWidth(Math.max(1f,original.getTextSize()*.13f));p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);float u=original.getTextSize()/12f;c.save();c.translate(x,y-original.getTextSize()*.85f);c.scale(u,u);Path a=new Path();a.moveTo(1,6);a.lineTo(4,9);a.lineTo(11,2);if(two){a.moveTo(8,9);a.lineTo(15,2);}c.drawPath(a,p);c.restore();}
+        @Override public int getSize(Paint p,CharSequence text,int start,int end,Paint.FontMetricsInt fm){return Math.round(p.getTextSize()*(two?1.5f:1f));}
+        @Override public void draw(Canvas c,CharSequence text,int start,int end,float x,int top,int y,int bottom,Paint original){Paint p=new Paint(original);p.setAntiAlias(true);p.setStrokeWidth(1.15f);p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);float u=original.getTextSize()/12f;c.save();c.translate(x,y-original.getTextSize()*.85f);c.scale(u,u);Path a=new Path();a.moveTo(1,6);a.lineTo(4,9);a.lineTo(10.5f,2.5f);if(two){a.moveTo(5.8f,7.4f);a.lineTo(7.4f,9);a.lineTo(13.9f,2.5f);}c.drawPath(a,p);c.restore();}
     }
     private void line(Canvas c,float... p){path.reset();path.moveTo(p[0],p[1]);for(int i=2;i<p.length;i+=2)path.lineTo(p[i],p[i+1]);c.drawPath(path,pen);}
     private void dot(Canvas c,float x,float y){Paint.Style s=pen.getStyle();pen.setStyle(Paint.Style.FILL);c.drawCircle(x,y,1.25f,pen);pen.setStyle(s);}

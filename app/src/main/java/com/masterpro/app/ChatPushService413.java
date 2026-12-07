@@ -135,18 +135,19 @@ public class ChatPushService413 extends FirebaseMessagingService {
         String title=d.get("title"),body=d.get("body");if(title==null)title="Мастер PRO";if(body==null)body="Новое сообщение";if(!chatSettings.getBoolean(chatKey+":preview",true)){title="Мастер PRO";body="Новое сообщение";}
         // FCM relay is unchanged. Read the exact message, never trust a client-supplied push flag.
         // FirebaseMessagingService invokes this callback on a worker thread.
-        boolean silent=true;
+        boolean silent=true;long soundAt493=0;
         try {
             com.google.firebase.firestore.DocumentSnapshot doc=com.google.android.gms.tasks.Tasks.await(
                 FirebaseFirestore.getInstance().collection("workChats411").document(room).collection("messages").document(id).get(com.google.firebase.firestore.Source.SERVER),4,java.util.concurrent.TimeUnit.SECONDS);
             if(!doc.exists()||Boolean.TRUE.equals(doc.getBoolean("deleted")))return;
-            silent=Boolean.TRUE.equals(doc.getBoolean("silent4215"));
+            silent=Boolean.TRUE.equals(doc.getBoolean("silent4215"));com.google.firebase.Timestamp at=doc.getTimestamp("at");if(at!=null)soundAt493=at.toDate().getTime();
         }catch(Exception error){
             // A denied server read (including archived accounts) must not expose a queued push.
             Throwable cause=error;while(cause!=null){if(cause instanceof com.google.firebase.firestore.FirebaseFirestoreException){com.google.firebase.firestore.FirebaseFirestoreException.Code code=((com.google.firebase.firestore.FirebaseFirestoreException)cause).getCode();if(code==com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED||code==com.google.firebase.firestore.FirebaseFirestoreException.Code.UNAUTHENTICATED)return;}Throwable next=cause.getCause();if(next==cause)break;cause=next;}
             // Transient network errors retain the existing quiet fallback.
         }
         if(!allowed(this,uid)||chatSettings.getLong(chatKey,0)>System.currentTimeMillis())return;
+        if(MagicChatSound493.interceptPush(this,uid,room,id,soundAt493,silent))return;
         boolean sound=!silent&&chatSettings.getBoolean(chatKey+":sound",true),vibration=!silent&&chatSettings.getBoolean(chatKey+":vibration",true);String selectedChannel=CHANNEL;if(!sound||!vibration){selectedChannel="mp_chat_421_"+(sound?"sound":"quiet")+"_"+(vibration?"vibrate":"still");NotificationChannel custom=new NotificationChannel(selectedChannel,"Чаты: "+(sound?"звук":"без звука")+", "+(vibration?"вибрация":"без вибрации"),NotificationManager.IMPORTANCE_HIGH);custom.enableVibration(vibration);if(!sound)custom.setSound(null,null);custom.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);nm.createNotificationChannel(custom);}
         Intent intent=new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(ROOM,room).putExtra(ACCOUNT,uid);
         int req=(uid+":"+room).hashCode()&0x7fffffff;
