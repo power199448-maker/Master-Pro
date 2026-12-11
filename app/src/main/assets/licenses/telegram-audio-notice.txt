@@ -1,0 +1,9 @@
+Magic Sound Refined 4.29.6 — third-party audio resource notice (2026-12-11)
+Source: Telegram Android official repository, https://github.com/TelegramMessenger/Telegram-Android
+Original files:
+https://github.com/TelegramMessenger/Telegram-Android/blob/master/TMessagesProj/src/main/res/raw/sound_out.wav (Git blob ccfa86963aad4918dc632af2d6fc3234a5a1f814)
+https://github.com/TelegramMessenger/Telegram-Android/blob/master/TMessagesProj/src/main/res/raw/sound_in.wav (Git blob dd59215441841e4dcec313dd867dd9656dd66b7c)
+Repository LICENSE: GNU GPL version 2, https://github.com/TelegramMessenger/Telegram-Android/blob/master/LICENSE (Git blob d159169d1050894d3ea3b98e1c965c4058208fe1).
+A copy of GPL v2 is included as telegram-audio-gpl-2.txt. Copyright remains with the respective rights holders. No affiliation or endorsement is implied.
+Modified audio: magic_chat_sent493.wav / magic_chat_received493.wav are based on the approved processed #1 preview, not byte-identical copies of upstream files. The preview samples were processed from the upstream sounds; their PCM is restored to twice the approved amplitude for the 0–100% gain control. At 50% digital gain it matches the approved PCM before system mixing. Modified 2026-12-11.
+No separate asset-specific permission was established. The repository-wide GPL v2 may impose obligations when redistributing these audio resources with other software. This notice is not a legal determination or a relicense of unrelated Master PRO code. Verify rights and applicable GPL/source distribution requirements before public release.

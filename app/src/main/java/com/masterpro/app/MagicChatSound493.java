@@ -10,7 +10,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 
-/** Two short original local clicks. Never changes system volume or requests audio focus. */
+/** Local chat clicks with per-account gain. Never changes system volume or requests audio focus. */
 final class MagicChatSound493 {
     private static final MagicChatSoundPolicy493 policy=new MagicChatSoundPolicy493();
     private static final Handler main=new Handler(Looper.getMainLooper());
@@ -31,6 +31,13 @@ final class MagicChatSound493 {
             outgoing=p.load(c,R.raw.magic_chat_sent493,1);incoming=p.load(c,R.raw.magic_chat_received493,1);
         }catch(RuntimeException e){release();}
     }
+    static int volume496(Context c,String account){
+        return MagicChatVolume496.clamp(c.getSharedPreferences("chatSound496",Context.MODE_PRIVATE).getInt(account,MagicChatVolume496.DEFAULT_PERCENT));
+    }
+    static void setVolume496(Context c,String account,int percent){
+        if(account==null||account.isEmpty())return;
+        c.getSharedPreferences("chatSound496",Context.MODE_PRIVATE).edit().putInt(account,MagicChatVolume496.clamp(percent)).apply();
+    }
     private static boolean audible(Context c,String a,String r){
         SharedPreferences prefs=c.getSharedPreferences("chatNotify421",Context.MODE_PRIVATE);String key=a+":"+r;
         if(!prefs.getBoolean(key+":sound",true)||prefs.getLong(key,0)>System.currentTimeMillis())return false;
@@ -42,11 +49,11 @@ final class MagicChatSound493 {
     }
     private static void playMain(Context c,String a,String r,long token,boolean sent,long requested){
         try{if(!policy.same(token,a,r)||!audible(c,a,r)||SystemClock.elapsedRealtime()-requested>800)return;
+            float gain=MagicChatVolume496.gain(volume496(c,a));if(gain<=0f)return;
             prepare(c);if(pool==null)return;
             if(!(sent?outReady:inReady)){pending=()->playMain(c,a,r,token,sent,requested);return;}
             long now=SystemClock.elapsedRealtime();if(now-lastPlay<110)return;lastPlay=now;
-            // Glass Tick #3: approved sample amplitude is already baked into the PCM.
-            float gain=1f;
+            // At 50%, the restored PCM reproduces the approved #1 sample amplitude.
             pool.play(sent?outgoing:incoming,gain,gain,1,0,1f);
         }catch(RuntimeException ignored){}
     }
