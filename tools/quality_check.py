@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 158" in config and "versionName '4.29.7'" in config
+assert "versionCode 159" in config and "versionName '4.29.8'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -39,3 +39,14 @@ assert startup.index("startupPending497=false;") < startup.index("setupCloud48()
 assert main.count("setupCloud48();") == 1
 assert "paused473=false;if(startupPending497)cloudHandler48.post(this::startCloud497);" in main
 print("Fast startup checks passed: no fixed welcome delay; one guarded initialization on active resume.")
+
+# Performance invariants; no changes to security checks or fixed launch delay.
+assert 'MagicPerformance498.hex(bytes)' in main
+assert 'Map<String,int[]> stats=teamStats498()' in main
+assert 'MagicSearch.intersectsPhones498' in main
+assert 'List<DocumentSnapshot> before=old.getDocuments(),after=next.getDocuments()' in main
+assert 'cloudHandler48.post(chatListRefresh498)' in main
+assert 'ownNameRequest498!=token' in main
+assert 'entry.encodedBytes' in main and 'entry.blob.toBytes().length' not in main
+assert 'onTrimMemory(int level)' in main and 'thumbnailCache4150.evictAll()' in main
+print('Performance checks passed: bounded caches, batched chat list, single-pass team statistics, request guard.')
