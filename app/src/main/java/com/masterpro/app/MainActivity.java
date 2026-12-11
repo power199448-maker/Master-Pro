@@ -747,7 +747,7 @@ public class MainActivity extends Activity {
         if(scope!=null&&!scope.equals(cloudOwner48?"owner":scopedPrefs48))return;
         for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(o!=null&&!deleted401(o)&&o.optLong("id")==id&&(intent.getStringExtra("remKey482")==null||intent.getStringExtra("remKey482").equals(o.optString("cloudId49"))||intent.getStringExtra("remKey482").equals("local_"+id)&&o.optString("cloudId49").isEmpty())){intent.removeExtra("remOrder35");intent.removeExtra(NotificationWorker.EXTRA);openOrder451(i);return;}}
     }
-    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(cloudAllowed48&&localReady48&&!blocked36){openWidget490(intent);openReminder35(intent);openNotice4972(intent);openChatPush413(intent);}}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(cloudAllowed48&&localReady48&&!blocked36){openLive499(intent);openWidget490(intent);openReminder35(intent);openNotice4972(intent);openChatPush413(intent);}}
 
     private TextView dailyAmount, dailyProfit444, dailyDate, homeDate393;
     private LinearLayout recentHome392;
@@ -955,6 +955,8 @@ public class MainActivity extends Activity {
         stopOwnerSync491();
     }
     private void clearSession48(){
+        hideLive499();
+        if(livePhotoTemp499!=null){livePhotoTemp499.delete();livePhotoTemp499=null;livePhotoResult499=Integer.MIN_VALUE;}
         sttClear491();
         cancelSwipe192();
         MagicLiveWidgets.clear(this);MagicSmartReminder.stop(this);NotificationWorker.stop(this);
@@ -1022,7 +1024,7 @@ public class MainActivity extends Activity {
         dismissTeamDialogs493();
         if(cloudAllowed48&&draftCapture!=null)try{draftCapture.run();}catch(Exception ignored){}
         draftCapture=null;editing=false;editorSave181=null;editorView181=null;editorTeamId181="";
-        cloudTitle48=title;cloudMessage48=message;cloudAllowed48=false;MagicLiveWidgets.clear(this);MagicSmartReminder.stop(this);NotificationWorker.stop(this);
+        cloudTitle48=title;cloudMessage48=message;cloudAllowed48=false;hideLive499();MagicLiveWidgets.clear(this);MagicSmartReminder.stop(this);NotificationWorker.stop(this);
         stopListeners48();
         cloudPrefs48().edit().putBoolean("accessOk48",false).apply();
         dailyHandler.removeCallbacks(dailyRefresh);invalidate473();
@@ -1149,7 +1151,7 @@ public class MainActivity extends Activity {
         if(online){lastCloudCheck48=System.currentTimeMillis();lastCheckElapsed493=elapsed493();}
         if(owner&&!localReady48&&prefs().getBoolean("cloudImported49",false)){syncOwnerUid491=uid48;ownerSyncConflict491=!loadQueue491();}
         if(!localReady48){if(!owner)startupState48=null;loadLocal48();}else if(!wasAllowed||anotherProfile||(changedRights&&!editing&&!dragging471&&!settling471))render();
-        if(localReady48&&!blocked36){if(changedRights||anotherProfile)MagicLiveWidgets.invalidateFinance(this,uid48);MagicSmartReminder.attach(this);if(online)MagicLiveWidgets.unblock(this,uid48);queueWidgets490();openWidget490(getIntent());}
+        if(localReady48&&!blocked36){if(changedRights||anotherProfile)MagicLiveWidgets.invalidateFinance(this,uid48);MagicSmartReminder.attach(this);if(online)MagicLiveWidgets.unblock(this,uid48);queueWidgets490();openLive499(getIntent());openWidget490(getIntent());}
         if(localReady48&&online&&!owner){watchLicense48();startTeam493();}
         if(owner&&localReady48){if(!hasInternet48())ownerSyncMessage491="Без интернета · изменения сохранены локально";startOwnerSync491();cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);}
         if(online&&localReady48){NotificationWorker.schedule(this);ChatPushService413.register(this,uid48);openChatPush413(getIntent());checkUpdate416(false);}
@@ -1234,6 +1236,7 @@ public class MainActivity extends Activity {
         if (darkMode) { DARK=0xffe5eaf2; BG=0xff101114; surface=0xff1c1c1e; MUTED=0xffa1a1aa; BLUE=0xff82aaff; GREEN=0xff65d68a; RED=0xffff9292; }
         studioLoad423();
         super.onCreate(state);
+        if(state!=null){String temp=state.getString("livePhotoFile499","");if(temp.matches("live499_[0-9]+\\.jpg")){livePhotoTemp499=new File(new File(getCacheDir(),"mpcamera413"),temp);livePhotoAccount499=state.getString("livePhotoAccount499","");livePhotoToken499=state.getString("livePhotoToken499","");livePhotoResult499=state.getInt("livePhotoResult499",Integer.MIN_VALUE);}}
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             getSplashScreen().setOnExitAnimationListener(view -> view.remove());
         }
@@ -1292,7 +1295,7 @@ public class MainActivity extends Activity {
             tfInit();
             if(!prefs().getBoolean("upgrade40",false)){writeLocal36("before-upgrade-40.json");if(!prefs().edit().putBoolean("upgrade40",true).commit())throw new IOException();}
         } catch (Exception e) {
-            blocked36=true; MagicLiveWidgets.block(this,uid48);log36("startup",e); recovery36(); return;
+            blocked36=true; hideLive499();MagicLiveWidgets.block(this,uid48);log36("startup",e); recovery36(); return;
         }
 
         period = prefs().getString("period", "Месяц");
@@ -1317,14 +1320,14 @@ public class MainActivity extends Activity {
         ReminderReceiver.rescheduleCurrent(this);
         autoBackup();
         render();
-        queueWidgets490();openWidget490(getIntent());
+        completeLivePhoto499();queueWidgets490();openLive499(getIntent());openWidget490(getIntent());
         openReminder35(getIntent());
         openNotice4972(getIntent());
         openChatPush413(getIntent());
     }
 
     @Override
-    protected void onResume() { super.onResume(); paused473=false;if(startupPending497)cloudHandler48.post(this::startCloud497);resumeChatSound493(); cloudHandler48.removeCallbacks(studioClock423); if("По расписанию".equals(studioTheme423()))cloudHandler48.postDelayed(studioClock423,1000); presenceForeground412=true; if(statusWatch420!=null){voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.post(statusTick420);} scheduleVisibleRead4218(); startPresence412();if(auth48!=null&&auth48.getCurrentUser()!=null){cloudHandler48.removeCallbacks(cloudWatch48);cloudWatch48.run();}if(!cloudAllowed48||!localReady48)return;checkUpdate416(false);schedule473(); if(blocked36)return; MagicSmartReminder.attach(this);queueWidgets490();openWidget490(getIntent());openReminder35(getIntent()); autoBackup(); dailyHandler.removeCallbacks(dailyRefresh); dailyRefresh.run(); if(cloudOwner48){cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);} }
+    protected void onResume() { super.onResume(); paused473=false;if(startupPending497)cloudHandler48.post(this::startCloud497);liveNoticeSignature499="";resumeChatSound493(); cloudHandler48.removeCallbacks(studioClock423); if("По расписанию".equals(studioTheme423()))cloudHandler48.postDelayed(studioClock423,1000); presenceForeground412=true; if(statusWatch420!=null){voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.post(statusTick420);} scheduleVisibleRead4218(); startPresence412();if(auth48!=null&&auth48.getCurrentUser()!=null){cloudHandler48.removeCallbacks(cloudWatch48);cloudWatch48.run();}if(!cloudAllowed48||!localReady48)return;checkUpdate416(false);schedule473(); if(blocked36)return; MagicSmartReminder.attach(this);queueWidgets490();openLive499(getIntent());openWidget490(getIntent());openReminder35(getIntent()); autoBackup(); dailyHandler.removeCallbacks(dailyRefresh); dailyRefresh.run(); if(cloudOwner48){cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);} }
 
     @Override
     protected void onPause() { MagicChatSound493.end();cloudHandler48.removeCallbacks(studioClock423); if(previewDialog420!=null)previewDialog420.dismiss();publishStatus420(""); finishVoice412(false); stopVoicePlayer412(); presenceForeground412=false; voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.removeCallbacks(typingEnd420); stopPresence412(); paused473=true;pending473=false;invalidate473();cloudHandler48.removeCallbacks(ownerPulse491);if(dragging471)finishSwipe471(false);if(settling471&&settle471!=null)settle471.end(); if(draftCapture!=null)draftCapture.run(); dailyHandler.removeCallbacks(dailyRefresh); super.onPause(); }
@@ -1339,6 +1342,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
+        if(livePhotoTemp499!=null){state.putString("livePhotoFile499",livePhotoTemp499.getName());state.putString("livePhotoAccount499",livePhotoAccount499);state.putString("livePhotoToken499",livePhotoToken499);state.putInt("livePhotoResult499",livePhotoResult499);}
         state.putString("page", page);
         state.putString("settings39", settings39);
         state.putString("filter", filter);
@@ -1470,7 +1474,7 @@ public class MainActivity extends Activity {
             if(!editor.commit())throw new IOException();
             queueWidgets490();
             if(cloudOwner48){baselineLocal491();if(!applyingCloud491&&ownerSyncReady491)cloudHandler48.post(()->sendPending491());}
-        } catch(Exception e){blocked36=true;MagicLiveWidgets.block(this,uid48);log36("save",e);dialog4().setTitle("Ошибка сохранения").setMessage("Проверь свободное место. Работа остановлена для защиты базы.").setCancelable(false).setPositiveButton("Закрыть",(d,w)->finish()).show();throw new IllegalStateException(e);}
+        } catch(Exception e){blocked36=true;hideLive499();MagicLiveWidgets.block(this,uid48);log36("save",e);dialog4().setTitle("Ошибка сохранения").setMessage("Проверь свободное место. Работа остановлена для защиты базы.").setCancelable(false).setPositiveButton("Закрыть",(d,w)->finish()).show();throw new IllegalStateException(e);}
     }
 
     private void savePeriod() {
@@ -1732,6 +1736,77 @@ public class MainActivity extends Activity {
     private boolean canFinish475(JSONObject o){
         return o!=null&&cloudAllowed48&&!blocked36&&!deleted401(o)&&can48("ordersEdit")&&(isActive(o.optString("status"))||"Выполнен".equals(o.optString("status")))&&(cloudOwner48||"Выполнен".equals(o.optString("status"))||right495("editStatus495"));
     }
+    // Magic Live Order: local, one session per account, no independent cloud writes.
+    private String liveNoticeSignature499="";
+    private boolean liveRefreshQueued499;
+    private final Runnable liveRefresh499=()->{liveRefreshQueued499=false;refreshLive499();};
+    private void queueLive499(){if(!liveRefreshQueued499){liveRefreshQueued499=true;cloudHandler48.post(liveRefresh499);}}
+    private String livePhotoAccount499="",livePhotoToken499="";
+    private File livePhotoTemp499;
+    private int livePhotoResult499=Integer.MIN_VALUE;
+    private SharedPreferences livePrefs499(){return MagicLiveOrder499.prefs(this,uid48,cloudOwner48);}
+    private boolean liveAccess499(){return cloudAllowed48&&localReady48&&!blocked36&&!uid48.isEmpty()&&can48("ordersEdit")&&auth48!=null&&auth48.getCurrentUser()!=null&&uid48.equals(auth48.getCurrentUser().getUid());}
+    private boolean liveEligible499(JSONObject o){return liveAccess499()&&o!=null&&!deleted401(o)&&isActive(o.optString("status"));}
+    private MagicLiveOrder499 liveSession499(){return liveAccess499()?MagicLiveOrder499.read(livePrefs499()):null;}
+    private JSONObject liveOrder499(MagicLiveOrder499 s){if(s==null)return null;JSONObject o=orders.optJSONObject(navOrderIndex466(s.id));return s.matches(o)&&liveEligible499(o)?o:null;}
+    private void hideLive499(){liveNoticeSignature499="";MagicLiveOrder499.cancel(this);}
+    private void stopLive499(){livePrefs499().edit().remove(MagicLiveOrder499.PREF).apply();hideLive499();}
+    private void refreshLive499(){
+        if(!liveAccess499()){if(!liveNoticeSignature499.isEmpty())hideLive499();return;}
+        MagicLiveOrder499 s=liveSession499();if(s==null){if(!liveNoticeSignature499.isEmpty())hideLive499();return;}
+        JSONObject o=liveOrder499(s);if(o==null){JSONObject candidate=null;for(int i=0;i<orders.length();i++){JSONObject possible=orders.optJSONObject(i);if(s.matches(possible)){candidate=possible;break;}}if(s.matches(candidate)&&(deleted401(candidate)||!isActive(candidate.optString("status")))){stopLive499();return;}hideLive499();return;} // retain unavailable session until current order can be verified
+        boolean call=!o.optString("phone").trim().isEmpty(),edit=cloudOwner48||right495("editNotes495")||tfRight496("tfEditPrice496"),close=canFinish475(o);
+        long valid=cloudOwner48?0:Math.min(leaseDeadline493-elapsed493(),cloudExpiry48-System.currentTimeMillis());if(!cloudOwner48&&valid<=0){hideLive499();return;}
+        String signature=s.token+":"+call+":"+edit+":"+close+":"+(cloudOwner48?"owner":leaseDeadline493+":"+cloudExpiry48);
+        if(signature.equals(liveNoticeSignature499))return;
+        if(s.publish(this,uid48,call,edit,close,valid))liveNoticeSignature499=signature;else hideLive499();
+    }
+    private void startLive499(long id){
+        JSONObject o=orders.optJSONObject(navOrderIndex466(id));if(!liveEligible499(o)){toast("Заказ недоступен");return;}
+        MagicLiveOrder499 previous=liveSession499();if(previous!=null&&previous.matches(o)){refreshLive499();render();return;}
+        final String account=uid48,key=MagicLiveOrder499.key(o);
+        Runnable start=()->{JSONObject latest=orders.optJSONObject(navOrderIndex466(id));if(!account.equals(uid48)||!liveEligible499(latest)||!key.equals(MagicLiveOrder499.key(latest)))return;
+            MagicLiveOrder499 next=MagicLiveOrder499.start(this,key,id);if(!next.save(livePrefs499())){toast("Не удалось сохранить сессию");return;}hideLive499();invalidate473();refreshLive499();render();
+            if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},MagicLiveOrder499.PERMISSION);
+        };
+        if(previous!=null)dialog4().setTitle("Начать другой ремонт?").setMessage("Таймер предыдущей сессии будет остановлен. Статус и финансы заказа не изменятся.").setNegativeButton("Отмена",null).setPositiveButton("Начать",(d,w)->start.run()).show();else start.run();
+    }
+    private void openLive499(Intent intent){
+        if(intent==null||!MagicLiveOrder499.ACTION.equals(intent.getAction())||!liveAccess499())return;
+        String action=intent.getStringExtra("liveAction499"),token=intent.getStringExtra("liveToken499"),account=intent.getStringExtra("liveAccount499");if(action==null)return;intent.removeExtra("liveAction499");if(!Arrays.asList("open","call","work","close").contains(action))return;
+        MagicLiveOrder499 s=liveSession499();JSONObject o=liveOrder499(s);
+        if(s==null||o==null||!uid48.equals(account)||!s.token.equals(token)){toast("Сессия недоступна");return;}
+        if(editing){toast("Сначала завершите редактирование");return;}
+        if(chatOpen411())closeChatList186();int index=navOrderIndex466(s.id);
+        if(detailOrder451!=index)openOrder451(index);
+        switch(action){case "call":if(!o.optString("phone").trim().isEmpty())callClient(o.optString("phone"));break;case "work":if(cloudOwner48||right495("editNotes495")||tfRight496("tfEditPrice496"))editOrder(index);break;case "close":if(canFinish475(o))quickFinish475(s.id);break;default:break;}
+    }
+    private void liveCard499(LinearLayout parent,JSONObject o,boolean dashboard){
+        if(!liveEligible499(o))return;long id=o.optLong("id",-1);MagicLiveOrder499 s=liveSession499();boolean active=s!=null&&s.matches(o);
+        if(!active){if(!dashboard)parent.addView(secondary("Начать ремонт · Magic Live Order",()->startLive499(id)));return;}
+        LinearLayout b=card(parent);b.setBackground(shape(0xff17191e,20));b.setPadding(dp(14),dp(12),dp(14),dp(12));
+        TextView tag=text("●  Активный ремонт",13,true);tag.setTextColor(0xff79d9a0);b.addView(tag);
+        TextView title=text(o.optString("name")+" · "+o.optString("device"),17,true);title.setTextColor(WHITE);b.addView(title);TextView problem=text(o.optString("problem"),13,false);problem.setTextColor(0xffb6bdca);problem.setMaxLines(2);b.addView(problem);
+        LinearLayout stats=horizontal(),clockBox=vertical(),sumBox=vertical();TextView l=text("Время работы",12,false);l.setTextColor(0xffb6bdca);clockBox.addView(l);
+        Chronometer clock=new Chronometer(this);clock.setBase(s.base(this));clock.setTextColor(WHITE);clock.setTextSize(studioText423(25));clock.setTypeface(null,Typeface.BOLD);clockBox.addView(clock);clock.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){public void onViewAttachedToWindow(View v){clock.start();}public void onViewDetachedFromWindow(View v){clock.stop();}});stats.addView(clockBox,new LinearLayout.LayoutParams(0,-2,1));
+        TextView sl=text("Стоимость заказа",12,false);sl.setTextColor(0xffb6bdca);sumBox.addView(sl);TextView amount=text(cloudOwner48&&!o.optBoolean("priceSpecified",o.has("price")&&!o.isNull("price"))?"Не указано":balanceLabel497(balanceValue497(o,"price"),"price"),20,true);amount.setTextColor(0xff79d9a0);sumBox.addView(amount);stats.addView(sumBox,new LinearLayout.LayoutParams(0,-2,1));b.addView(stats);
+        if(dashboard){b.addView(button("Открыть активный ремонт",()->{int i=navOrderIndex466(id);MagicLiveOrder499 current=liveSession499();if(current!=null&&current.token.equals(s.token)&&liveOrder499(current)!=null&&i>=0)openOrder451(i);}));return;}
+        LinearLayout actions=horizontal();if(!o.optString("phone").trim().isEmpty())liveButton499(actions,"Звонок",()->{JSONObject latest=liveOrder499(liveSession499());MagicLiveOrder499 current=liveSession499();if(current!=null&&current.token.equals(s.token)&&latest!=null&&latest.optLong("id")==id)callClient(latest.optString("phone"));});
+        liveButton499(actions,"Фото",()->{MagicLiveOrder499 current=liveSession499();if(current!=null&&current.token.equals(s.token))photoLive499(id);});if(cloudOwner48||right495("editNotes495")||tfRight496("tfEditPrice496"))liveButton499(actions,"Работы",()->{MagicLiveOrder499 current=liveSession499();if(current!=null&&current.token.equals(s.token)&&liveOrder499(current)!=null)editOrder(navOrderIndex466(id));});if(canFinish475(o))liveButton499(actions,"Закрыть",()->{MagicLiveOrder499 current=liveSession499();if(current!=null&&current.token.equals(s.token)&&liveOrder499(current)!=null)quickFinish475(id);});b.addView(actions);
+        File dir=livePhotoDir499(o);File[] photos=dir.listFiles((d,n)->n.endsWith(".jpg"));if(photos!=null&&photos.length>0)b.addView(secondary("Локальные фото · "+photos.length,()->showLivePhotos499(id)));
+        b.addView(secondary("Остановить таймер",()->{MagicLiveOrder499 current=liveSession499();if(current!=null&&current.token.equals(s.token)){stopLive499();invalidate473();render();}}));
+    }
+    private void liveButton499(LinearLayout row,String label,Runnable run){Button a=button(label,run);a.setTextSize(12);a.setPadding(dp(2),0,dp(2),0);row.addView(a,new LinearLayout.LayoutParams(0,dp(44),1));}
+    private File livePhotoDir499(JSONObject o){return new File(new File(getFilesDir(),"live_photos499"),sha48(uid48+"/"+MagicLiveOrder499.key(o)));}
+    private void photoLive499(long id){if(livePhotoTemp499!=null){toast("Сначала завершите съёмку");return;}MagicLiveOrder499 s=liveSession499();JSONObject o=liveOrder499(s);if(o==null||s.id!=id)return;File dir=livePhotoDir499(o);File[] files=dir.listFiles((d,n)->n.endsWith(".jpg"));if(files!=null&&files.length>=10){toast("До 10 фото на заказ; удалите лишние");return;}
+        try{File cache=new File(getCacheDir(),"mpcamera413");cache.mkdirs();livePhotoResult499=Integer.MIN_VALUE;livePhotoTemp499=File.createTempFile("live499_",".jpg",cache);livePhotoAccount499=uid48;livePhotoToken499=s.token;Uri uri=androidx.core.content.FileProvider.getUriForFile(this,getPackageName()+".attachments413",livePhotoTemp499);Intent camera=new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE).putExtra(android.provider.MediaStore.EXTRA_OUTPUT,uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);camera.setClipData(ClipData.newRawUri("photo",uri));startActivityForResult(camera,MagicLiveOrder499.CAMERA);}catch(Exception e){if(livePhotoTemp499!=null)livePhotoTemp499.delete();livePhotoTemp499=null;toast("Камера недоступна");}}
+    private void resultLivePhoto499(int result){livePhotoResult499=result;completeLivePhoto499();}
+    private void completeLivePhoto499(){if(livePhotoTemp499==null||livePhotoResult499==Integer.MIN_VALUE)return;
+        if(livePhotoResult499==RESULT_OK&&!liveAccess499()&&!localReady48&&uid48.isEmpty())return;
+        if(livePhotoResult499==RESULT_OK&&!liveAccess499()&&!localReady48&&uid48.equals(livePhotoAccount499))return;
+        int result=livePhotoResult499;livePhotoResult499=Integer.MIN_VALUE;File tmp=livePhotoTemp499;livePhotoTemp499=null;try{MagicLiveOrder499 s=liveSession499();JSONObject o=liveOrder499(s);if(result!=RESULT_OK||o==null||!uid48.equals(livePhotoAccount499)||!s.token.equals(livePhotoToken499))return;if(tmp.length()==0||tmp.length()>20L*1024*1024){toast("Фото пустое или превышает 20 МБ");return;}BitmapFactory.Options options=new BitmapFactory.Options();options.inJustDecodeBounds=true;BitmapFactory.decodeFile(tmp.getPath(),options);if(options.outWidth<=0||options.outHeight<=0){toast("Не удалось прочитать фото");return;}File dir=livePhotoDir499(o);dir.mkdirs();File out=new File(dir,UUID.randomUUID()+".jpg");if(!tmp.renameTo(out)){toast("Не удалось сохранить фото");return;}toast("Фото сохранено на телефоне");if(!editing)render();}finally{tmp.delete();}}
+    private void showLivePhotos499(long id){JSONObject o=orders.optJSONObject(navOrderIndex466(id));if(!liveAccess499()||o==null||deleted401(o))return;File[] photos=livePhotoDir499(o).listFiles((d,n)->n.endsWith(".jpg"));if(photos==null||photos.length==0)return;Arrays.sort(photos,Comparator.comparingLong(File::lastModified).reversed());String[] names=new String[photos.length];for(int i=0;i<photos.length;i++)names[i]="Фото · "+formatDate(new Date(photos[i].lastModified()),"dd.MM HH:mm");String account=uid48,key=MagicLiveOrder499.key(o);dialog4().setTitle("Фото на этом телефоне").setItems(names,(d,w)->{JSONObject latest=orders.optJSONObject(navOrderIndex466(id));if(!liveAccess499()||!account.equals(uid48)||latest==null||!key.equals(MagicLiveOrder499.key(latest)))return;File f=photos[w];BitmapFactory.Options op=new BitmapFactory.Options();op.inJustDecodeBounds=true;BitmapFactory.decodeFile(f.getPath(),op);op.inSampleSize=1;while(Math.max(op.outWidth,op.outHeight)/op.inSampleSize>1600)op.inSampleSize*=2;op.inJustDecodeBounds=false;Bitmap bmp=BitmapFactory.decodeFile(f.getPath(),op);if(bmp==null){toast("Фото недоступно");return;}ImageView view=new ImageView(this);view.setAdjustViewBounds(true);view.setImageBitmap(bmp);dialog4().setTitle("Локальное фото").setView(view).setNegativeButton("Закрыть",null).setNeutralButton("Удалить",(a,b)->{JSONObject current=orders.optJSONObject(navOrderIndex466(id));if(liveAccess499()&&account.equals(uid48)&&current!=null&&key.equals(MagicLiveOrder499.key(current))&&f.delete())render();}).show();}).setNegativeButton("Закрыть",null).show();}
+
     private void renderOrder451(){
         JSONObject o=orders.optJSONObject(detailOrder451);if(o==null){closeOrder451();return;}
         editing=false;editorSave181=null;editorView181=null;editorTeamId181="";draftCapture=null;clearContactTarget();list41=null;mainScroll=null;
@@ -1757,6 +1832,9 @@ public class MainActivity extends Activity {
         LinearLayout fault=card(body);compactCard4221(fault);
         expressRow475(fault,11,"Тип техники",device,16,false);if(!type.isEmpty()){TextView service=muted(type,12);fault.addView(service);service.setOnClickListener(v->copyValue499(type));}
         fault.addView(muted("Причина обращения",12));expressRow475(fault,12,"Неисправность",o.optString("problem"),16,false);
+        liveCard499(body,o,false);
+        MagicLiveOrder499 currentLive=liveSession499();
+        if(!liveEligible499(o)||currentLive==null||!currentLive.matches(o)){File[] localPhotos=liveAccess499()?livePhotoDir499(o).listFiles((d,n)->n.endsWith(".jpg")):null;if(localPhotos!=null&&localPhotos.length>0)body.addView(secondary("Локальные фото · "+localPhotos.length,()->showLivePhotos499(orderId)));}
         if(canFinish475(o)){
             boolean done="Выполнен".equals(status);LinearLayout finish=card(body);compactCard4221(finish);finish.setBackground(shape(done?studioSecondary423():0xff176b3a,MagicDesign.CARD_RADIUS));
             LinearLayout r=horizontal();r.setGravity(Gravity.CENTER_VERTICAL);int fg=done?BLUE:0xffffffff;NavIcon tick=new NavIcon(8,fg);r.addView(tick,new LinearLayout.LayoutParams(dp(24),dp(24)));
@@ -2394,6 +2472,7 @@ public class MainActivity extends Activity {
 
     private TextView dailyAverage476;
     private void dashboard() {
+        JSONObject activeLive=liveOrder499(liveSession499());if(activeLive!=null)liveCard499(content,activeLive,true);
         recentDay392=formatDate(new Date(),"dd.MM.yyyy"); dailyAverage476=null;
         if(homeVisible(1)&&(cloudOwner48||balanceRight497("reward")||balanceRight497("price")||balanceRight497("cost"))){
             Totals42 t=monthTotals468(); LinearLayout hero=vertical();hero.setPadding(dp(12),dp(8),dp(12),dp(12));content.addView(hero);
@@ -3147,6 +3226,7 @@ public class MainActivity extends Activity {
     private boolean contactPermission431(){return checkSelfPermission(android.Manifest.permission.READ_CONTACTS)==android.content.pm.PackageManager.PERMISSION_GRANTED;}
     @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] results){
         super.onRequestPermissionsResult(requestCode,permissions,results);
+        if(requestCode==MagicLiveOrder499.PERMISSION){hideLive499();refreshLive499();return;}
         if(requestCode==35){MagicSmartReminder.refresh(this);return;}
         if(requestCode==SHARE_STORAGE184){if(results.length>0&&results[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)shareApp182();else toast("Для сохранения ZIP нужно разрешение на Загрузки");return;}
         if(requestCode==CONTACT_PERMISSION431 && editing && contactName!=null) openContactPicker(!contactPermission431());
@@ -4594,7 +4674,7 @@ public class MainActivity extends Activity {
         return new MagicDailyFinance.Entry(o.optLong("id",-1),orderNumber(o),master,dailyRate479(o,state,g,c),g,c,earned,share);
     }
     private final Runnable widgetUpdate490=()->publishWidgets490();
-    private void queueWidgets490(){try{if(!MagicLiveWidgets.installed(this))return;cloudHandler48.removeCallbacks(widgetUpdate490);cloudHandler48.postDelayed(widgetUpdate490,250);}catch(Exception e){android.util.Log.w("MagicWidgets","Cannot schedule widget refresh",e);}}
+    private void queueWidgets490(){try{queueLive499();if(!MagicLiveWidgets.installed(this))return;cloudHandler48.removeCallbacks(widgetUpdate490);cloudHandler48.postDelayed(widgetUpdate490,250);}catch(Exception e){android.util.Log.w("MagicWidgets","Cannot schedule widget refresh",e);}}
     private void publishWidgets490(){
         if(!cloudAllowed48||!localReady48||blocked36||!MagicLiveWidgets.access(this)||!MagicLiveWidgets.installed(this))return;
         try{java.time.ZoneId zone=java.time.ZoneId.systemDefault();java.time.LocalDate today=java.time.LocalDate.now(zone);long from=today.atStartOfDay(zone).toInstant().toEpochMilli(),to=today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
@@ -6707,6 +6787,7 @@ public class MainActivity extends Activity {
         int requestCode, int resultCode, Intent data) {
 
         super.onActivityResult(requestCode, resultCode, data);
+        if(requestCode==MagicLiveOrder499.CAMERA){resultLivePhoto499(resultCode);return;}
         if(requestCode==84187){avatarResult187(resultCode,data);return;}
         if(requestCode==8417){String report=diagnosticExport417;diagnosticExport417="";if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&cloudOwner48&&!report.isEmpty()&&uid48.equals(diagnosticAccount417)){try(OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")){if(out==null)throw new IOException();out.write(report.getBytes(java.nio.charset.StandardCharsets.UTF_8));toast("Отчёт сохранён");}catch(Exception e){toast("Не удалось сохранить отчёт");}}return;}
         if(requestCode==MagicUpdate416.PICK){if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&cloudAllowed48&&cloudOwner48)inspectUpdate416(data.getData());return;}

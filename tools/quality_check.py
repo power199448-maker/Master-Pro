@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 159" in config and "versionName '4.29.8'" in config
+assert "versionCode 160" in config and "versionName '4.29.9'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -50,3 +50,16 @@ assert 'ownNameRequest498!=token' in main
 assert 'entry.encodedBytes' in main and 'entry.blob.toBytes().length' not in main
 assert 'onTrimMemory(int level)' in main and 'thumbnailCache4150.evictAll()' in main
 print('Performance checks passed: bounded caches, batched chat list, single-pass team statistics, request guard.')
+
+# Live Order: a device-local session, existing order handlers, private notification actions.
+live = (app / 'src/main/java/com/masterpro/app/MagicLiveOrder499.java').read_text()
+assert 'FLAG_IMMUTABLE' in live and 'VISIBILITY_SECRET' in live and 'setUsesChronometer(true)' in live
+assert 'setTimeoutAfter(validFor)' in live and 'new NotificationChannel(CHANNEL' in live
+assert 'getSharedPreferences("mp_live499_"+account' in live
+assert 'uid48.equals(account)||!s.token.equals(token)' in main
+assert 'case "close":if(canFinish475(o))quickFinish475(s.id)' in main
+assert 'case "work":if(cloudOwner48||right495("editNotes495")||tfRight496("tfEditPrice496"))editOrder(index)' in main
+assert 'MagicLiveOrder499.reconcile(c,uid,owner(c),a)' in (app/'src/main/java/com/masterpro/app/MagicSmartReminder.java').read_text()
+assert 'livePhotoAccount499' in main and 'livePhotoToken499' in main and '20L*1024*1024' in main
+assert 'FirebaseFirestore' not in live and 'startForeground' not in live
+print('Live Order structural checks passed: local session, immutable notification intents, access checks, existing edit/close actions.')

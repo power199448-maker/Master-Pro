@@ -82,7 +82,7 @@ final class MagicSmartReminder {
         for(int i=0;i<a.length();i++){JSONObject o=a.getJSONObject(i);String k=key(o),status=o.optString("status"),assigned=o.optString("assignedUid493");JSONObject prior=old.optJSONObject(k);
             long since=prior!=null&&status.equals(prior.optString("status"))&&assigned.equals(prior.optString("assigned"))?prior.optLong("since",now):now;
             next.put(k,new JSONObject().put("status",status).put("assigned",assigned).put("since",since));}
-        String raw=a.toString();boolean changed=!raw.equals(p.getString("snapshot","[]"));if(p.edit().putString("snapshot",raw).putLong("snapshotAt490",now).putString("states",next.toString()).commit()){refresh(c);if(changed)MagicLiveWidgets.invalidateFinance(c,uid);else MagicLiveWidgets.refresh(c);}
+        String raw=a.toString();boolean changed=!raw.equals(p.getString("snapshot","[]"));if(p.edit().putString("snapshot",raw).putLong("snapshotAt490",now).putString("states",next.toString()).commit()){MagicLiveOrder499.reconcile(c,uid,owner(c),a);refresh(c);if(changed)MagicLiveWidgets.invalidateFinance(c,uid);else MagicLiveWidgets.refresh(c);}
     }
     static void channel(Context c){NotificationManager n=c.getSystemService(NotificationManager.class);NotificationChannel ch=new NotificationChannel(CHANNEL,"Умные напоминания",NotificationManager.IMPORTANCE_HIGH);ch.enableVibration(true);ch.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);n.createNotificationChannel(ch);}
     static PendingIntent tick(Context c,String uid){return PendingIntent.getBroadcast(c,0,new Intent(c,ReminderReceiver.class).setAction(TICK).setData(Uri.parse("masterpro://smart/"+uid)).putExtra("uid482",uid),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
