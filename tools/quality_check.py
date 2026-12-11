@@ -20,10 +20,22 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 157" in config and "versionName '4.29.6'" in config
+assert "versionCode 158" in config and "versionName '4.29.7'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
 assert "assembleDebug" not in workflow
 assert "upload-artifact" not in (root / ".github/workflows/generate-key.yml").read_text()
 print("Static quality checks passed: XML, manifest exposure, release configuration, signing-key exclusion.")
+
+# Fast startup: no artificial splash duration or frame-commit dependency.
+main = (app / "src/main/java/com/masterpro/app/MainActivity.java").read_text()
+startup = main.split("public void onCreate(Bundle state)", 1)[1].split("private boolean identityStarting433;", 1)[0]
+assert "welcomeDelay" not in main
+assert "postDelayed" not in startup and "registerFrameCommitCallback" not in startup and "addOnDrawListener" not in startup
+assert "showIdentity433();" in startup
+assert "if(!startupPending497 || paused473 || isFinishing() || isDestroyed()) return;" in startup
+assert startup.index("startupPending497=false;") < startup.index("setupCloud48();")
+assert main.count("setupCloud48();") == 1
+assert "paused473=false;if(startupPending497)cloudHandler48.post(this::startCloud497);" in main
+print("Fast startup checks passed: no fixed welcome delay; one guarded initialization on active resume.")

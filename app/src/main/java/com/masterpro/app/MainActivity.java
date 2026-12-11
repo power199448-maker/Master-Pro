@@ -1249,49 +1249,15 @@ public class MainActivity extends Activity {
 
         startupState48=state;
         showIdentity433();
-        // Display the branded welcome on every new launch, not on ordinary resume.
-        final long welcomeDelay = state == null ? 3000L : 180L;
-        final View welcome = findViewById(android.R.id.content);
-        final java.util.concurrent.atomic.AtomicBoolean initialized = new java.util.concurrent.atomic.AtomicBoolean(false);
-        final java.util.concurrent.atomic.AtomicBoolean frameSeen = new java.util.concurrent.atomic.AtomicBoolean(false);
-        final Runnable initialize = new Runnable() {
-            @Override public void run() {
-                if (isFinishing() || isDestroyed() || initialized.get()) return;
-                // Do not initialize while the activity is backgrounded.
-                if (paused473) {
-                    cloudHandler48.postDelayed(this, 250L);
-                    return;
-                }
-                if (!initialized.compareAndSet(false, true)) return;
-                setupCloud48();
-            }
-        };
-        final Runnable fallback = () -> {
-            if (!frameSeen.get()) initialize.run();
-        };
-        final Runnable afterFrame = () -> {
-            if (initialized.get() || !frameSeen.compareAndSet(false, true)) return;
-            cloudHandler48.removeCallbacks(fallback);
-            cloudHandler48.removeCallbacks(initialize);
-            cloudHandler48.postDelayed(initialize, welcomeDelay);
-        };
-        // Fallback if no frame callback is delivered.
-        cloudHandler48.postDelayed(fallback, welcomeDelay + 2000L);
-        if (android.os.Build.VERSION.SDK_INT >= 29 && welcome.isHardwareAccelerated()) {
-            welcome.getViewTreeObserver().registerFrameCommitCallback(() -> cloudHandler48.post(afterFrame));
-        } else {
-            welcome.getViewTreeObserver().addOnDrawListener(new android.view.ViewTreeObserver.OnDrawListener() {
-                private boolean started;
-                @Override public void onDraw() {
-                    if (started) return;
-                    started = true;
-                    welcome.post(() -> {
-                        if (welcome.getViewTreeObserver().isAlive()) welcome.getViewTreeObserver().removeOnDrawListener(this);
-                        welcome.postOnAnimation(afterFrame);
-                    });
-                }
-            });
-        }
+        // The branded screen is only a loading indicator, never a timed welcome.
+        // Start on the first active resume without waiting for a rendered frame.
+    }
+
+    private boolean startupPending497 = true;
+    private void startCloud497(){
+        if(!startupPending497 || paused473 || isFinishing() || isDestroyed()) return;
+        startupPending497=false;
+        setupCloud48();
     }
 
     private boolean identityStarting433;
@@ -1358,7 +1324,7 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onResume() { super.onResume(); paused473=false;resumeChatSound493(); cloudHandler48.removeCallbacks(studioClock423); if("По расписанию".equals(studioTheme423()))cloudHandler48.postDelayed(studioClock423,1000); presenceForeground412=true; if(statusWatch420!=null){voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.post(statusTick420);} scheduleVisibleRead4218(); startPresence412();if(auth48!=null&&auth48.getCurrentUser()!=null){cloudHandler48.removeCallbacks(cloudWatch48);cloudWatch48.run();}if(!cloudAllowed48||!localReady48)return;checkUpdate416(false);schedule473(); if(blocked36)return; MagicSmartReminder.attach(this);queueWidgets490();openWidget490(getIntent());openReminder35(getIntent()); autoBackup(); dailyHandler.removeCallbacks(dailyRefresh); dailyRefresh.run(); if(cloudOwner48){cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);} }
+    protected void onResume() { super.onResume(); paused473=false;if(startupPending497)cloudHandler48.post(this::startCloud497);resumeChatSound493(); cloudHandler48.removeCallbacks(studioClock423); if("По расписанию".equals(studioTheme423()))cloudHandler48.postDelayed(studioClock423,1000); presenceForeground412=true; if(statusWatch420!=null){voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.post(statusTick420);} scheduleVisibleRead4218(); startPresence412();if(auth48!=null&&auth48.getCurrentUser()!=null){cloudHandler48.removeCallbacks(cloudWatch48);cloudWatch48.run();}if(!cloudAllowed48||!localReady48)return;checkUpdate416(false);schedule473(); if(blocked36)return; MagicSmartReminder.attach(this);queueWidgets490();openWidget490(getIntent());openReminder35(getIntent()); autoBackup(); dailyHandler.removeCallbacks(dailyRefresh); dailyRefresh.run(); if(cloudOwner48){cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);} }
 
     @Override
     protected void onPause() { MagicChatSound493.end();cloudHandler48.removeCallbacks(studioClock423); if(previewDialog420!=null)previewDialog420.dismiss();publishStatus420(""); finishVoice412(false); stopVoicePlayer412(); presenceForeground412=false; voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.removeCallbacks(typingEnd420); stopPresence412(); paused473=true;pending473=false;invalidate473();cloudHandler48.removeCallbacks(ownerPulse491);if(dragging471)finishSwipe471(false);if(settling471&&settle471!=null)settle471.end(); if(draftCapture!=null)draftCapture.run(); dailyHandler.removeCallbacks(dailyRefresh); super.onPause(); }
