@@ -2543,15 +2543,6 @@ public class MainActivity extends Activity {
         rows41(recentHome392,rows,"");
     }
     private void homeGroup457(ArrayList<java.util.function.Consumer<LinearLayout>> rows,String label,ArrayList<Integer> indices){if(indices.isEmpty())return;rows.add(p->{TextView t=muted(label,13);t.setPadding(dp(4),dp(12),0,dp(4));p.addView(t);});for(int index:indices)rows.add(p->homeOrder457(p,index));}
-    // Shared card presentation: use the saved address, never substitute service type for it.
-    private String orderCardTitle4143(JSONObject o){
-        String address=o.optString("address", "").trim();
-        if(!address.isEmpty())return address;
-        String name=o.optString("name", "").trim();
-        if(!name.isEmpty())return name;
-        String type=o.optString("type", "").trim();
-        return type.isEmpty()?orderNumber(o):type;
-    }
     private TextView orderStatusChip4143(String status){
         int color=statusColor(status);
         TextView chip=text(status+" ▾",11,true);
@@ -2566,13 +2557,7 @@ public class MainActivity extends Activity {
         return chip;
     }
     private void homeOrder457(LinearLayout parent,int index){
-        JSONObject o=orders.optJSONObject(index);if(o==null||deleted401(o))return;String status=o.optString("status"),type=o.optString("type"),address=o.optString("address").trim(),device=o.optString("device"),problem=o.optString("problem");
-        LinearLayout c=card(parent);c.setPadding(dp(10),dp(studioPad423(8)),dp(10),dp(studioPad423(8)));LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);c.addView(row);
-        View icon=new OrderIcon391(device.equals("Ноутбук")?1:device.equals("ПК")||device.equals("Моноблок")?2:3);icon.setBackground(shape(darkMode?0xff293e60:0xffe4ecf8,20));row.addView(icon,new LinearLayout.LayoutParams(dp(38),dp(38)));
-        LinearLayout labels=vertical();labels.setPadding(dp(8),0,dp(6),0);row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));labels.addView(muted(orderNumber(o)+" · "+orderDateLabel4243(o),11));String title=orderCardTitle4143(o);labels.addView(text(title,15,true));String issue=device+(device.isEmpty()||problem.isEmpty()?"":" · ")+problem;if(!issue.isEmpty())labels.addView(muted(issue,12));
-        if(cloudOwner48)labels.addView(muted("Исполнитель: "+assignedLabel495(o),11));TextView st=orderStatusChip4143(status);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-2,-2);sp.topMargin=dp(4);labels.addView(st,sp);st.setOnClickListener(v->quickStatus(index));long stale=staleDays(o);if(stale>=3){TextView warn=text("Без изменений: "+stale+" дн.",11,false);warn.setTextColor(attentionColor44(stale));labels.addView(warn);}
-        if(cloudOwner48||balanceRight497("reward")||balanceRight497("price")){double gross=balanceValue497(o,"price"),net=balanceValue497(o,"reward");LinearLayout amounts=vertical();amounts.setGravity(Gravity.END);row.addView(amounts,new LinearLayout.LayoutParams(0,-2,0.65f));TextView amount=text(balanceLabel497(net,"reward"),17,true);amount.setTextColor(net<0?RED:GREEN);amount.setGravity(Gravity.END);amounts.addView(amount);TextView total=muted("из "+balanceLabel497(gross,"price"),11);total.setGravity(Gravity.END);amounts.addView(total);if(isActive(status))amounts.addView(muted("Расчётный",10));}
-        row.addView(new HomeIcon393(8,MUTED),new LinearLayout.LayoutParams(dp(18),dp(24)));addClosure4243(c,o,46,false);c.setOnClickListener(v->openOrder451(index));
+        expressList431(parent,index,false);
     }
 
     private String homeDateText393(){String d=new SimpleDateFormat("EEEE, d MMMM",new Locale("ru","RU")).format(new Date());return d.substring(0,1).toUpperCase(new Locale("ru","RU"))+d.substring(1);}
@@ -2637,14 +2622,84 @@ public class MainActivity extends Activity {
             else {c.drawRoundRect(6,2,18,22,2,2,pen);c.drawLine(10,19,14,19,pen);}c.restore();}
     }
     private void showCompactOrder391(LinearLayout parent,int index){
-        JSONObject o=orders.optJSONObject(index);if(o==null||deleted401(o))return;String status=o.optString("status"),type=o.optString("type").trim(),address=o.optString("address").trim(),device=o.optString("device").trim(),problem=o.optString("problem").trim(),name=o.optString("name").trim();int color=statusColor(status);
-        LinearLayout c=card(parent);c.setPadding(dp(12),dp(studioPad423(8)),dp(12),dp(studioPad423(8)));
-        LinearLayout header=horizontal();header.setGravity(Gravity.CENTER_VERTICAL);header.addView(muted(orderNumber(o)+" · "+orderDateLabel4243(o),11),new LinearLayout.LayoutParams(0,-2,1));TextView badge=orderStatusChip4143(status);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,-2);bp.leftMargin=dp(6);header.addView(badge,bp);c.addView(header);addClosure4243(c,o,0,false);
-        LinearLayout main=horizontal();main.setGravity(Gravity.CENTER_VERTICAL);View deviceIcon=new OrderIcon391(device.equals("Ноутбук")?1:device.equals("ПК")||device.equals("Моноблок")?2:3);deviceIcon.setBackground(shape(darkMode?0xff293e60:0xffe5ecfa,10));main.addView(deviceIcon,new LinearLayout.LayoutParams(dp(40),dp(40)));LinearLayout labels=vertical();labels.setPadding(dp(8),0,dp(8),0);String title=orderCardTitle4143(o);labels.addView(text(title,16,true));String issue=device+(device.isEmpty()||problem.isEmpty()?"":" · ")+problem;if(!issue.isEmpty())labels.addView(muted(issue,12));main.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
-        main.addView(muted(" ›",20));c.addView(main);if(cloudOwner48)c.addView(muted("Исполнитель: "+assignedLabel495(o),12));line452(c);double gross=balanceValue497(o,"price"),net=balanceValue497(o,"reward");LinearLayout amounts=horizontal(),left=vertical(),right=vertical();left.addView(muted(isActive(status)?"Расчётный доход":"Чистый доход",11));TextView profit=text(balanceLabel497(net,"reward"),19,true);profit.setTextColor(net<0?RED:GREEN);left.addView(profit);right.setGravity(Gravity.END);right.addView(muted("Общий доход",11));right.addView(text(balanceLabel497(gross,"price"),15,true));amounts.addView(left,new LinearLayout.LayoutParams(0,-2,1));amounts.addView(right,new LinearLayout.LayoutParams(0,-2,1));c.addView(amounts);
+        expressList431(parent,index,"Заказы".equals(page)&&!warrantyScreen);
+    }
+
+    // Magic Express Pro: one presentation for Home, Work and existing order lists.
+    // Resolve a fresh order on every interaction; never use an index captured by a recycled row.
+    private int expressIndex431(String account,int epoch,long id,String key){
+        if(!cloudAllowed48||!localReady48||blocked36||account.isEmpty()||!current493(account,epoch)||(!cloudOwner48&&elapsed493()>=leaseDeadline493))return -1;
+        int i=navOrderIndex466(id);JSONObject current=orders.optJSONObject(i);
+        return current!=null&&key.equals(MagicLiveOrder499.key(current))?i:-1;
+    }
+    private interface ExpressAction431 {void run(int i,JSONObject current);}
+    private void expressRun431(String account,int epoch,long id,String key,boolean selection,ExpressAction431 action){
+        int i=expressIndex431(account,epoch,id,key);if(i<0){toast("Заказ недоступен или обновился");return;}
+        JSONObject current=orders.optJSONObject(i);
+        if(selection&&selecting401()){toggle401(current);return;}
+        action.run(i,current);
+    }
+    private LinearLayout expressInfo431(LinearLayout parent,View icon,String value,int size,boolean bold){
+        LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(0,dp(3),0,dp(3));
+        LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(dp(20),dp(20));ip.rightMargin=dp(8);row.addView(icon,ip);
+        TextView label=text(value,size,bold);label.setSingleLine(false);row.addView(label,new LinearLayout.LayoutParams(0,-2,1));
+        parent.addView(row,new LinearLayout.LayoutParams(-1,-2));return row;
+    }
+    private void expressAction431(LinearLayout row,String label,int kind,boolean primary,Runnable action){
+        LinearLayout target=horizontal();target.setGravity(Gravity.CENTER);target.setPadding(dp(8),dp(8),dp(8),dp(8));target.setMinimumHeight(dp(48));
+        int color=primary?WHITE:BLUE;target.setBackground(shape(primary?Studio423.primary(studioAccent423):studioSecondary423(),MagicDesign.BUTTON_RADIUS));
+        View icon=kind==14?new ExpressPlay431(color):new NavIcon(kind,color);LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(dp(18),dp(18));ip.rightMargin=dp(6);target.addView(icon,ip);
+        TextView title=text(label,13,true);title.setTextColor(color);title.setGravity(Gravity.CENTER);title.setSingleLine(false);target.addView(title,new LinearLayout.LayoutParams(-2,-2));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(row.getChildCount()>0)lp.leftMargin=dp(8);row.addView(target,lp);
+        target.setFocusable(true);target.setContentDescription(label);target.setOnClickListener(v->action.run());feedback47(target);
+    }
+    private class ExpressPlay431 extends View {
+        final int color;final Paint pen=new Paint(3);ExpressPlay431(int color){super(MainActivity.this);this.color=color;}
+        @Override protected void onDraw(Canvas c){super.onDraw(c);c.save();c.scale(getWidth()/24f,getHeight()/24f);pen.setColor(color);pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(1.8f);pen.setStrokeJoin(Paint.Join.ROUND);Path p=new Path();p.moveTo(7,4);p.lineTo(20,12);p.lineTo(7,20);p.close();c.drawPath(p,pen);c.restore();}
+    }
+    private void expressList431(LinearLayout parent,int index,boolean selection){
+        JSONObject o=orders.optJSONObject(index);if(o==null||deleted401(o))return;
+        final String account=uid48,key=MagicLiveOrder499.key(o);final long id=o.optLong("id",-1);final int epoch=accessEpoch493;
+        String status=o.optString("status"),device=o.optString("device").trim(),problem=o.optString("problem"),source=o.optString("source").trim();
+        String[] fault=MagicExpress431.fault(device,problem);
+        LinearLayout c=card(parent);c.setPadding(dp(12),dp(studioPad423(10)),dp(12),dp(studioPad423(10)));
+        View.OnClickListener open=v->expressRun431(account,epoch,id,key,selection,(i,current)->openOrder451(i));
+        c.setOnClickListener(open);
+        LinearLayout header=horizontal();header.setGravity(Gravity.CENTER_VERTICAL);
+        View deviceIcon=new OrderIcon391(device.equals("Ноутбук")?1:device.equals("ПК")||device.equals("Моноблок")?2:3);
+        deviceIcon.setBackground(shape(studioSecondary423(),12));header.addView(deviceIcon,new LinearLayout.LayoutParams(dp(42),dp(42)));
+        LinearLayout labels=vertical();labels.setPadding(dp(10),0,dp(5),0);header.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+        labels.addView(muted(orderNumber(o)+(source.isEmpty()?"":" · "+source),12));labels.addView(text(fault[0],17,true));if(!fault[1].isEmpty())labels.addView(muted(fault[1],13));
+        header.addView(new HomeIcon393(8,MUTED),new LinearLayout.LayoutParams(dp(18),dp(24)));c.addView(header);header.setOnClickListener(open);
+        LinearLayout info=vertical();info.setBackground(shape(darkMode?0xff252e3d:0xfff3f5f9,12));info.setPadding(dp(10),dp(6),dp(10),dp(6));
+        LinearLayout.LayoutParams infoLp=new LinearLayout.LayoutParams(-1,-2);infoLp.topMargin=dp(8);c.addView(info,infoLp);
+        LinearLayout time=horizontal();time.setGravity(Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams clockLp=new LinearLayout.LayoutParams(dp(20),dp(20));clockLp.rightMargin=dp(8);time.addView(new HomeIcon393(4,BLUE),clockLp);
+        Date date=parseDate(o.optString("date"));String when=date==null?"Дата не указана":MagicExpress431.dateLabel(date.getTime(),System.currentTimeMillis(),java.time.ZoneId.systemDefault());
+        TextView dateText=text(when,16,true);time.addView(dateText,new LinearLayout.LayoutParams(0,-2,1));
+        boolean canStatus=can48("ordersEdit")&&(cloudOwner48||right495("editStatus495"));
+        TextView chip=orderStatusChip4143(status);chip.setMinHeight(dp(44));chip.setMaxWidth(dp(118));chip.setSingleLine(false);
+        if(!canStatus){chip.setText(status);chip.setContentDescription("Статус заказа: "+status);chip.setFocusable(false);}
+        else chip.setOnClickListener(v->expressRun431(account,epoch,id,key,selection,(i,current)->quickStatus(i)));
+        LinearLayout.LayoutParams chipLp=new LinearLayout.LayoutParams(-2,-2);chipLp.leftMargin=dp(5);time.addView(chip,chipLp);info.addView(time,new LinearLayout.LayoutParams(-1,-2));line452(info);
+        expressInfo431(info,new NavIcon(6,BLUE),MagicExpress431.present(o.optString("address"),"Адрес не указан"),15,true);
+        expressInfo431(info,new NavIcon(2,BLUE),MagicExpress431.present(o.optString("name"),"Клиент не указан"),14,false);
+        ArrayList<String> phones=phoneNumbers(o.optString("phone"));
+        LinearLayout phone=expressInfo431(info,new NavIcon(5,BLUE),phones.isEmpty()?"Телефон не указан":phones.get(0)+(phones.size()>1?"  +"+(phones.size()-1):""),14,false);
+        if(!phones.isEmpty()){
+            FrameLayout copy=new FrameLayout(this);copy.addView(new NavIcon(7,BLUE),new FrameLayout.LayoutParams(dp(19),dp(19),Gravity.CENTER));copy.setContentDescription("Копировать номер телефона");copy.setFocusable(true);
+            copy.setOnClickListener(v->expressRun431(account,epoch,id,key,selection,(i,current)->copyPhone430(current.optString("phone"))));phone.addView(copy,new LinearLayout.LayoutParams(dp(44),dp(44)));
+        }
+        LinearLayout meta=horizontal();meta.setPadding(0,dp(8),0,0);LinearLayout service=vertical(),executor=vertical();service.addView(muted("Обслуживание",11));service.addView(text(MagicExpress431.present(o.optString("type"),"Не указано"),14,true));executor.addView(muted("Исполнитель",11));executor.addView(text(cloudOwner48?assignedLabel495(o):"Я сам",14,true));meta.addView(service,new LinearLayout.LayoutParams(0,-2,1));meta.addView(executor,new LinearLayout.LayoutParams(0,-2,1));c.addView(meta);
+        addClosure4243(c,o,0,false);
         long stale=staleDays(o);if(stale>=3){TextView warn=text("Без изменений: "+stale+" дн.",12,false);warn.setTextColor(attentionColor44(stale));c.addView(warn);}
-        View.OnClickListener click=v->{if(selecting401()&&page.equals("Заказы"))toggle401(o);else openOrder451(index);};c.setOnClickListener(click);main.setOnClickListener(click);header.setOnClickListener(click);badge.setOnClickListener(v->{if(selecting401())toggle401(o);else quickStatus(index);});
-        if(page.equals("Заказы")){View.OnLongClickListener lp=v->{toggle401(o);return true;};for(View v:new View[]{c,main,header,badge})v.setOnLongClickListener(lp);if(selecting401()){CheckBox check=new CheckBox(this);check.setChecked(selected401.contains(o.optLong("id")));header.addView(check,0);check.setOnClickListener(v->toggle401(o));if(check.isChecked())c.setBackground(shape(darkMode?0xff293e60:0xffe5ecfa,14));}}
+        boolean active=isActive(status);double net=balanceRight497("reward")?balanceValue497(o,"reward"):Double.NaN,gross=balanceRight497("price")?balanceValue497(o,"price"):Double.NaN;
+        boolean showNet=MagicExpress431.showAmount(net),showGross=MagicExpress431.showAmount(gross);
+        if(showNet||showGross){line452(c);LinearLayout amounts=horizontal();if(showNet){LinearLayout n=vertical();n.addView(muted(active?"Расчётный доход":cloudOwner48?"Чистый доход":"Заработок",11));TextView amount=text(balanceLabel497(net,"reward"),19,true);amount.setTextColor(net<0?RED:GREEN);n.addView(amount);amounts.addView(n,new LinearLayout.LayoutParams(0,-2,1));}if(showGross){LinearLayout g=vertical();g.addView(muted("Общий доход",11));g.addView(text(balanceLabel497(gross,"price"),15,true));amounts.addView(g,new LinearLayout.LayoutParams(0,-2,1));}c.addView(amounts);}
+        boolean canLive=liveEligible499(o);if(!phones.isEmpty()||canLive){line452(c);LinearLayout actions=horizontal();
+            if(!phones.isEmpty())expressAction431(actions,"Позвонить",5,true,()->expressRun431(account,epoch,id,key,selection,(i,current)->callClient(current.optString("phone"))));
+            if(canLive){MagicLiveOrder499 session=liveSession499();boolean running=session!=null&&session.matches(o);expressAction431(actions,running?"Продолжить ремонт":"Начать ремонт",14,false,()->expressRun431(account,epoch,id,key,selection,(i,current)->{if(!liveEligible499(current)){toast("Заказ недоступен");return;}MagicLiveOrder499 latest=liveSession499();if(latest!=null&&latest.matches(current))openOrder451(i);else startLive499(id);}));}c.addView(actions);
+        }
+        if(selection){View.OnLongClickListener hold=v->{int i=expressIndex431(account,epoch,id,key);if(i>=0)toggle401(orders.optJSONObject(i));return true;};for(View v:new View[]{c,header,chip})v.setOnLongClickListener(hold);if(selecting401()){CheckBox check=new CheckBox(this);check.setChecked(selected401.contains(id));header.addView(check,0);check.setOnClickListener(open);if(check.isChecked())c.setBackground(shape(studioSecondary423(),MagicDesign.CARD_RADIUS));}}
     }
 
     private ListView list41;

@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 161" in config and "versionName '4.30.0'" in config
+assert "versionCode 162" in config and "versionName '4.30.1'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -72,3 +72,13 @@ assert 'merged.addAll(picked)' in main and 'copyPhone430(values[w])' in main
 assert 'for(String n:displayPhones430)expressRow475' in main
 assert 'o.put("phone", collectPhones(phones))' in main
 print('Multi-contact structural checks passed: add/delete, ordered phones, owner guard, existing storage and individual copy.')
+
+# Express Pro: both lists share a display-only component, existing action/permission pathways.
+assert 'expressList431(parent,index,false);' in main
+assert 'expressList431(parent,index,"Заказы".equals(page)&&!warrantyScreen);' in main
+express = main.split('private void expressList431(',1)[1].split('private ListView list41;',1)[0]
+for snippet in ('MagicExpress431.fault','MagicExpress431.dateLabel','MagicExpress431.showAmount','balanceRight497("reward")','balanceRight497("price")','copyPhone430(current.optString("phone"))','callClient(current.optString("phone"))','quickStatus(i)','startLive499(id)','liveEligible499(current)','addClosure4243(c,o,0,false)','toggle401(orders.optJSONObject(i))','setSingleLine(false)'):
+    assert snippet in express, snippet
+assert 'save()' not in express and 'FirebaseFirestore' not in express and 'setOnTouchListener' not in express
+assert 'current493(account,epoch)' in main and 'key.equals(MagicLiveOrder499.key(current))' in main
+print('Express Pro structural checks passed: shared cards, existing actions, account guard, balance permissions, selection, no new database writes.')
