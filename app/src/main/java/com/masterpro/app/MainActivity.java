@@ -904,6 +904,7 @@ public class MainActivity extends Activity {
     private static final long OFFLINE_493=TimeUnit.HOURS.toMillis(24);
     private long leaseDeadline493, lastCheckElapsed493, lastAttempt493;
     private int accessEpoch493;
+    private int expressSession433;
     private boolean checking493, wasOnline493, retryGate493;
     private ListenerRegistration teamListener493;
     private QuerySnapshot deferredTeam493;
@@ -949,7 +950,7 @@ public class MainActivity extends Activity {
         clearChatPrefs498();stopAvatars187();
         stopPresence412();
         stopMessenger411();
-        accessEpoch493++;checking493=false;stopTeam493();
+        accessEpoch493++;expressSession433++;checking493=false;stopTeam493();
         if(userListener48!=null){userListener48.remove();userListener48=null;}
         if(licenseListener48!=null){licenseListener48.remove();licenseListener48=null;}
         cloudHandler48.removeCallbacks(cloudWatch48);
@@ -1140,6 +1141,7 @@ public class MainActivity extends Activity {
         boolean anotherProfile=localReady48&&!scopedPrefs48.equals(scope);
         boolean changedRights=!cloudRights48.equals(rights);
         if(anotherProfile){
+            expressSession433++;
             stopOwnerSync491();stopTeam493();syncOwnerUid491="";baselineReady491=false;
             lastLocal491.clear();pendingCloud491.clear();versionsCloud491.clear();conflicts435.clear();bases435.clear();
             orders=new JSONArray();expenses=new JSONArray();deletedClients411=new JSONObject();nextId=1;
@@ -2571,10 +2573,13 @@ public class MainActivity extends Activity {
 
     // Magic Express Pro: one presentation for Home, Work and existing order lists.
     // Resolve a fresh order on every interaction; never use an index captured by a recycled row.
+    private boolean expressSessionValid433(String account,int session){
+        return MagicAction433.allowed(session,expressSession433,current493(account,accessEpoch493),cloudAllowed48,localReady48,blocked36,cloudOwner48,elapsed493(),leaseDeadline493);
+    }
     private int expressIndex431(String account,int epoch,long id,String key){
-        if(!cloudAllowed48||!localReady48||blocked36||account.isEmpty()||!current493(account,epoch)||(!cloudOwner48&&elapsed493()>=leaseDeadline493))return -1;
+        if(!cloudAllowed48||!localReady48||blocked36||account.isEmpty()||!expressSessionValid433(account,epoch))return -1;
         int i=navOrderIndex466(id);JSONObject current=orders.optJSONObject(i);
-        return current!=null&&key.equals(orderKey432(current))?i:-1;
+        return current!=null&&MagicAction433.sameOrder(key,orderKey432(current))?i:-1;
     }
     private interface ExpressAction431 {void run(int i,JSONObject current);}
     private void expressRun431(String account,int epoch,long id,String key,boolean selection,ExpressAction431 action){
@@ -2603,7 +2608,7 @@ public class MainActivity extends Activity {
     }
     private void expressList431(LinearLayout parent,int index,boolean selection){
         JSONObject o=orders.optJSONObject(index);if(o==null||deleted401(o))return;
-        final String account=uid48,key=orderKey432(o);final long id=o.optLong("id",-1);final int epoch=accessEpoch493;
+        final String account=uid48,key=orderKey432(o);final long id=o.optLong("id",-1);final int epoch=expressSession433;
         String status=o.optString("status"),device=o.optString("device").trim(),problem=o.optString("problem"),source=o.optString("source").trim();
         String[] fault=MagicExpress431.fault(device,problem);
         LinearLayout c=card(parent);c.setPadding(dp(12),dp(studioPad423(10)),dp(12),dp(studioPad423(10)));
@@ -2633,7 +2638,13 @@ public class MainActivity extends Activity {
             FrameLayout copy=new FrameLayout(this);copy.addView(new NavIcon(7,BLUE),new FrameLayout.LayoutParams(dp(19),dp(19),Gravity.CENTER));copy.setContentDescription("Копировать номер телефона");copy.setFocusable(true);
             copy.setOnClickListener(v->expressRun431(account,epoch,id,key,selection,(i,current)->copyPhone430(current.optString("phone"))));phone.addView(copy,new LinearLayout.LayoutParams(dp(44),dp(44)));
         }
-        LinearLayout meta=horizontal();meta.setPadding(0,dp(8),0,0);LinearLayout service=vertical(),executor=vertical();service.addView(muted("Обслуживание",11));service.addView(text(MagicExpress431.present(o.optString("type"),"Не указано"),14,true));executor.addView(muted("Исполнитель",11));executor.addView(text(cloudOwner48?assignedLabel495(o):"Я сам",14,true));meta.addView(service,new LinearLayout.LayoutParams(0,-2,1));meta.addView(executor,new LinearLayout.LayoutParams(0,-2,1));c.addView(meta);
+        LinearLayout meta=horizontal();meta.setPadding(0,dp(8),0,0);LinearLayout service=vertical(),executor=vertical();service.addView(muted("Обслуживание",11));boolean canMeta=cloudOwner48&&can48("ordersEdit");
+        TextView type433=text(MagicExpress431.present(o.optString("type"),"Не указано")+(canMeta?" ▾":""),14,true);service.addView(type433);
+        executor.addView(muted("Исполнитель",11));TextView executor433=text((cloudOwner48?assignedLabel495(o):"Я сам")+(canMeta?" ▾":""),14,true);executor.addView(executor433);
+        if(canMeta){type433.setTextColor(BLUE);executor433.setTextColor(BLUE);service.setMinimumHeight(dp(44));executor.setMinimumHeight(dp(44));service.setFocusable(true);executor.setFocusable(true);
+            service.setOnClickListener(v->expressRun431(account,epoch,id,key,selection,(i,current)->chooseType433(account,epoch,id,key,current)));
+            executor.setOnClickListener(v->expressRun431(account,epoch,id,key,selection,(i,current)->chooseMaster493(id,true)));feedback47(service);feedback47(executor);}
+        meta.addView(service,new LinearLayout.LayoutParams(0,-2,1));meta.addView(executor,new LinearLayout.LayoutParams(0,-2,1));c.addView(meta);
         addClosure4243(c,o,0,false);
         long stale=staleDays(o);if(stale>=3){TextView warn=text("Без изменений: "+stale+" дн.",12,false);warn.setTextColor(attentionColor44(stale));c.addView(warn);}
         boolean active=isActive(status);double net=balanceRight497("reward")?balanceValue497(o,"reward"):Double.NaN,gross=balanceRight497("price")?balanceValue497(o,"price"):Double.NaN;
@@ -2851,6 +2862,7 @@ public class MainActivity extends Activity {
         JSONObject o = orders.optJSONObject(index);
         if (o == null) return;
 
+        final String account=uid48,key=orderKey432(o);final long id=o.optLong("id",-1);final int session=expressSession433;
         int current = Arrays.asList(statuses)
             .indexOf(o.optString("status"));
 
@@ -2858,13 +2870,15 @@ public class MainActivity extends Activity {
             .setTitle("Статус заказа " + orderNumber(o))
             .setSingleChoiceItems(
                 statuses, current, (dialog, which) -> {
+                    int latestIndex=expressIndex431(account,session,id,key);if(latestIndex<0||!cloudOwner48||!can48("ordersEdit")){dialog.dismiss();toast("Заказ или права изменились");return;}
+                    JSONObject latest=orders.optJSONObject(latestIndex);
 
-                    if(detailOrder451>=0&&"Выполнен".equals(statuses[which])&&isActive(o.optString("status"))){dialog.dismiss();quickFinish475(o.optLong("id",-1));return;}
-                    if ("Отказ от ремонта".equals(statuses[which])) { dialog.dismiss(); if("Главная".equals(page)){if(!refused(o)) homeRefusal393(index); }else{refusalEditIndex = index; editOrder(index);} return; }
+                    if(detailOrder451>=0&&"Выполнен".equals(statuses[which])&&isActive(latest.optString("status"))){dialog.dismiss();quickFinish475(latest.optLong("id",-1));return;}
+                    if ("Отказ от ремонта".equals(statuses[which])) { dialog.dismiss(); if("Главная".equals(page)){if(!refused(latest)) homeRefusal393(latestIndex); }else{refusalEditIndex = latestIndex; editOrder(latestIndex);} return; }
                     try {
-                        if(statuses[which].equals(o.optString("status"))){dialog.dismiss();return;}
-                        recordStatus(o, statuses[which]);
-                        o.put("updatedAt",
+                        if(statuses[which].equals(latest.optString("status"))){dialog.dismiss();return;}
+                        recordStatus(latest, statuses[which]);
+                        latest.put("updatedAt",
                             System.currentTimeMillis());
 
                         save();
@@ -6001,17 +6015,27 @@ public class MainActivity extends Activity {
         c.addView(muted(assigned.isEmpty()?"Не назначен":uid48.equals(assigned)?"Я сам":o.optString("assignedName493",assigned),14));
         if(!deleted401(o))c.addView(secondary("Изменить назначение",()->chooseMaster493(o.optLong("id"))));
     }
-    private void chooseMaster493(long id){
+    private void chooseType433(String account,int session,long id,String key,JSONObject order){
+        if(!cloudOwner48||!can48("ordersEdit"))return;
+        String[] choices={"Выезд на дом","Удалённо","У мастера"};
+        dialog4().setTitle("Вид обслуживания").setSingleChoiceItems(choices,Arrays.asList(choices).indexOf(order.optString("type")),(d,w)->{
+            d.dismiss();int i=expressIndex431(account,session,id,key);if(i<0||!cloudOwner48||!can48("ordersEdit")){toast("Заказ или права изменились");return;}
+            JSONObject old=orders.optJSONObject(i);if(choices[w].equals(old.optString("type")))return;
+            try{JSONObject changed=new JSONObject(old.toString());changed.put("type",choices[w]);changed.put("updatedAt",System.currentTimeMillis());orders.put(i,changed);try{save();}catch(Exception e){orders.put(i,old);throw e;}render();toast("Вид обслуживания обновлён");}catch(Exception e){toast("Не удалось сохранить вид обслуживания");}
+        }).setNegativeButton("Отмена",null).show();
+    }
+    private void chooseMaster493(long id){chooseMaster493(id,false);}
+    private void chooseMaster493(long id,boolean fromList){
         if(!cloudOwner48||!cloudAllowed48)return;
         if(!prefs().getBoolean("cloudImported49",false)){toast("Сначала выполни первый перенос базы");return;}
-        final String account=uid48;
-        if(!hasInternet48()){showMasterChoice493(id,account,cachedMasters493());return;}
+        final String account=uid48;final int session=expressSession433;JSONObject order=orders.optJSONObject(navOrderIndex466(id));if(order==null)return;final String key=orderKey432(order);
+        if(!hasInternet48()){showMasterChoice493(id,account,cachedMasters493(),session,key,fromList);return;}
         db48.collection("users").get(Source.SERVER).addOnCompleteListener(u->{
-            if(!cloudAllowed48||!cloudOwner48||!account.equals(uid48)||isDestroyed())return;
-            if(!u.isSuccessful()){showMasterChoice493(id,account,cachedMasters493());return;}
+            if(!cloudOwner48||expressIndex431(account,session,id,key)<0)return;
+            if(!u.isSuccessful()){showMasterChoice493(id,account,cachedMasters493(),session,key,fromList);return;}
             db48.collection("licenses").get(Source.SERVER).addOnCompleteListener(l->{
-                if(!cloudAllowed48||!cloudOwner48||!account.equals(uid48)||isDestroyed())return;
-                if(!l.isSuccessful()){showMasterChoice493(id,account,cachedMasters493());return;}
+                if(!cloudOwner48||expressIndex431(account,session,id,key)<0)return;
+                if(!l.isSuccessful()){showMasterChoice493(id,account,cachedMasters493(),session,key,fromList);return;}
                 Map<String,DocumentSnapshot> licenses=new HashMap<>();for(DocumentSnapshot lic:l.getResult().getDocuments())licenses.put(lic.getId(),lic);
                 JSONObject cache=new JSONObject();
                 for(DocumentSnapshot user:u.getResult().getDocuments()){
@@ -6020,26 +6044,28 @@ public class MainActivity extends Activity {
                     if(lic==null||!"active".equals(lic.getString("status"))||!user.getId().equals(lic.getString("boundUid"))||lic.getTimestamp("expiresAt")==null||lic.getTimestamp("expiresAt").toDate().getTime()<=System.currentTimeMillis())continue;
                     String label=masterName495(user)+" · "+stats495(user.getId())[0]+" акт.";try{cache.put(user.getId(),label);}catch(JSONException ignored){}
                 }
-                prefs().edit().putString("teamMasters493",cache.toString()).apply();showMasterChoice493(id,account,cache);
+                prefs().edit().putString("teamMasters493",cache.toString()).apply();showMasterChoice493(id,account,cache,session,key,fromList);
             });
         });
     }
     private JSONObject cachedMasters493(){try{return new JSONObject(prefs().getString("teamMasters493","{}"));}catch(Exception e){return new JSONObject();}}
-    private void showMasterChoice493(long id,String account,JSONObject masters){
-        if(!cloudOwner48||!cloudAllowed48||!account.equals(uid48)||isDestroyed()||detailOrder451<0||orders.optJSONObject(detailOrder451)==null||orders.optJSONObject(detailOrder451).optLong("id")!=id)return;
+    private void showMasterChoice493(long id,String account,JSONObject masters,int session,String key,boolean fromList){
+        if(!cloudOwner48||!can48("ordersEdit")||expressIndex431(account,session,id,key)<0||(!fromList&&(detailOrder451<0||orders.optJSONObject(detailOrder451)==null||orders.optJSONObject(detailOrder451).optLong("id")!=id)))return;
         ArrayList<String> ids=new ArrayList<>(),labels=new ArrayList<>();ids.add("");labels.add("Не назначен (отозвать)");ids.add(account);labels.add("Я сам");
         ArrayList<String> keys=new ArrayList<>();Iterator<String> it=masters.keys();while(it.hasNext())keys.add(it.next());Collections.sort(keys,(a,b)->masters.optString(a).compareToIgnoreCase(masters.optString(b)));
         for(String k:keys){if(archived4241(profiles495.get(k)))continue;ids.add(k);labels.add(masters.optString(k,k));}
-        dialog4().setTitle(hasInternet48()?"Ответственный мастер":"Ответственный мастер · офлайн").setItems(labels.toArray(new String[0]),(d,w)->assign493(id,account,ids.get(w),labels.get(w).replaceFirst(" · [0-9]+ акт\\.$",""))).setNegativeButton("Отмена",null).show();
+        JSONObject current=orders.optJSONObject(expressIndex431(account,session,id,key));
+        dialog4().setTitle(hasInternet48()?"Ответственный мастер":"Ответственный мастер · офлайн").setSingleChoiceItems(labels.toArray(new String[0]),ids.indexOf(current.optString("assignedUid493")),(d,w)->{d.dismiss();assign493(id,account,ids.get(w),labels.get(w).replaceFirst(" · [0-9]+ акт\\.$",""),session,key,fromList);}).setNegativeButton("Отмена",null).show();
     }
-    private void assign493(long id,String account,String assignee,String name){
-        if(!cloudOwner48||!cloudAllowed48||!account.equals(uid48))return;
+    private void assign493(long id,String account,String assignee,String name,int session,String key,boolean fromList){
+        if(!cloudOwner48||!can48("ordersEdit")||expressIndex431(account,session,id,key)<0){toast("Заказ или права изменились");return;}
         if(archived4241(profiles495.get(assignee))){toast("Мастер находится в корзине");return;}
         for(int i=0;i<orders.length();i++){
             JSONObject old=orders.optJSONObject(i);if(old==null||old.optLong("id")!=id||deleted401(old))continue;
+            if(assignee.equals(old.optString("assignedUid493")))return;
             try{JSONObject changed=new JSONObject(old.toString());changed.put("assignedUid493",assignee);changed.put("assignedName493",assignee.isEmpty()?"":name);changed.put("updatedAt",System.currentTimeMillis());orders.put(i,changed);
                 try{save();}catch(Exception e){orders.put(i,old);throw e;}
-                detailOrder451=i;render();toast("Назначение сохранено. Будет отправлено при синхронизации.");
+                if(!fromList)detailOrder451=i;render();toast("Назначение сохранено. Будет отправлено при синхронизации.");
             }catch(Exception e){toast("Не удалось сохранить назначение");}return;
         }
     }

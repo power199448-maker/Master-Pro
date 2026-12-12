@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 163" in config and "versionName '4.30.2'" in config
+assert "versionCode 164" in config and "versionName '4.30.3'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -79,5 +79,15 @@ express = main.split('private void expressList431(',1)[1].split('private ListVie
 for snippet in ('MagicExpress431.fault','MagicExpress431.dateLabel','MagicExpress431.showAmount','balanceRight497("reward")','balanceRight497("price")','copyPhone430(current.optString("phone"))','callClient(current.optString("phone"))','quickStatus(i)','startRepair432(i,current)','quickFinish475(id)' ,'addClosure4243(c,o,0,false)','toggle401(orders.optJSONObject(i))','setSingleLine(false)'):
     assert snippet in express, snippet
 assert 'save()' not in express and 'FirebaseFirestore' not in express and 'setOnTouchListener' not in express
-assert 'current493(account,epoch)' in main and 'key.equals(orderKey432(current))' in main
+assert 'current493(account,epoch)' in main and 'MagicAction433.sameOrder(key,orderKey432(current))' in main
 print('Express Pro structural checks passed: shared cards, existing actions, account guard, balance permissions, selection, no new database writes.')
+
+# Action fix: periodic access check must not invalidate row sessions; revocation must.
+assert 'final int epoch=expressSession433' in express
+assert 'accessEpoch493++;expressSession433++;checking493=false;stopTeam493();' in main
+assert 'MagicAction433.allowed(session,expressSession433,current493(account,accessEpoch493)' in main
+assert 'chooseType433(account,epoch,id,key,current)' in express and 'chooseMaster493(id,true)' in express
+assert 'boolean canMeta=cloudOwner48&&can48("ordersEdit")' in express
+assert 'if(!fromList)detailOrder451=i;render();' in main
+assert 'int latestIndex=expressIndex431(account,session,id,key)' in main
+print('Action Fix structural checks passed.')
