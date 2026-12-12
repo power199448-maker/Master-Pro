@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 165" in config and "versionName '4.30.4'" in config
+assert "versionCode 166" in config and "versionName '4.30.5'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -91,3 +91,12 @@ assert 'boolean canMeta=cloudOwner48&&can48("ordersEdit")' in express
 assert 'if(!fromList)detailOrder451=i;render();' in main
 assert 'int latestIndex=expressIndex431(account,session,id,key)' in main
 print('Action Fix structural checks passed.')
+
+# Finish Pro is limited to the quick close dialog; original permissions and save path remain.
+finish=main.split('private void quickFinish475(long id)',1)[1].split('private boolean reportAvailable175',1)[0]
+assert finish.count('card(panel)') == 2 and 'LinearLayout summary=card(panel)' not in finish
+for snippet in ('workEditor.finishNotes435()', 'workEditor.togglePayment435()', 'startVoice43(notes)', 'saveTeamForm496(teamId,account,rev,owner,"Выполнен"', 'recordStatus(changed,"Выполнен")', 'snapshot.equals(latest.toString())', 'rewardRead!=balanceRight497("reward")', 'tfPrepareInput496(price', 'shell.addView(footer)'):
+    assert snippet in finish, snippet
+assert 'master&&!rewardRead?"Скрыто"' in finish
+assert 'if(!manualPayment435&&!price.getText().toString().equals(result.total))' in main
+print('Finish Pro structural checks passed: two cards, manual payment, voice, unchanged permission/save pipeline, fixed footer.')
