@@ -737,7 +737,7 @@ public class MainActivity extends Activity {
     private void openFilter35(String f){push466();filter=f;searchQuery="";orderScroll=0;page="Заказы";warrantyScreen=false;prefs().edit().putString("filter34",f).apply();render();}
     private boolean matches35(JSONObject o,String f){return !deleted401(o) && (f.equals("Все заказы") || (f.equals("Сегодня")&&widgetToday490(o)) || (f.equals("Активные") && isActive(o.optString("status"))) || (f.equals("Требуют внимания") && staleDays(o)>=3) || f.equals(o.optString("status")));}
     private int count35(String f){int n=0;for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(o!=null&&matches35(o,f))n++;}return n;}
-    private void copy35(JSONObject o){if(!cloudOwner48){String[] l={"Телефон","Адрес","Имя клиента","Весь заказ","Техническое заключение","Проделанные работы"};String all=orderNumber(o)+"\n"+o.optString("name")+"\n"+o.optString("phone")+"\n"+o.optString("address")+"\n"+o.optString("device")+": "+o.optString("problem")+"\n"+o.optString("status")+"\n"+o.optString("notes");if(balanceRight497("price"))all+="\nСтоимость: "+balanceMoney497(balanceValue497(o,"price"));if(balanceRight497("cost"))all+="\nРасходы: "+balanceMoney497(balanceValue497(o,"cost"));if(balanceRight497("reward"))all+="\nЗаработок: "+balanceMoney497(balanceValue497(o,"reward"));String report="ТЕХНИЧЕСКОЕ ЗАКЛЮЧЕНИЕ\n"+orderNumber(o)+" от "+o.optString("date")+"\nУстройство: "+o.optString("device")+"\nЗаявленная неисправность: "+o.optString("problem")+"\nСтатус: "+o.optString("status")+"\nВыполненные работы: "+o.optString("notes");if(balanceRight497("price"))report+="\nСтоимость: "+balanceMoney497(balanceValue497(o,"price"));String[] values={o.optString("phone"),o.optString("address"),o.optString("name"),all,report,o.optString("notes")};dialog4().setTitle("Копировать информацию").setItems(l,(d,w)->copyValue499(values[w])).show();return;}String[] labels={"Телефон","Адрес","Имя клиента","Весь заказ","Техническое заключение"};String[] values={o.optString("phone"),o.optString("address"),o.optString("name"),orderNumber(o)+"\n"+o.optString("name")+"\n"+o.optString("phone")+"\n"+o.optString("address")+"\n"+o.optString("device")+": "+o.optString("problem")+"\n"+o.optString("status")+"\n"+o.optString("notes")+"\n"+money(o.optDouble("price",0)),report37(o)};dialog4().setTitle("Копировать информацию").setItems(labels,(d,w)->{((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText(labels[w],values[w]));toast("Скопировано");}).show();}
+    private void copy35(JSONObject o){if(!cloudOwner48){String[] l={"Телефон","Адрес","Имя клиента","Весь заказ","Техническое заключение","Проделанные работы"};String all=orderNumber(o)+"\n"+o.optString("name")+"\n"+o.optString("phone")+"\n"+o.optString("address")+"\n"+o.optString("device")+": "+o.optString("problem")+"\n"+o.optString("status")+"\n"+o.optString("notes");if(balanceRight497("price"))all+="\nСтоимость: "+balanceMoney497(balanceValue497(o,"price"));if(balanceRight497("cost"))all+="\nРасходы: "+balanceMoney497(balanceValue497(o,"cost"));if(balanceRight497("reward"))all+="\nЗаработок: "+balanceMoney497(balanceValue497(o,"reward"));String report="ТЕХНИЧЕСКОЕ ЗАКЛЮЧЕНИЕ\n"+orderNumber(o)+" от "+o.optString("date")+"\nУстройство: "+o.optString("device")+"\nЗаявленная неисправность: "+o.optString("problem")+"\nСтатус: "+o.optString("status")+"\nВыполненные работы: "+o.optString("notes");if(balanceRight497("price"))report+="\nСтоимость: "+balanceMoney497(balanceValue497(o,"price"));String[] values={o.optString("phone"),o.optString("address"),o.optString("name"),all,report,o.optString("notes")};dialog4().setTitle("Копировать информацию").setItems(l,(d,w)->{if(w==0)copyPhone430(values[w]);else copyValue499(values[w]);}).show();return;}String[] labels={"Телефон","Адрес","Имя клиента","Весь заказ","Техническое заключение"};String[] values={o.optString("phone"),o.optString("address"),o.optString("name"),orderNumber(o)+"\n"+o.optString("name")+"\n"+o.optString("phone")+"\n"+o.optString("address")+"\n"+o.optString("device")+": "+o.optString("problem")+"\n"+o.optString("status")+"\n"+o.optString("notes")+"\n"+money(o.optDouble("price",0)),report37(o)};dialog4().setTitle("Копировать информацию").setItems(labels,(d,w)->{if(w==0){copyPhone430(values[w]);return;}((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText(labels[w],values[w]));toast("Скопировано");}).show();}
     private void reminder35(JSONObject o){if(!cloudAllowed48||blocked36||deleted401(o))return;final String account=uid48;long id=o.optLong("id");long existing=MagicSmartReminder.manualTime(this,id);EditText message=new EditText(this);styleInput(message);message.setHint("Текст напоминания");message.setText(prefs().getString("remText35_"+id,"Позвонить клиенту"));dialog4().setTitle("Напоминание "+orderNumber(o)).setView(message).setNegativeButton("Закрыть",null).setNeutralButton("Удалить",(d,w)->{if(account.equals(uid48)&&MagicSmartReminder.allowed(this,account)){ReminderReceiver.cancel(this,id);render();}}).setPositiveButton("Дата и время",(d,w)->{Calendar c=Calendar.getInstance();if(existing>System.currentTimeMillis())c.setTimeInMillis(existing);new DatePickerDialog(this,(v,y,m,day)->{c.set(y,m,day);new TimePickerDialog(this,(tv,h,min)->{c.set(Calendar.HOUR_OF_DAY,h);c.set(Calendar.MINUTE,min);c.set(Calendar.SECOND,0);c.set(Calendar.MILLISECOND,0);if(c.getTimeInMillis()<=System.currentTimeMillis()){toast("Выбери будущее время");return;}if(!account.equals(uid48)||!MagicSmartReminder.allowed(this,account)||navOrderIndex466(id)<0){toast("Заказ недоступен");return;}ReminderReceiver.set(this,id,c.getTimeInMillis(),message.getText().toString());if(android.os.Build.VERSION.SDK_INT>=31&&!((AlarmManager)getSystemService(ALARM_SERVICE)).canScheduleExactAlarms()){dialog4().setMessage("Для точного времени разреши будильники и напоминания в настройках Android.").setPositiveButton("Настройки",(a,b)->{try{startActivity(new Intent("android.settings.REQUEST_SCHEDULE_EXACT_ALARM",Uri.parse("package:"+getPackageName())));}catch(Exception ignored){}}).setNegativeButton("Позже",null).show();}if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},35);render();SharedPreferences rp=MagicSmartReminder.settings(this,account);toast(rp.getBoolean("enabled",true)&&rp.getBoolean("manual",true)?"Напоминание сохранено":"Сохранено · ручные напоминания отключены в настройках");},c.get(Calendar.HOUR_OF_DAY),c.get(Calendar.MINUTE),true).show();},c.get(Calendar.YEAR),c.get(Calendar.MONTH),c.get(Calendar.DAY_OF_MONTH)).show();}).show();}
     private void openReminder35(Intent intent){
         if(intent==null||editing||!cloudAllowed48||!MagicSmartReminder.allowed(this,uid48))return;
@@ -849,6 +849,7 @@ public class MainActivity extends Activity {
     private EditText contactName, contactAddress;
     private LinearLayout contactPhoneContainer;
     private ArrayList<EditText> contactPhones;
+    private boolean contactAppend430;
 
     private final String[] statuses = {
         "Новый", "Согласован", "В работе",
@@ -1824,7 +1825,7 @@ public class MainActivity extends Activity {
         Date visitDate=parseDate(o.optString("date"));
         TextView visitLabel=muted(MagicDates.visitLabel478(visitDate,new Date(),TimeZone.getDefault()),13);visitLabel.setTag("orderVisitLabel478");when.addView(visitLabel);TextView time=text(visitDate==null?"—":formatDate(visitDate,"HH:mm"),30,true);time.setTextColor(BLUE);when.addView(time);top.addView(when,new LinearLayout.LayoutParams(0,-2,1));
         TextView st=orderStatusChip4143(status);st.setTextSize(studioText423(13));st.setMinHeight(dp(44));st.setOnClickListener(v->quickStatus(detailOrder451));top.addView(st,new LinearLayout.LayoutParams(-2,-2));visit.addView(top);line454(visit);
-        expressRow475(visit,6,"Адрес",address,20,false);expressRow475(visit,5,"Телефон",phone,16,true);
+        expressRow475(visit,6,"Адрес",address,20,false);ArrayList<String> displayPhones430=phoneNumbers(phone);if(displayPhones430.isEmpty())expressRow475(visit,5,"Телефон",phone,16,true);else for(String n:displayPhones430)expressRow475(visit,5,"Телефон",n,16,true);
         LinearLayout contacts=horizontal();contacts.setGravity(Gravity.CENTER_VERTICAL);
         if(!o.optString("phone").trim().isEmpty()){Button call=button("Позвонить",()->callClient(o.optString("phone")));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(44),1);lp.rightMargin=dp(4);contacts.addView(call,lp);}
         if(!address.isEmpty()){Button map=secondary("Маршрут",()->openAddress(address));contacts.addView(map,new LinearLayout.LayoutParams(0,dp(44),1));}
@@ -3183,43 +3184,56 @@ public class MainActivity extends Activity {
         for (EditText field : fields) {
             for(String n:phoneNumbers(field.getText().toString()))numbers.add(prettyPhone4(n));
         }
-        return android.text.TextUtils.join("; ", numbers);
+        return MagicMultiContact430.join(numbers);
     }
 
+    private void phonesChanged430(LinearLayout container){
+        Object cb=container.getTag();if(cb instanceof Runnable)((Runnable)cb).run();
+        if(draftCapture!=null)draftCapture.run();
+    }
     private void addPhoneField(LinearLayout container, ArrayList<EditText> fields, String value) {
         LinearLayout line = vertical();
         container.addView(line);
-        EditText input = field453(line, fields.isEmpty() ? "Телефон" : "Дополнительный телефон", prettyPhone4(value));
+        final boolean primary=fields.isEmpty();
+        EditText input = field453(line, primary ? "Основной телефон" : "Дополнительный телефон", prettyPhone4(value));
         input.setInputType(InputType.TYPE_CLASS_PHONE);
-        if(container instanceof OrderPhones4981){compactLabel4221((TextView)line.getChildAt(0));compactInput4221(input);input.setSingleLine(true);}
-        if(container instanceof OrderPhones4981 && fields.isEmpty()){
+        if(container instanceof OrderPhones4981){
+            compactLabel4221((TextView)line.getChildAt(0));compactInput4221(input);input.setSingleLine(true);
             line.removeView(input);LinearLayout pair=horizontal();pair.setGravity(Gravity.CENTER_VERTICAL);line.addView(pair,new LinearLayout.LayoutParams(-1,dp(44)));
-            View pick=new ContactBook4981();pick.setBackground(shape(soft455(0),9));pick.setContentDescription("Выбрать контакт");pick.setFocusable(true);pick.setOnClickListener(v->{Runnable action=((OrderPhones4981)container).pick;if(action!=null)action.run();});
-            LinearLayout.LayoutParams iconParams=new LinearLayout.LayoutParams(dp(44),dp(44));iconParams.setMargins(0,0,dp(4),0);pair.addView(pick,iconParams);pair.addView(input,new LinearLayout.LayoutParams(0,dp(44),1));input.setSingleLine(true);input.setTextSize(13);input.setPadding(dp(5),0,dp(5),0);
+            View pick=new ContactBook4981();pick.setBackground(shape(soft455(0),9));pick.setContentDescription(primary?"Выбрать контакт":"Добавить номер из контактов");pick.setFocusable(true);pick.setOnClickListener(v->{OrderPhones4981 c=(OrderPhones4981)container;Runnable action=primary?c.pick:c.append;if(action!=null)action.run();});
+            LinearLayout.LayoutParams iconParams=new LinearLayout.LayoutParams(dp(44),dp(44));iconParams.setMargins(0,0,dp(4),0);pair.addView(pick,iconParams);pair.addView(input,new LinearLayout.LayoutParams(0,dp(44),1));input.setSingleLine(true);input.setTextSize(15);input.setPadding(dp(8),0,dp(5),0);
+            if(!primary){
+                TextView menu=text("⋮",23,true);menu.setTextColor(BLUE);menu.setGravity(Gravity.CENTER);menu.setContentDescription("Действия с дополнительным номером");menu.setFocusable(true);pair.addView(menu,new LinearLayout.LayoutParams(dp(44),dp(44)));
+                menu.setOnClickListener(v->{if(!cloudOwner48||!editing)return;String[] options={"Сделать основным","Копировать номер","Удалить номер"};dialog4().setTitle("Дополнительный телефон").setItems(options,(d,w)->{
+                    if(!editing||!cloudOwner48||!fields.contains(input)||!container.isAttachedToWindow())return;
+                    if(w==0){int index=fields.indexOf(input);if(index<=0||input.getText().toString().trim().isEmpty()){toast("Сначала укажите номер");return;}
+                        dialog4().setTitle("Изменить основной номер?").setMessage("Основной номер используется для группировки клиентов. Старые заказы с другим основным номером останутся в прежней карточке. Номера в этом заказе сохранятся.").setNegativeButton("Отмена",null).setPositiveButton("Изменить",(dd,ww)->{if(!editing||!cloudOwner48||!fields.contains(input)||!container.isAttachedToWindow())return;String old=fields.get(0).getText().toString(),next=input.getText().toString();fields.get(0).setText(next);input.setText(old);phonesChanged430(container);}).show();}
+                    else if(w==1)copyPhone430(input.getText().toString());
+                    else {fields.remove(input);container.removeView(line);phonesChanged430(container);}
+                }).show();});
+            }
         }
         input.setOnFocusChangeListener((v,focused)->{if(!focused){String old=input.getText().toString();String formatted=prettyPhones4(old);if(!old.equals(formatted))input.setText(formatted);}});
         fields.add(input);
-        input.addTextChangedListener(new TextWatcher(){ public void beforeTextChanged(CharSequence s,int st,int c,int a){} public void onTextChanged(CharSequence s,int st,int b,int c){ Object cb=container.getTag(); if(cb instanceof Runnable) ((Runnable)cb).run(); if(draftCapture!=null)draftCapture.run(); } public void afterTextChanged(Editable e){} });
-        if (fields.size() > 1) {
-            line.addView(action453("Удалить телефон", () -> {
-                fields.remove(input);
-                container.removeView(line);
-                if(draftCapture!=null)draftCapture.run();
-            }));
-        }
+        input.addTextChangedListener(new TextWatcher(){ public void beforeTextChanged(CharSequence s,int st,int c,int a){} public void onTextChanged(CharSequence s,int st,int b,int c){phonesChanged430(container);} public void afterTextChanged(Editable e){} });
     }
 
     private void fillPhones(LinearLayout container, ArrayList<EditText> fields, String value) {
-        container.removeAllViews();
-        fields.clear();
-        ArrayList<String> numbers = phoneNumbers(value);
+        container.removeAllViews();fields.clear();
+        ArrayList<String> numbers = phoneNumbers(MagicMultiContact430.join(phoneNumbers(value)));
         if (numbers.isEmpty()) numbers.add("");
         for (String number : numbers) addPhoneField(container, fields, number);
+        phonesChanged430(container);
+    }
+    private void copyPhone430(String value){
+        ArrayList<String> numbers=phoneNumbers(value);if(numbers.isEmpty()){toast("Телефон не указан");return;}
+        if(numbers.size()==1){copyValue499(numbers.get(0));return;}
+        String[] choices=numbers.toArray(new String[0]);dialog4().setTitle("Копировать номер").setItems(choices,(d,w)->copyValue499(choices[w])).setNegativeButton("Отмена",null).show();
     }
 
     private void clearContactTarget() {
         contactName = null; contactAddress = null;
-        contactPhoneContainer = null; contactPhones = null;
+        contactPhoneContainer = null; contactPhones = null; contactAppend430=false;
     }
 
     private static final int CONTACT_PERMISSION431 = 431;
@@ -3299,16 +3313,21 @@ public class MainActivity extends Activity {
             .setPositiveButton("Импортировать", (d,w) -> {
                 ArrayList<String> picked = new ArrayList<>();
                 for (int i=0; i<choices.length; i++) if (selected[i]) picked.add(choices[i]);
-                if (editing && contactName != null && !picked.isEmpty()) {
-                    if (!importedName.isEmpty()) contactName.setText(importedName);
-                    fillPhones(contactPhoneContainer, contactPhones, android.text.TextUtils.join("; ", picked));
-                    if (!importedAddress.isEmpty()) contactAddress.setText(importedAddress);
+                if (editing && cloudOwner48 && cloudAllowed48 && !blocked36 && contactName != null && contactPhoneContainer != null && contactPhoneContainer.isAttachedToWindow() && !picked.isEmpty()) {
+                    if(contactAppend430){
+                        ArrayList<String> merged=phoneNumbers(collectPhones(contactPhones));merged.addAll(picked);
+                        fillPhones(contactPhoneContainer,contactPhones,MagicMultiContact430.join(merged));
+                    }else{
+                        if (!importedName.isEmpty()) contactName.setText(importedName);
+                        fillPhones(contactPhoneContainer, contactPhones, android.text.TextUtils.join("; ", picked));
+                        if (!importedAddress.isEmpty()) contactAddress.setText(importedAddress);
+                    }
                     toast("Контакт импортирован");
                 }
                 clearContactTarget();
             });
         if (choices.length > 1) dialog.setMultiChoiceItems(choices, selected, (d,i,checked) -> selected[i] = checked);
-        else dialog.setMessage("Телефон: " + choices[0] + "\nИмпорт заменит заполненные данные клиента.");
+        else dialog.setMessage("Телефон: " + choices[0] + (contactAppend430?"\nНомер будет добавлен к существующим.":"\nИмпорт заменит заполненные данные клиента."));
         dialog.show();
     }
 
@@ -3463,7 +3482,7 @@ public class MainActivity extends Activity {
         sp.setPadding(dp(8),0,dp(4),0);sp.setMinimumHeight(dp(44));sp.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(44)));return sp;
     }
     private class OrderPhones4981 extends LinearLayout {
-        Runnable pick;
+        Runnable pick,append;
         OrderPhones4981(){super(MainActivity.this);setOrientation(LinearLayout.VERTICAL);}
     }
     private class ContactBook4981 extends View {
@@ -3573,16 +3592,19 @@ public class MainActivity extends Activity {
 
         LinearLayout clientCard=orderSection4221(form,"Клиент",0);
         LinearLayout clientHeading4981=(LinearLayout)clientCard.getChildAt(0);
-        LinearLayout clientRow4221=orderRow4221(clientCard);
-        LinearLayout nameCol4221=orderColumn4221(clientRow4221,0.85f,false),phoneCol4221=orderColumn4221(clientRow4221,1.15f,true);
-        EditText name=orderField4221(nameCol4221,"Имя клиента",old.optString("name"),false);
+        EditText name=orderField4221(clientCard,"Имя клиента",old.optString("name"),false);
 
         name.setSingleLine(true);
 
         OrderPhones4981 phoneContainer = new OrderPhones4981();
-        phoneCol4221.addView(phoneContainer,new LinearLayout.LayoutParams(-1,-2));
+        clientCard.addView(phoneContainer,new LinearLayout.LayoutParams(-1,-2));
         ArrayList<EditText> phones = new ArrayList<>();
         fillPhones(phoneContainer, phones, old.optString("phone"));
+        if(cloudOwner48){Button addPhone430=action453("+ Добавить номер телефона",()->{
+            if(!editing||!cloudOwner48||!phoneContainer.isAttachedToWindow()||!can48(index<0?"ordersCreate":"ordersEdit"))return;
+            for(EditText field:phones)if(field.getText().toString().trim().isEmpty()){field.requestFocus();return;}
+            addPhoneField(phoneContainer,phones,"");phones.get(phones.size()-1).requestFocus();phonesChanged430(phoneContainer);
+        });addPhone430.setTextSize(13);clientCard.addView(addPhone430);}
 
 
         LinearLayout location454=orderSection4221(form,"Адрес и обслуживание",1);
@@ -3593,10 +3615,14 @@ public class MainActivity extends Activity {
         phoneContainer.pick=()->{
             if(!cloudOwner48||!editing||!can48(index<0?"ordersCreate":"ordersEdit"))return;
             contactName=name; contactAddress=address;
-            contactPhoneContainer=phoneContainer; contactPhones=phones;
+            contactPhoneContainer=phoneContainer; contactPhones=phones;contactAppend430=false;
             openContactPicker(false);
         };
 
+        phoneContainer.append=()->{
+            if(!cloudOwner48||!editing||!can48(index<0?"ordersCreate":"ordersEdit"))return;
+            contactName=name;contactAddress=address;contactPhoneContainer=phoneContainer;contactPhones=phones;contactAppend430=true;openContactPicker(true);
+        };
         Spinner source=orderSpinner4221(sourceCol4221,"Источник клиента",sources,old.optString("source"));
 
         if (index < 0) {
@@ -3627,7 +3653,7 @@ public class MainActivity extends Activity {
             Button repeatButton4221=action453("Повторный клиент · "+matches.size()+"  ›",()->{
                 dialog4().setTitle("Повторный клиент: "+latest.optString("name"))
                     .setMessage("Заказов: "+matches.size()+" • Выручка: "+money(repeatTotal4221)+"\nПоследнее обращение: "+effectiveLabel441(latest))
-                    .setPositiveButton("Заполнить",(d,w)->{name.setText(latest.optString("name"));address.setText(latest.optString("address"));fillPhones(phoneContainer,phones,latest.optString("phone"));})
+                    .setPositiveButton("Заполнить",(d,w)->{name.setText(latest.optString("name"));address.setText(latest.optString("address"));ArrayList<String> merged=phoneNumbers(latest.optString("phone"));merged.addAll(phoneNumbers(collectPhones(phones)));fillPhones(phoneContainer,phones,MagicMultiContact430.join(merged));})
                     .setNeutralButton("Заказы",(d,w)->{LinearLayout history=vertical();ScrollView sc=new ScrollView(this);sc.addView(history);for(int j:matches){JSONObject item=orders.optJSONObject(j);if(item==null)continue;history.addView(text(orderNumber(item)+" • "+item.optString("date")+"\n"+item.optString("problem")+" • "+(deleted401(item)?"Удалён":item.optString("status")),14,false));history.addView(orderAmounts442(item));}dialog4().setTitle("Предыдущие заказы").setView(sc).setPositiveButton("Закрыть",null).show();})
                     .setNegativeButton("Закрыть",null).show();
             });repeatButton4221.setTextSize(13);repeat.addView(repeatButton4221);
@@ -3989,6 +4015,10 @@ public class MainActivity extends Activity {
         groups4=groups; return groups;
     }
 
+    private String clientPhones430(ArrayList<Integer> ids){
+        ArrayList<String> numbers=new ArrayList<>();for(int i:ids){JSONObject o=orders.optJSONObject(i);if(o!=null&&!deleted401(o))numbers.addAll(phoneNumbers(o.optString("phone")));}
+        return MagicMultiContact430.join(numbers);
+    }
     private double clientRevenue(ArrayList<Integer> ids) {
         double total = 0;
 
@@ -4140,7 +4170,7 @@ public class MainActivity extends Activity {
         if (client == null) return;
 
         String name = client.optString("name");
-        String phone = client.optString("phone");
+        String allPhone430=clientPhones430(ids);final String phone=allPhone430.isEmpty()?client.optString("phone"):allPhone430;
         String address = client.optString("address");
 
         int completed = 0;
@@ -4201,12 +4231,13 @@ public class MainActivity extends Activity {
         LinearLayout actions=horizontal();actions.setPadding(0,0,0,dp(4));
         if(!phone.isEmpty())action456(actions,"Звонок",5,()->callClient(phone));
         if(!address.isEmpty())action456(actions,"Карта",6,()->openAddress(address));
-        if(!phone.isEmpty())action456(actions,"Копия",8,()->copyValue("Телефон",phone));
-        action456(actions,"Заказ",10,()->editOrder(-1,client));content.addView(actions);
+        if(!phone.isEmpty())action456(actions,"Копия",8,()->copyPhone430(phone));
+        action456(actions,"Заказ",10,()->{try{JSONObject seed=new JSONObject(client.toString());seed.put("phone",phone);editOrder(-1,seed);}catch(Exception e){toast("Не удалось открыть заказ");}});content.addView(actions);
         LinearLayout fin=card(content);fin.setPadding(dp(12),dp(10),dp(12),dp(10));double net=clientRevenue(ids);
         fin.addView(muted("Чистый доход",13));TextView netText=text(balanceLabel497(net,"reward"),30,true);netText.setTextColor(net<0?RED:net>0?GREEN:DARK);netText.setMaxLines(2);fin.addView(netText);line454(fin);
         LinearLayout totals=horizontal(),grossBox=vertical(),costBox=vertical();grossBox.addView(muted("Общий доход",13));grossBox.addView(text(balanceLabel497(revenue,"price"),18,true));costBox.addView(muted("Расходы",13));TextView costText=text(balanceLabel497(costs,"cost"),18,true);costText.setTextColor(RED);costBox.addView(costText);totals.addView(grossBox,new LinearLayout.LayoutParams(0,-2,1));totals.addView(costBox,new LinearLayout.LayoutParams(0,-2,1));fin.addView(totals);
-        LinearLayout info=card(content);value456(info,"Телефон",prettyPhones4(phone),true);value456(info,"Адрес",address,false);if(firstDate!=null)value456(info,"Первое обращение",formatDate(firstDate,"dd.MM.yyyy"),false);if(lastDate!=null)value456(info,"Последнее обращение",formatDate(lastDate,"dd.MM.yyyy"),false);if(info.getChildCount()==0)content.removeView(info);
+        LinearLayout info=card(content);for(String n:phoneNumbers(phone))value456(info,"Телефон из заказов",prettyPhone4(n),true);value456(info,"Адрес",address,false);if(firstDate!=null)value456(info,"Первое обращение",formatDate(firstDate,"dd.MM.yyyy"),false);if(lastDate!=null)value456(info,"Последнее обращение",formatDate(lastDate,"dd.MM.yyyy"),false);if(cloudOwner48&&can48("ordersEdit")){for(int i:ids){JSONObject target=orders.optJSONObject(i);if(target==null||deleted401(target))continue;final long targetId=target.optLong("id");info.addView(action453("Изменить номера в последнем заказе ›",()->{int current=navOrderIndex466(targetId);JSONObject fresh=orders.optJSONObject(current);if(cloudOwner48&&can48("ordersEdit")&&fresh!=null&&!deleted401(fresh))editOrder(current);else toast("Заказ недоступен");}));break;}}
+        if(info.getChildCount()==0)content.removeView(info);
         content.addView(text("Статистика клиента",19,true));LinearLayout stats465=card(content);
         clientStat465(stats465,"Всего заказов",String.valueOf(ids.size()),9,link456());
         clientStat465(stats465,"Выполнено",String.valueOf(completed),5,GREEN);
@@ -4270,10 +4301,9 @@ public class MainActivity extends Activity {
 
             if (o == null) continue;
 
+            try{JSONObject copy=new JSONObject(o.toString());String merged=clientPhones430(ids);if(!merged.isEmpty())copy.put("phone",merged);o=copy;}catch(Exception ignored){}
             clients.add(o);
-
-            labels.add(o.optString("name") + "\n" +
-                o.optString("phone"));
+            labels.add(o.optString("name") + "\n" + o.optString("phone"));
         }
 
         if (clients.isEmpty()) {

@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 160" in config and "versionName '4.29.9'" in config
+assert "versionCode 161" in config and "versionName '4.30.0'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -63,3 +63,12 @@ assert 'MagicLiveOrder499.reconcile(c,uid,owner(c),a)' in (app/'src/main/java/co
 assert 'livePhotoAccount499' in main and 'livePhotoToken499' in main and '20L*1024*1024' in main
 assert 'FirebaseFirestore' not in live and 'startForeground' not in live
 print('Live Order structural checks passed: local session, immutable notification intents, access checks, existing edit/close actions.')
+
+# Multi-contact: no schema change, existing owner-only client edit and search paths.
+assert '+ Добавить номер телефона' in main and 'MagicMultiContact430.join(numbers)' in main
+assert 'if(cloudOwner48){Button addPhone430' in main and 'lockForm496(clientCard)' in main
+assert 'contactAppend430=true;openContactPicker(true)' in main
+assert 'merged.addAll(picked)' in main and 'copyPhone430(values[w])' in main
+assert 'for(String n:displayPhones430)expressRow475' in main
+assert 'o.put("phone", collectPhones(phones))' in main
+print('Multi-contact structural checks passed: add/delete, ordered phones, owner guard, existing storage and individual copy.')
