@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 162" in config and "versionName '4.30.1'" in config
+assert "versionCode 163" in config and "versionName '4.30.2'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -51,18 +51,17 @@ assert 'entry.encodedBytes' in main and 'entry.blob.toBytes().length' not in mai
 assert 'onTrimMemory(int level)' in main and 'thumbnailCache4150.evictAll()' in main
 print('Performance checks passed: bounded caches, batched chat list, single-pass team statistics, request guard.')
 
-# Live Order: a device-local session, existing order handlers, private notification actions.
-live = (app / 'src/main/java/com/masterpro/app/MagicLiveOrder499.java').read_text()
-assert 'FLAG_IMMUTABLE' in live and 'VISIBILITY_SECRET' in live and 'setUsesChronometer(true)' in live
-assert 'setTimeoutAfter(validFor)' in live and 'new NotificationChannel(CHANNEL' in live
-assert 'getSharedPreferences("mp_live499_"+account' in live
-assert 'uid48.equals(account)||!s.token.equals(token)' in main
-assert 'case "close":if(canFinish475(o))quickFinish475(s.id)' in main
-assert 'case "work":if(cloudOwner48||right495("editNotes495")||tfRight496("tfEditPrice496"))editOrder(index)' in main
-assert 'MagicLiveOrder499.reconcile(c,uid,owner(c),a)' in (app/'src/main/java/com/masterpro/app/MagicSmartReminder.java').read_text()
-assert 'livePhotoAccount499' in main and 'livePhotoToken499' in main and '20L*1024*1024' in main
-assert 'FirebaseFirestore' not in live and 'startForeground' not in live
-print('Live Order structural checks passed: local session, immutable notification intents, access checks, existing edit/close actions.')
+# Retired local repair session; cleanup keeps historical photos.
+assert not (app/'src/main/java/com/masterpro/app/MagicLiveOrder499.java').exists()
+assert not (app/'src/main/java/com/masterpro/app/MagicLiveOrderClock499.java').exists()
+for retired in ('liveCard499','startLive499','liveSession499','openLive499','Chronometer clock','Остановить таймер'):
+    assert retired not in main, retired
+assert 'LegacyRepairCleanup432.run(this)' in main
+assert 'LegacyRepairCleanup432.run(c)' in (app/'src/main/java/com/masterpro/app/ReminderReceiver.java').read_text()
+assert 'MagicLiveOrder499' not in (app/'src/main/java/com/masterpro/app/MagicSmartReminder.java').read_text()
+assert 'recordStatus(o,"В работе")' in main and 'saveTeamForm496(id,uid48,rev,owner,"В работе"' in main
+assert 'canStartRepair432' in main and 'right495("editStatus495")' in main
+print('Simple Repair structural checks passed.')
 
 # Multi-contact: no schema change, existing owner-only client edit and search paths.
 assert '+ Добавить номер телефона' in main and 'MagicMultiContact430.join(numbers)' in main
@@ -77,8 +76,8 @@ print('Multi-contact structural checks passed: add/delete, ordered phones, owner
 assert 'expressList431(parent,index,false);' in main
 assert 'expressList431(parent,index,"Заказы".equals(page)&&!warrantyScreen);' in main
 express = main.split('private void expressList431(',1)[1].split('private ListView list41;',1)[0]
-for snippet in ('MagicExpress431.fault','MagicExpress431.dateLabel','MagicExpress431.showAmount','balanceRight497("reward")','balanceRight497("price")','copyPhone430(current.optString("phone"))','callClient(current.optString("phone"))','quickStatus(i)','startLive499(id)','liveEligible499(current)','addClosure4243(c,o,0,false)','toggle401(orders.optJSONObject(i))','setSingleLine(false)'):
+for snippet in ('MagicExpress431.fault','MagicExpress431.dateLabel','MagicExpress431.showAmount','balanceRight497("reward")','balanceRight497("price")','copyPhone430(current.optString("phone"))','callClient(current.optString("phone"))','quickStatus(i)','startRepair432(i,current)','quickFinish475(id)' ,'addClosure4243(c,o,0,false)','toggle401(orders.optJSONObject(i))','setSingleLine(false)'):
     assert snippet in express, snippet
 assert 'save()' not in express and 'FirebaseFirestore' not in express and 'setOnTouchListener' not in express
-assert 'current493(account,epoch)' in main and 'key.equals(MagicLiveOrder499.key(current))' in main
+assert 'current493(account,epoch)' in main and 'key.equals(orderKey432(current))' in main
 print('Express Pro structural checks passed: shared cards, existing actions, account guard, balance permissions, selection, no new database writes.')
