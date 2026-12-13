@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 167" in config and "versionName '4.30.6'" in config
+assert "versionCode 168" in config and "versionName '4.30.7'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -108,3 +108,13 @@ assert 'MagicSmartCards436.works(current.optString("notes"))' in express
 assert 'info.setBackground' not in express and 'if(active)header.addView(deviceIcon' in express
 assert 'stripe.setBackground(shape(statusColor(status),3))' in express
 print('Smart Cards structural checks passed: visible phone, compact status layout, guarded expansion, finance permissions.')
+# Two independent dates; never rewrite the closure using a scheduled date edit.
+assert 'if(!active)compactDates437(c,date,o.optLong("completedAt",0))' in express
+assert 'if(active){String when=date==null?' in express
+assert 'header.addView(chip,chipLp)' in express
+assert 'String dateValue = old.optString("date");' in main
+assert 'o.put("completedAt",parseDate(chosenDate441).getTime())' not in main
+assert 'o.put("date",chosenDate441);' in main
+assert 'compactText437(value,size,bold)' in main
+print('Smart Compact structural checks passed: separate service and closure dates, compact text, unchanged guarded actions.')
+assert 'if("Выполнен".equals(statuses[which])&&isActive(latest.optString("status"))){dialog.dismiss();quickFinish475' in main
