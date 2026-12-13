@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 166" in config and "versionName '4.30.5'" in config
+assert "versionCode 167" in config and "versionName '4.30.6'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -76,7 +76,7 @@ print('Multi-contact structural checks passed: add/delete, ordered phones, owner
 assert 'expressList431(parent,index,false);' in main
 assert 'expressList431(parent,index,"Заказы".equals(page)&&!warrantyScreen);' in main
 express = main.split('private void expressList431(',1)[1].split('private ListView list41;',1)[0]
-for snippet in ('MagicExpress431.fault','MagicExpress431.dateLabel','MagicExpress431.showAmount','balanceRight497("reward")','balanceRight497("price")','copyPhone430(current.optString("phone"))','callClient(current.optString("phone"))','quickStatus(i)','startRepair432(i,current)','quickFinish475(id)' ,'addClosure4243(c,o,0,false)','toggle401(orders.optJSONObject(i))','setSingleLine(false)'):
+for snippet in ('MagicExpress431.fault','MagicExpress431.dateLabel','MagicExpress431.showAmount','balanceRight497("reward")','balanceRight497("price")','copyPhone430(current.optString("phone"))','callClient(current.optString("phone"))','quickStatus(i)','startRepair432(i,current)','quickFinish475(id)' ,'toggle401(orders.optJSONObject(i))','setSingleLine(false)'):
     assert snippet in express, snippet
 assert 'save()' not in express and 'FirebaseFirestore' not in express and 'setOnTouchListener' not in express
 assert 'current493(account,epoch)' in main and 'MagicAction433.sameOrder(key,orderKey432(current))' in main
@@ -100,3 +100,11 @@ for snippet in ('workEditor.finishNotes435()', 'workEditor.togglePayment435()', 
 assert 'master&&!rewardRead?"Скрыто"' in finish
 assert 'if(!manualPayment435&&!price.getText().toString().equals(result.total))' in main
 print('Finish Pro structural checks passed: two cards, manual payment, voice, unchanged permission/save pipeline, fixed footer.')
+# Smart Cards: visible phones on all statuses, collapsed works, same access paths.
+assert 'phones.get(0)' in express and 'phone.addView(call' in express and 'phone.addView(copy' in express
+assert 'if(completed458(o))smartWorks436' in express and 'details.setVisibility(View.GONE)' in express
+assert 'expressRun431(account,epoch,id,key,selection' in express and 'boolean prices=balanceRight497("price")' in express
+assert 'MagicSmartCards436.works(current.optString("notes"))' in express
+assert 'info.setBackground' not in express and 'if(active)header.addView(deviceIcon' in express
+assert 'stripe.setBackground(shape(statusColor(status),3))' in express
+print('Smart Cards structural checks passed: visible phone, compact status layout, guarded expansion, finance permissions.')
