@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 168" in config and "versionName '4.30.7'" in config
+assert "versionCode 169" in config and "versionName '4.30.8'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -105,8 +105,8 @@ assert 'phones.get(0)' in express and 'phone.addView(call' in express and 'phone
 assert 'if(completed458(o))smartWorks436' in express and 'details.setVisibility(View.GONE)' in express
 assert 'expressRun431(account,epoch,id,key,selection' in express and 'boolean prices=balanceRight497("price")' in express
 assert 'MagicSmartCards436.works(current.optString("notes"))' in express
-assert 'info.setBackground' not in express and 'if(active)header.addView(deviceIcon' in express
-assert 'stripe.setBackground(shape(statusColor(status),3))' in express
+assert 'info.setBackground' not in express and 'titleRow.addView(deviceIcon' in express
+assert 'stripe.setBackground' not in express
 print('Smart Cards structural checks passed: visible phone, compact status layout, guarded expansion, finance permissions.')
 # Two independent dates; never rewrite the closure using a scheduled date edit.
 assert 'if(!active)compactDates437(c,date,o.optLong("completedAt",0))' in express
@@ -118,3 +118,9 @@ assert 'o.put("date",chosenDate441);' in main
 assert 'compactText437(value,size,bold)' in main
 print('Smart Compact structural checks passed: separate service and closure dates, compact text, unchanged guarded actions.')
 assert 'if("Выполнен".equals(statuses[which])&&isActive(latest.optString("status"))){dialog.dismiss();quickFinish475' in main
+
+# Crystal Design: visual-only grouping, no stripe, status and title separate.
+for snippet in ('header.addView(number','titleRow.addView(deviceIcon','copy.setBackground(shape(MagicDesign.input(darkMode),9))','call.setBackground(shape(studioSecondary423(),9))','pill.setBackground(shape(studioSecondary423(),MagicDesign.CHIP_RADIUS))','amounts.setBackground(shape(MagicDesign.input(darkMode),MagicDesign.INPUT_RADIUS))','crystalWorksLabel438(works)','arrow.setText(expand?'):
+    assert snippet in express, snippet
+assert express.index('if(!active)compactDates437') < express.index('if(completed458(o))smartWorks436')
+print('Crystal Design structural checks passed.')
