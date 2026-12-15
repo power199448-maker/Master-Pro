@@ -1790,6 +1790,10 @@ public class MainActivity extends Activity {
             LinearLayout copy=vertical();copy.setPadding(dp(10),dp(3),dp(4),dp(3));TextView label=text(done?"Скорректировать работы":"Закрыть заказ",16,true);label.setTextColor(fg);copy.addView(label);TextView sub=text("Указать работы и стоимость",12,false);sub.setTextColor(fg);copy.addView(sub);r.addView(copy,new LinearLayout.LayoutParams(0,-2,1));TextView arrow=text("›",22,true);arrow.setTextColor(fg);r.addView(arrow);finish.addView(r);finish.setMinimumHeight(dp(54));finish.setContentDescription(label.getText());finish.setFocusable(true);finish.setOnClickListener(v->quickFinish475(orderId));
         }
         LinearLayout assignment=card(body);compactCard4221(assignment);LinearLayout a=horizontal();a.setGravity(Gravity.CENTER_VERTICAL);a.addView(muted("Исполнитель",13),new LinearLayout.LayoutParams(0,-2,1));String assignee=cloudOwner48?assignedLabel495(o):("Мастер".equals(chatOwnName411)?"Я (мастер)":chatOwnName411);TextView who=text(assignee+(cloudOwner48?" ›":""),15,true);who.setTextColor(BLUE);who.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);who.setMinHeight(dp(44));a.addView(who,new LinearLayout.LayoutParams(0,-2,1.5f));expressCopy475(a,"Исполнитель",assignee);assignment.addView(a);if(cloudOwner48){a.setFocusable(true);a.setOnClickListener(v->chooseMaster493(orderId));}else{JSONObject q=teamEntry494(o.optString("cloudId49"));assignment.addView(muted(teamState494(q),12));if(can48("ordersEdit")&&q!=null&&"rejected".equals(q.optString("state")))assignment.addView(secondary("Открыть черновик",()->editTeam494(o.optString("cloudId49"))));}
+        if(relayAllowed4314(o,uid48,expressSession433)){
+            final String relayAccount=uid48,relayKey=orderKey432(o);final int relaySession=expressSession433;
+            assignment.addView(secondary("Передать заявку",()->openRelay4314(relayAccount,relaySession,orderId,relayKey)));
+        }
         addClosure4243(assignment,o,0,false);
         
         if(cloudOwner48||balanceRight497("reward")||balanceRight497("price")||balanceRight497("cost")){LinearLayout fin=card(body);fin.setPadding(dp(10),dp(7),dp(10),dp(7));double gross=balanceValue497(o,"price"),cost=balanceValue497(o,"cost"),net=balanceValue497(o,"reward");
@@ -2611,6 +2615,68 @@ public class MainActivity extends Activity {
         final int color;final Paint pen=new Paint(3);ExpressPlay431(int color){super(MainActivity.this);this.color=color;}
         @Override protected void onDraw(Canvas c){super.onDraw(c);c.save();c.scale(getWidth()/24f,getHeight()/24f);pen.setColor(color);pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(1.8f);pen.setStrokeJoin(Paint.Join.ROUND);Path p=new Path();p.moveTo(7,4);p.lineTo(20,12);p.lineTo(7,20);p.close();c.drawPath(p,pen);c.restore();}
     }
+    // Magic Relay Express: the exact preview is the only payload shared, after fresh access checks.
+    private boolean relayAllowed4314(JSONObject o,String account,int session){
+        return o!=null&&MagicRelay4314.allowed(cloudOwner48,expressSessionValid433(account,session),deleted401(o),account,o.optString("assignedUid493"));
+    }
+    private String relayText4314(JSONObject o){
+        Date date=parseDate(o.optString("date"));String phones=prettyPhones4(o.optString("phone"));if(phones.isEmpty())phones=o.optString("phone");
+        return MagicRelay4314.message(orderNumber(o),date==null?"":MagicCompact437.date(date.getTime(),java.time.ZoneId.systemDefault()),o.optString("type"),o.optString("address"),o.optString("name"),phones,o.optString("device"),o.optString("problem"));
+    }
+    private void openRelay4314(String account,int session,long id,String key){
+        int index=expressIndex431(account,session,id,key);JSONObject order=index<0?null:orders.optJSONObject(index);
+        if(!relayAllowed4314(order,account,session)){toast("Назначь исполнителя или обнови заказ");return;}
+        final String assigned=order.optString("assignedUid493"),name=assignedLabel495(order),payload=relayText4314(order);
+        final Dialog dlg=new HapticDialog4231(this,darkMode?android.R.style.Theme_Material_NoActionBar:android.R.style.Theme_Material_Light_NoActionBar);
+        LinearLayout shell=vertical();shell.setBackgroundColor(BG);
+        LinearLayout header=horizontal();header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(dp(8),dp(6),dp(12),dp(6));
+        TextView title=text("Передать заявку",20,true);header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        Button close=action453("Закрыть",dlg::dismiss);close.setTextColor(link456());header.addView(close,new LinearLayout.LayoutParams(-2,dp(48)));shell.addView(header);
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);scroll.setClipToPadding(false);
+        LinearLayout body=vertical();body.setPadding(dp(12),dp(4),dp(12),dp(12));scroll.addView(body,new ScrollView.LayoutParams(-1,-2));shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout preview=card(body);LinearLayout recipient=horizontal();recipient.setGravity(Gravity.CENTER_VERTICAL);
+        FrameLayout avatar=new FrameLayout(this);avatar.setBackground(shape(studioSecondary423(),MagicDesign.INPUT_RADIUS));avatar.addView(new NavIcon(2,BLUE),new FrameLayout.LayoutParams(dp(24),dp(24),Gravity.CENTER));
+        LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(dp(44),dp(44));ap.rightMargin=dp(10);recipient.addView(avatar,ap);
+        recipient.addView(text(name,17,true),new LinearLayout.LayoutParams(0,-2,1));preview.addView(recipient);line454(preview);
+        preview.addView(muted("Предварительный просмотр",13));
+        LinearLayout message=vertical();message.setBackground(shape(MagicDesign.input(darkMode),MagicDesign.INPUT_RADIUS));message.setPadding(dp(12),dp(10),dp(12),dp(10));
+        TextView content=text(payload,15,false);content.setSingleLine(false);content.setMaxLines(Integer.MAX_VALUE);content.setEllipsize(null);message.addView(content,new LinearLayout.LayoutParams(-1,-2));preview.addView(message);
+        TextView hint=muted("Выбери чат нужного мастера в мессенджере перед отправкой.",12);body.addView(hint);
+        LinearLayout tiles=horizontal();tiles.setGravity(Gravity.TOP);body.addView(tiles);
+        java.util.function.IntConsumer send=target->{
+            if(!dlg.isShowing())return;
+            int freshIndex=expressIndex431(account,session,id,key);JSONObject fresh=freshIndex<0?null:orders.optJSONObject(freshIndex);
+            if(!relayAllowed4314(fresh,account,session)){dlg.dismiss();toast("Заказ недоступен");return;}
+            if(!MagicRelay4314.unchanged(assigned,fresh.optString("assignedUid493"),name,assignedLabel495(fresh),payload,relayText4314(fresh))){dlg.dismiss();toast("Заказ изменился. Открой передачу повторно.");return;}
+            if(target==3){if(copyValue499(payload))dlg.dismiss();return;}
+            if(launchRelay4314(payload,target))dlg.dismiss();
+        };
+        relayTile4314(tiles,"Telegram",0,()->send.accept(0));relayTile4314(tiles,"WhatsApp",1,()->send.accept(1));relayTile4314(tiles,"Другие",2,()->send.accept(2));
+        LinearLayout footer=vertical();footer.setBackgroundColor(surface);footer.setPadding(dp(12),dp(4),dp(12),dp(8));footer.addView(secondary("Скопировать заявку",()->send.accept(3)),new LinearLayout.LayoutParams(-1,dp(48)));shell.addView(footer);
+        dlg.setContentView(shell);dlg.setCanceledOnTouchOutside(false);dlg.show();Window w=dlg.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(-1,-1);w.setStatusBarColor(BG);w.setNavigationBarColor(surface);w.getDecorView().setSystemUiVisibility(darkMode?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);}
+    }
+    private void relayTile4314(LinearLayout row,String label,int kind,Runnable action){
+        LinearLayout tile=vertical();tile.setGravity(Gravity.CENTER);tile.setMinimumHeight(dp(88));tile.setPadding(dp(4),dp(8),dp(4),dp(8));tile.setBackground(shape(surface,MagicDesign.CARD_RADIUS));
+        int color=kind==0?0xff229ed9:kind==1?0xff25a65c:BLUE;tile.addView(new RelayIcon4314(kind,color),new LinearLayout.LayoutParams(dp(28),dp(28)));
+        TextView title=center456(label,12,true);title.setSingleLine(false);title.setPadding(0,dp(7),0,0);tile.addView(title,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);if(row.getChildCount()>0)lp.leftMargin=dp(6);row.addView(tile,lp);tile.setContentDescription(label);tile.setFocusable(true);tile.setOnClickListener(v->action.run());feedback47(tile);
+    }
+    private boolean launchRelay4314(String payload,int target){
+        Intent base=new Intent(Intent.ACTION_SEND);base.setType("text/plain");base.putExtra(Intent.EXTRA_TEXT,payload);
+        for(String packageName:MagicRelay4314.packages(target)){
+            try{startActivity(new Intent(base).setPackage(packageName));return true;}catch(android.content.ActivityNotFoundException|SecurityException ignored){}
+        }
+        if(target==0||target==1)toast("Мессенджер недоступен. Выбери другое приложение.");
+        try{startActivity(Intent.createChooser(base,"Передать заявку"));return true;}catch(android.content.ActivityNotFoundException|SecurityException e){toast("Нет доступного приложения. Скопируй заявку.");return false;}
+    }
+    private class RelayIcon4314 extends View {
+        final int kind,color;final Paint pen=new Paint(3);RelayIcon4314(int kind,int color){super(MainActivity.this);this.kind=kind;this.color=color;}
+        @Override protected void onDraw(Canvas c){super.onDraw(c);c.save();c.scale(getWidth()/24f,getHeight()/24f);pen.setColor(color);pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(1.8f);pen.setStrokeCap(Paint.Cap.ROUND);pen.setStrokeJoin(Paint.Join.ROUND);Path p=new Path();
+            if(kind==0){p.moveTo(2,10);p.lineTo(22,3);p.lineTo(17,21);p.lineTo(10,15);p.lineTo(7,19);p.lineTo(7,12);p.close();c.drawPath(p,pen);c.drawLine(7,12,22,3,pen);c.drawLine(10,15,22,3,pen);}
+            else if(kind==1){c.drawArc(3,2,21,20,135,310,false,pen);p.moveTo(4.3f,16.8f);p.lineTo(2.5f,22);p.lineTo(8,20);c.drawPath(p,pen);p.reset();p.moveTo(8,7);p.cubicTo(6,11,13,18,17,15);p.lineTo(14,12);p.lineTo(12,13);p.lineTo(10,11);p.lineTo(11,9);p.close();c.drawPath(p,pen);}
+            else{c.drawLine(8,11,16,6,pen);c.drawLine(8,13,16,18,pen);c.drawCircle(5,12,3,pen);c.drawCircle(19,5,3,pen);c.drawCircle(19,19,3,pen);}c.restore();}
+    }
+
     private void expressList431(LinearLayout parent,int index,boolean selection){
         JSONObject o=orders.optJSONObject(index);if(o==null||deleted401(o))return;
         final String account=uid48,key=orderKey432(o);final long id=o.optLong("id",-1);final int epoch=expressSession433;
@@ -2663,7 +2729,13 @@ public class MainActivity extends Activity {
             service.setOnClickListener(v->expressRun431(account,epoch,id,key,selection,(i,current)->chooseType433(account,epoch,id,key,current)));
             executor.setOnClickListener(v->expressRun431(account,epoch,id,key,selection,(i,current)->chooseMaster493(id,true)));feedback47(service);feedback47(executor);}
         for(LinearLayout pill:new LinearLayout[]{service,executor}){pill.setBackground(shape(studioSecondary423(),MagicDesign.CHIP_RADIUS));pill.setPadding(dp(9),dp(4),dp(9),dp(4));pill.setGravity(Gravity.CENTER_VERTICAL);}
-        meta.addView(service,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(0,-2,1);ep.leftMargin=dp(6);meta.addView(executor,ep);LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,-2);mp.topMargin=dp(4);mp.bottomMargin=dp(4);c.addView(meta,mp);
+        meta.addView(service,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(0,-2,1);ep.leftMargin=dp(6);meta.addView(executor,ep);
+        if(relayAllowed4314(o,account,epoch)){
+            FrameLayout share=new FrameLayout(this);share.setBackground(shape(studioSecondary423(),MagicDesign.INPUT_RADIUS));share.addView(new RelayIcon4314(2,BLUE),new FrameLayout.LayoutParams(dp(21),dp(21),Gravity.CENTER));share.setContentDescription("Передать заявку");share.setFocusable(true);
+            share.setOnClickListener(v->expressRun431(account,epoch,id,key,selection,(i,current)->openRelay4314(account,epoch,id,key)));feedback47(share);
+            LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(40),dp(40));sp.leftMargin=dp(5);meta.addView(share,sp);
+        }
+        LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,-2);mp.topMargin=dp(4);mp.bottomMargin=dp(4);c.addView(meta,mp);
         long stale=staleDays(o);if(stale>=3){TextView warn=text("Без изменений: "+stale+" дн.",12,false);warn.setTextColor(attentionColor44(stale));c.addView(warn);}
         double net=balanceRight497("reward")?balanceValue497(o,"reward"):Double.NaN,gross=balanceRight497("price")?balanceValue497(o,"price"):Double.NaN;
         boolean showNet=MagicExpress431.showAmount(net),showGross=MagicExpress431.showAmount(gross);

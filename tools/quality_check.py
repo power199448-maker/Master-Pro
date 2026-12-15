@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 174" in config and "versionName '4.31.3'" in config
+assert "versionCode 175" in config and "versionName '4.31.4'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -191,3 +191,12 @@ for snippet in ('new HapticDialog4231(this,darkMode?', 'shell.setBackgroundColor
 assert 'dialog4()' not in master_ui and 'AlertDialog' not in master_ui
 assert 'dlg.setCancelable(!busy)' in master_ui and 'submit.setEnabled(!busy)' in master_ui
 print('Virtual Master Design structural checks passed: branded selection, labelled fields, scrollable form, fixed footer and guarded save.')
+
+# Relay Express: owner only, exact preview, no finance payload or profile type, safe handoff.
+relay=main.split('private boolean relayAllowed4314(',1)[1].split('private void expressList431(',1)[0]
+for snippet in ('MagicRelay4314.allowed(cloudOwner48,expressSessionValid433(account,session),deleted401(o)', 'expressIndex431(account,session,id,key)', 'MagicRelay4314.unchanged(assigned,fresh.optString', 'payload,relayText4314(fresh)', 'text(name,17,true)', 'text(payload,15,false)', 'content.setMaxLines(Integer.MAX_VALUE)', 'copyValue499(payload)', 'launchRelay4314(payload,target)', 'Intent.ACTION_SEND', 'Intent.EXTRA_TEXT,payload', 'Intent.createChooser(base', 'new HapticDialog4231', 'MagicDesign.INPUT_RADIUS', 'relayTile4314(tiles,"Telegram"', 'relayTile4314(tiles,"WhatsApp"', 'relayTile4314(tiles,"Другие"'):
+    assert snippet in relay, snippet
+for forbidden in ('virtual4312(', 'assignedName493', '"notes"', '"price"', '"expense"', 'AlertDialog', 'dialog4()', 'Intent.EXTRA_STREAM'):
+    assert forbidden not in relay, forbidden
+assert 'openRelay4314(relayAccount,relaySession,orderId,relayKey)' in main and 'openRelay4314(account,epoch,id,key)' in main
+print('Relay Express structural checks passed: fresh owner/assignment, exact preview, explicit text-only sharing and shared style.')
