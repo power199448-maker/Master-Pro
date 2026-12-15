@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 177" in config and "versionName '4.31.6'" in config
+assert "versionCode 178" in config and "versionName '4.31.7'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -102,7 +102,7 @@ assert 'if(!manualPayment435&&!price.getText().toString().equals(result.total))'
 print('Finish Pro structural checks passed: two cards, manual payment, voice, unchanged permission/save pipeline, fixed footer.')
 # Smart Cards: visible phones on all statuses, collapsed works, same access paths.
 assert 'phones.get(0)' in express and 'phone.addView(call' in express and 'phone.addView(copy' in express
-assert 'if(completed458(o))smartWorks436' in express and 'details.setVisibility(View.GONE)' in express
+assert 'if(studioCard4317("works")&&completed458(o))smartWorks436' in express and 'details.setVisibility(View.GONE)' in express
 assert 'expressRun431(account,epoch,id,key,selection' in express and 'boolean prices=balanceRight497("price")' in express
 assert 'MagicSmartCards436.works(current.optString("notes"))' in express
 assert 'info.setBackground' not in express and 'titleRow.addView(deviceIcon' in express
@@ -120,9 +120,9 @@ print('Smart Compact structural checks passed: separate service and closure date
 assert 'if("Выполнен".equals(statuses[which])&&isActive(latest.optString("status"))){dialog.dismiss();quickFinish475' in main
 
 # Crystal Design: visual-only grouping, no stripe, status and title separate.
-for snippet in ('header.addView(number','titleRow.addView(deviceIcon','copy.setBackground(shape(MagicDesign.input(darkMode),9))','call.setBackground(shape(studioSecondary423(),9))','pill.setBackground(shape(studioSecondary423(),MagicDesign.CHIP_RADIUS))','amounts.setBackground(shape(MagicDesign.input(darkMode),MagicDesign.INPUT_RADIUS))','crystalWorksLabel438(works)','arrow.setText(expand?'):
+for snippet in ('header.addView(number','titleRow.addView(deviceIcon','copy.setBackground(shape(studioInput4317(),9))','call.setBackground(shape(studioSecondary423(),9))','pill.setBackground(shape(studioSecondary423(),MagicDesign.CHIP_RADIUS))','amounts.setBackground(shape(studioInput4317(),MagicDesign.INPUT_RADIUS))','crystalWorksLabel438(works)','arrow.setText(expand?'):
     assert snippet in express, snippet
-assert express.index('if(!active)compactDates437') < express.index('if(completed458(o))smartWorks436')
+assert express.index('if(!active)compactDates437') < express.index('if(studioCard4317("works")&&completed458(o))smartWorks436')
 print('Crystal Design structural checks passed.')
 
 # Turbo Build: native settings and the standalone builder must agree.
@@ -214,6 +214,18 @@ for token in ('prefs().getBoolean(quickKey4316("pin",o),false)', 'quickFresh4316
     assert token in quick, token
 assert 'dialog4()' not in quick and 'AlertDialog' not in quick and 'FirebaseFirestore' not in quick and 'Сообщение клиенту' not in quick
 assert 'MagicQuickTouch4316.comparePins(pinned4316' in main
-assert 'if(pinned4316(orders.optJSONObject(index)))continue;' in main
+assert 'if(groupPins&&pinned4316(orders.optJSONObject(index)))continue;' in main
 assert 'if(selection&&selecting401())' in express and 'quickMenu4316(account,epoch,id,key,selection)' in express
 print('Quick Touch structural checks passed: local pin and note, current account/order, no message action, reminder, route, history, receipt, repeat and selection.')
+
+# Design Studio: five real presets and display-only options, preserve existing guards.
+assert 'MagicDesignStudio4317.palette(studioTheme423(),darkMode)' in main
+for token in ('BG=studioPalette4317.bg;surface=studioPalette4317.surface;DARK=studioPalette4317.text', 'studioPalette4317.input', 'studioPalette4317.border', 'studioPalette4317.primary', 'studioPalette4317.soft', 'studioPalette4317.link', 'MagicDesignStudio4317.radius(studioPalette4317,studioCorners4317)', 'studioPad423(10)', 'MagicDesignStudio4317.gap(studioDensity423)', 'if(studioDark423(studioTheme423())!=darkMode){recreate();return;}', 'studioPattern423=null;', 'studioPreview4317(row,i)', 'studioOptions4317(', 'MagicDesignStudio4317.parseTime', 'studioPrefs423().edit().putBoolean("card."+key,on)', 'groupPins&&pinned4316', 'studioSwitch4317(blocks,labels[i],homeVisible(id)'):
+    assert token in main,token
+for token in ('studioCard4317("phone")','studioCard4317("source")','studioCard4317("income")','studioCard4317("actions")&&relayAllowed4314','studioCard4317("works")&&completed458','balanceRight497("reward")','balanceRight497("price")','canStartRepair432(o)','canFinish475(o)'):
+    assert token in express,token
+assert 'if(studioCard4317("closed"))dates.addView(right' in main
+appearance=main.split('private void appearance469(){',1)[1].split('private void reminderSetting482(',1)[0]
+assert 'FirebaseFirestore' not in appearance and 'dialog4()' not in appearance and 'AlertDialog' not in appearance
+assert 'e.remove("density").remove("font")' in appearance
+print('Design Studio structural checks passed: five presets, scoped display, branded settings, cache invalidation, preserved order rights.')

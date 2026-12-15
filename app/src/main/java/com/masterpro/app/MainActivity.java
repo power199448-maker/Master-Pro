@@ -44,6 +44,9 @@ public class MainActivity extends Activity {
     private int studioAccent423,studioDensity423=1,studioFont423=1,studioBackdrop423;
     private boolean studioFilled423,studioHaptic423=true,studioMotion423=true;
     private boolean studioAmoled423;
+    private MagicDesignStudio4317.Palette studioPalette4317=MagicDesignStudio4317.THEMES[0];
+    private int studioCorners4317=1;
+    private boolean studioCustomAccent4317;
     private final StudioHaptics4231 studioHaptics4231=new StudioHaptics4231(this,()->studioHaptic423);
     private final StudioHaptics4231.TapTracker mainTap4231=new StudioHaptics4231.TapTracker();
     private static final String HAPTIC_CONTROL_4231="magic_haptic_control_4231";
@@ -101,29 +104,32 @@ public class MainActivity extends Activity {
         return "Тёмная".equals(theme)||"AMOLED".equals(theme)||("Системная".equals(theme)&&(getResources().getConfiguration().uiMode&48)==32);
     }
     private void studioLoad423(){
-        SharedPreferences p=studioPrefs423();studioAccent423=Studio423.clamp(p.getInt("accent",0),5);studioDensity423=Studio423.clamp(p.getInt("density",1),2);studioFont423=Studio423.clamp(p.getInt("font",1),2);studioBackdrop423=Studio423.clamp(p.getInt("background",0),3);studioFilled423=p.getBoolean("filled",false);studioHaptic423=p.getBoolean("haptic",true);studioMotion423=p.getBoolean("motion",true);
-        BLUE=Studio423.accent(studioAccent423,darkMode);studioAmoled423="AMOLED".equals(studioTheme423());
-        if(studioAmoled423){BG=Color.BLACK;surface=0xff141414;}
-        else if(studioBackdrop423==1)BG=darkMode?0xff171b23:0xffedf3f8;
-        else if(studioBackdrop423==2)BG=darkMode?0xff17181c:0xfff3f0eb;
+        SharedPreferences p=studioPrefs423();studioAccent423=Studio423.clamp(p.getInt("accent",0),5);studioDensity423=Studio423.clamp(p.getInt("density",1),2);studioFont423=Studio423.clamp(p.getInt("font",1),2);studioBackdrop423=Studio423.clamp(p.getInt("background",0),3);studioFilled423=p.getBoolean("filled",false);studioHaptic423=p.getBoolean("haptic",true);studioMotion423=p.getBoolean("motion",true);studioCorners4317=Studio423.clamp(p.getInt("corners",1),2);
+        studioPalette4317=MagicDesignStudio4317.palette(studioTheme423(),darkMode);studioCustomAccent4317=p.getBoolean("customAccent4317",p.getInt("accent",0)!=0);
+        BG=studioPalette4317.bg;surface=studioPalette4317.surface;DARK=studioPalette4317.text;MUTED=studioPalette4317.muted;GREEN=studioPalette4317.green;RED=studioPalette4317.red;
+        BLUE=studioCustomAccent4317?Studio423.accent(studioAccent423,darkMode):studioPalette4317.accent;studioAmoled423="AMOLED".equals(studioTheme423());
+        if(!studioAmoled423&&studioBackdrop423==1)BG=darkMode?0xff171b23:0xffedf3f8;
+        else if(!studioAmoled423&&studioBackdrop423==2)BG=darkMode?0xff17181c:0xfff3f0eb;
     }
+    private int studioPrimary4317(){return studioCustomAccent4317?Studio423.primary(studioAccent423):studioPalette4317.primary;}
+    private int studioInput4317(){return studioPalette4317.input;}
+    private int studioBorder4317(){return studioPalette4317.border;}
+    private boolean studioCard4317(String key){return studioPrefs423().getBoolean("card."+key,true);}
     private Bitmap studioPattern423;
     private void studioRoot423(View v){
         if(studioBackdrop423!=3||studioAmoled423){v.setBackgroundColor(BG);return;}
         if(studioPattern423==null){int side=Math.max(8,dp(24));studioPattern423=Bitmap.createBitmap(side,side,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(studioPattern423);c.drawColor(BG);Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(Studio423.blend(BG,BLUE,darkMode?14:9));c.drawCircle(side/2f,side/2f,Math.max(1f,dp(1)),p);}
         android.graphics.drawable.BitmapDrawable pattern=new android.graphics.drawable.BitmapDrawable(getResources(),studioPattern423);pattern.setTileModeXY(Shader.TileMode.REPEAT,Shader.TileMode.REPEAT);v.setBackground(pattern);
     }
-    private int studioPad423(int base){return Studio423.padding(studioDensity423,base);}
+    private int studioPad423(int base){return MagicDesignStudio4317.padding(studioDensity423,base);}
     private int studioText423(int size){return editing||size<=10?size:Studio423.font(studioFont423,size);}
-    private int studioSecondary423(){return studioAccent423==0?MagicDesign.secondary(darkMode):Studio423.blend(surface,BLUE,darkMode?22:10);}
+    private int studioSecondary423(){return studioCustomAccent4317?Studio423.blend(surface,BLUE,darkMode?22:10):studioPalette4317.soft;}
     private final Runnable studioClock423=new Runnable(){public void run(){
         if(isFinishing()||isDestroyed()||paused473)return;
         if("По расписанию".equals(studioTheme423())&&studioDark423(studioTheme423())!=darkMode&&cloudAllowed48&&localReady48&&hasWindowFocus()&&"Главная".equals(page)&&main421()&&!chatOpen411()&&voicePlayer412==null&&!(getCurrentFocus() instanceof EditText)){recreate();return;}
         if("По расписанию".equals(studioTheme423()))cloudHandler48.postDelayed(this,30000);
     }};
 
-    private final int[] homeBlockIds433 = {1, 2, 5};
-    private final String[] homeBlocks = {"Выручка", "Счётчики заказов", "Текущие заказы"};
 
     private LinearLayout root, content;
     private static final String NAV_TAG191="magicNavigation191";
@@ -1495,7 +1501,7 @@ public class MainActivity extends Activity {
     private GradientDrawable shape(int color, int radius) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
-        d.setCornerRadius(dp(radius));
+        d.setCornerRadius(dp(radius==MagicDesign.CARD_RADIUS?MagicDesignStudio4317.radius(studioPalette4317,studioCorners4317):radius));
         return d;
     }
 
@@ -1559,7 +1565,7 @@ public class MainActivity extends Activity {
         b.setElevation(0);
         b.setStateListAnimator(null);
         b.setMinHeight(dp(44));
-        b.setBackground(shape(Studio423.primary(studioAccent423), MagicDesign.BUTTON_RADIUS));
+        b.setBackground(shape(studioPrimary4317(), MagicDesign.BUTTON_RADIUS));
         feedback47(b);
         b.setOnClickListener(v -> action.run());
 
@@ -1583,7 +1589,7 @@ public class MainActivity extends Activity {
         LinearLayout c = vertical();
 
         c.setPadding(dp(MagicDesign.CARD_HORIZONTAL), dp(MagicDesign.CARD_VERTICAL), dp(MagicDesign.CARD_HORIZONTAL), dp(MagicDesign.CARD_VERTICAL));
-        c.setBackground(shape(surface, MagicDesign.CARD_RADIUS));
+        GradientDrawable cardBg4317=shape(surface, MagicDesign.CARD_RADIUS);if(studioPalette4317.outlined)cardBg4317.setStroke(dp(1),studioBorder4317());c.setBackground(cardBg4317);
 
         LinearLayout.LayoutParams p =
             new LinearLayout.LayoutParams(-1, -2);
@@ -1699,11 +1705,11 @@ public class MainActivity extends Activity {
     private void closeOrder451(){if(!returnChat4141.isEmpty()&&!returnNew4141&&history466.size()<=returnDepth4141+1){if(!pop466()){detailOrder451=-1;render();}if(restoreChat4141())return;}if(pop466())return;detailOrder451=-1;page=originPage451.isEmpty()?"Заказы":originPage451;selectedClient=originClient451;editing=false;render();}
     
     private void white452(View v){if(v instanceof TextView){TextView t=(TextView)v;int c=t.getCurrentTextColor();t.setTextColor(c==RED?0xffffb8b2:c==MUTED?0xffc7d7ef:0xffffffff);}else if(v instanceof android.view.ViewGroup){android.view.ViewGroup g=(android.view.ViewGroup)v;for(int i=0;i<g.getChildCount();i++)white452(g.getChildAt(i));}}
-    private void line452(LinearLayout p){View v=new View(this);v.setBackgroundColor(darkMode?0xff394353:0xffe4e9f0);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(1));lp.setMargins(0,dp(6),0,dp(6));p.addView(v,lp);}
+    private void line452(LinearLayout p){View v=new View(this);v.setBackgroundColor(studioBorder4317());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(1));lp.setMargins(0,dp(6),0,dp(6));p.addView(v,lp);}
     private String count452(int n){int a=n%100,b=n%10;return n+" "+(a>=11&&a<=14?"заказов":b==1?"заказ":b>=2&&b<=4?"заказа":"заказов");}
     
     // 4.5.6 Apple Contacts: isolated order detail presentation.
-    private int link456(){return studioAccent423==0?(darkMode?0xff64aaff:0xff007aff):BLUE;}
+    private int link456(){return studioCustomAccent4317?BLUE:studioPalette4317.link;}
     private TextView center456(String value,int size,boolean bold){TextView t=text(value,size,bold);t.setGravity(Gravity.CENTER);return t;}
     private void value456(LinearLayout p,String label,String value,boolean link){
         if(value.trim().isEmpty())return;
@@ -2084,7 +2090,7 @@ public class MainActivity extends Activity {
             Button back=action453("‹ Настройки",()->onBackPressed());back.setTextColor(link456());back.setTextSize(13);back.setPadding(0,0,dp(8),0);teamBar.addView(back,new LinearLayout.LayoutParams(-2,dp(44)));
             TextView teamTitle=text(title,21,true);teamTitle.setGravity(Gravity.CENTER_VERTICAL);teamBar.addView(teamTitle,new LinearLayout.LayoutParams(0,-2,1));header.addView(teamBar);
         } else if(page.equals("Настройки")&&settings39.startsWith("team496/"))header.addView(center456(title,24,true),new LinearLayout.LayoutParams(-1,-2));
-        else if(page.equals("Настройки")&&systemCenter434()){LinearLayout r=horizontal();View back=chatTool415(4,"Назад",()->onBackPressed());r.addView(back,new LinearLayout.LayoutParams(dp(40),dp(44)));r.addView(text(title,22,true),new LinearLayout.LayoutParams(0,-2,1));header.addView(r);}
+        else if(page.equals("Настройки")&&(systemCenter434()||settings39.equals("Оформление")||settings39.equals("Главный экран"))){LinearLayout r=horizontal();View back=chatTool415(4,"Назад",()->onBackPressed());r.addView(back,new LinearLayout.LayoutParams(dp(40),dp(44)));r.addView(text(title,22,true),new LinearLayout.LayoutParams(0,-2,1));header.addView(r);}
         else header.addView(text(title,24,true));
         root.addView(header);
 
@@ -2188,10 +2194,10 @@ public class MainActivity extends Activity {
         for(String tab:navOrder191()){
             final boolean create="Создать".equals(tab),chat="Чаты".equals(tab);boolean selected=fromChat?chat:!create&&navRoute186(page).equals(tab);
             final int kind="Главная".equals(tab)?0:"Работа".equals(tab)?1:3;
-            LinearLayout item=vertical();item.setGravity(Gravity.CENTER);item.setPadding(0,dp(4),0,dp(4));item.setMinimumHeight(dp(56));item.setSelected(selected);if(selected)item.setBackground(shape(studioAccent423==0?(darkMode?0xff293e60:0xffe5ecfa):studioSecondary423(),12));
+            LinearLayout item=vertical();item.setGravity(Gravity.CENTER);item.setPadding(0,dp(4),0,dp(4));item.setMinimumHeight(dp(56));item.setSelected(selected);if(selected)item.setBackground(shape(studioSecondary423(),12));
             boolean allowed=!create||(cloudOwner48&&can48("ordersCreate"));
             FrameLayout slot=new FrameLayout(this);item.addView(slot,new LinearLayout.LayoutParams(-1,dp(40)));
-            if(create){FrameLayout plus=new FrameLayout(this);plus.setBackground(shape(allowed?(studioAccent423==0?BLUE:Studio423.primary(studioAccent423)):(darkMode?0xff414145:0xffd6d9df),15));View g=new NavIcon(13,allowed?WHITE:MUTED);plus.addView(g,new FrameLayout.LayoutParams(dp(25),dp(25),Gravity.CENTER));slot.addView(plus,new FrameLayout.LayoutParams(dp(40),dp(40),Gravity.CENTER));}
+            if(create){FrameLayout plus=new FrameLayout(this);plus.setBackground(shape(allowed?(studioPrimary4317()):(darkMode?0xff414145:0xffd6d9df),15));View g=new NavIcon(13,allowed?WHITE:MUTED);plus.addView(g,new FrameLayout.LayoutParams(dp(25),dp(25),Gravity.CENTER));slot.addView(plus,new FrameLayout.LayoutParams(dp(40),dp(40),Gravity.CENTER));}
             else if(chat){NoticeIcon4973 icon=new NoticeIcon4973(5,selected?BLUE:MUTED);icon.setTag("mp_chat411");icon.count(chatUnread411());slot.addView(icon,new FrameLayout.LayoutParams(dp(36),dp(36),Gravity.CENTER));}
             else slot.addView(new NavIcon(kind,selected?BLUE:MUTED),new FrameLayout.LayoutParams(dp(24),dp(24),Gravity.CENTER));
             TextView label=text(tab,10,selected||create);label.setTextColor(selected||(create&&allowed)?BLUE:MUTED);label.setGravity(Gravity.CENTER);item.addView(label);item.setContentDescription(tab+(allowed?"":" — доступно владельцу"));item.setFocusable(true);feedback47(item);
@@ -2425,7 +2431,7 @@ public class MainActivity extends Activity {
         recentDay392=formatDate(new Date(),"dd.MM.yyyy"); dailyAverage476=null;
         if(homeVisible(1)&&(cloudOwner48||balanceRight497("reward")||balanceRight497("price")||balanceRight497("cost"))){
             Totals42 t=monthTotals468(); LinearLayout hero=vertical();hero.setPadding(dp(12),dp(8),dp(12),dp(12));content.addView(hero);
-            LinearLayout banner=vertical();GradientDrawable pearl461=new GradientDrawable(GradientDrawable.Orientation.TL_BR,darkMode?new int[]{0xff363b48,0xff2d323e,0xff242833}:new int[]{0xffffffff,0xffedf0f8,0xffdce1f0});if(android.os.Build.VERSION.SDK_INT>=29)pearl461.setColors(darkMode?new int[]{0xff363b48,0xff2d323e,0xff242833}:new int[]{0xffffffff,0xffedf0f8,0xffdce1f0},new float[]{0f,0.55f,1f});pearl461.setCornerRadius(dp(32));banner.setBackground(pearl461);banner.setPadding(dp(12),dp(24),dp(12),dp(24));LinearLayout.LayoutParams bannerParams=new LinearLayout.LayoutParams(-1,-2);bannerParams.setMargins(-dp(12),0,-dp(12),dp(12));hero.addView(banner,bannerParams);
+            LinearLayout banner=vertical();GradientDrawable pearl461=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{surface,Studio423.blend(surface,studioPalette4317.soft,55),studioPalette4317.soft});if(android.os.Build.VERSION.SDK_INT>=29)pearl461.setColors(new int[]{surface,Studio423.blend(surface,studioPalette4317.soft,55),studioPalette4317.soft},new float[]{0f,0.55f,1f});pearl461.setCornerRadius(dp(32));banner.setBackground(pearl461);banner.setPadding(dp(12),dp(24),dp(12),dp(24));LinearLayout.LayoutParams bannerParams=new LinearLayout.LayoutParams(-1,-2);bannerParams.setMargins(-dp(12),0,-dp(12),dp(12));hero.addView(banner,bannerParams);
             TextView profitLabel459=muted("Чистый доход за месяц",14);profitLabel459.setGravity(Gravity.CENTER);profitLabel459.setTextColor(darkMode?0xffc7c7cc:0xff636366);banner.addView(profitLabel459,new LinearLayout.LayoutParams(-1,-2));dailyProfit444=text(balanceLabel497(t.profit(),"reward"),50,true);dailyProfit444.setGravity(Gravity.CENTER);dailyProfit444.setTextColor(t.profit()<0?RED:(darkMode?0xff6dd99a:GREEN));dailyProfit444.setMaxLines(2);dailyProfit444.setAutoSizeTextTypeUniformWithConfiguration(16,50,1,android.util.TypedValue.COMPLEX_UNIT_SP);banner.addView(dailyProfit444,new LinearLayout.LayoutParams(-1,dp(76)));
             LinearLayout columns=horizontal(),left=vertical(),right=vertical();columns.addView(left,new LinearLayout.LayoutParams(0,-2,1));columns.addView(right,new LinearLayout.LayoutParams(0,-2,1));hero.addView(columns);
             TextView revenueLabel459=muted("Общий доход",13);revenueLabel459.setGravity(Gravity.LEFT);left.addView(revenueLabel459,new LinearLayout.LayoutParams(-1,-2));dailyAmount=text(balanceLabel497(t.revenue,"price"),20,true);dailyAmount.setGravity(Gravity.LEFT);left.addView(dailyAmount,new LinearLayout.LayoutParams(-1,-2));TextView averageLabel476=muted("Средний чек",13);averageLabel476.setGravity(Gravity.RIGHT);right.addView(averageLabel476,new LinearLayout.LayoutParams(-1,-2));dailyAverage476=text(balanceLabel497(t.averageNet174(),"reward"),20,true);dailyAverage476.setGravity(Gravity.RIGHT);right.addView(dailyAverage476,new LinearLayout.LayoutParams(-1,-2));right.setMinimumHeight(dp(48));
@@ -2479,8 +2485,8 @@ public class MainActivity extends Activity {
         indices.sort((a,b)->Long.compare(times499.get(b),times499.get(a)));
         ArrayList<java.util.function.Consumer<LinearLayout>> rows=new ArrayList<>();
         String last="",today=formatDate(new Date(),"dd.MM.yyyy");
-        boolean pinnedHeader=false;for(int index:indices)if(pinned4316(orders.optJSONObject(index))){if(!pinnedHeader){rows.add(p->{TextView t=muted("Закреплённые",13);t.setPadding(dp(4),dp(10),0,dp(4));p.addView(t);});pinnedHeader=true;}rows.add(p->homeOrder457(p,index));}
-        for(int index:indices){if(pinned4316(orders.optJSONObject(index)))continue;Date d=effectiveDate441(orders.optJSONObject(index));String key=formatDate(d,"dd.MM.yyyy");
+        boolean groupPins=homeVisible(6);boolean pinnedHeader=false;for(int index:indices)if(groupPins&&pinned4316(orders.optJSONObject(index))){if(!pinnedHeader){rows.add(p->{TextView t=muted("Закреплённые",13);t.setPadding(dp(4),dp(10),0,dp(4));p.addView(t);});pinnedHeader=true;}rows.add(p->homeOrder457(p,index));}
+        for(int index:indices){if(groupPins&&pinned4316(orders.optJSONObject(index)))continue;Date d=effectiveDate441(orders.optJSONObject(index));String key=formatDate(d,"dd.MM.yyyy");
             if(!key.equals(last)){String label=(key.equals(today)?"Сегодня, ":"")+new SimpleDateFormat("d MMMM",new Locale("ru","RU")).format(d);rows.add(p->{TextView t=muted(label,13);t.setPadding(dp(4),dp(12),0,dp(4));p.addView(t);});last=key;}
             rows.add(p->homeOrder457(p,index));
         }
@@ -2596,7 +2602,7 @@ public class MainActivity extends Activity {
         left.addView(compactText437(MagicCompact437.date(visit==null?0:visit.getTime(),java.time.ZoneId.systemDefault()),12,false));
         right.addView(compactMuted437("Дата закрытия",11));
         TextView end=compactText437(MagicCompact437.date(closed,java.time.ZoneId.systemDefault()),12,false);if(closed>0)end.setTextColor(GREEN);right.addView(end);
-        dates.addView(left,new LinearLayout.LayoutParams(0,-2,1));dates.addView(right,new LinearLayout.LayoutParams(0,-2,1));parent.addView(dates);
+        dates.addView(left,new LinearLayout.LayoutParams(0,-2,1));if(studioCard4317("closed"))dates.addView(right,new LinearLayout.LayoutParams(0,-2,1));parent.addView(dates);
     }
     private LinearLayout expressInfo431(LinearLayout parent,View icon,String value,int size,boolean bold){
         LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(0,0,0,0);
@@ -2606,7 +2612,7 @@ public class MainActivity extends Activity {
     }
     private void expressAction431(LinearLayout row,String label,int kind,boolean primary,Runnable action){
         LinearLayout target=horizontal();target.setGravity(Gravity.CENTER);target.setPadding(dp(8),dp(8),dp(8),dp(8));target.setMinimumHeight(dp(48));
-        int color=primary?WHITE:BLUE;target.setBackground(shape(primary?Studio423.primary(studioAccent423):studioSecondary423(),MagicDesign.BUTTON_RADIUS));
+        int color=primary?WHITE:BLUE;target.setBackground(shape(primary?studioPrimary4317():studioSecondary423(),MagicDesign.BUTTON_RADIUS));
         View icon=kind==14?new ExpressPlay431(color):new NavIcon(kind,color);LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(dp(18),dp(18));ip.rightMargin=dp(6);target.addView(icon,ip);
         TextView title=text(label,13,true);title.setTextColor(color);title.setGravity(Gravity.CENTER);title.setSingleLine(false);target.addView(title,new LinearLayout.LayoutParams(-2,-2));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(row.getChildCount()>0)lp.leftMargin=dp(8);row.addView(target,lp);
@@ -2715,7 +2721,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(dp(44),dp(44));ap.rightMargin=dp(10);recipient.addView(avatar,ap);
         recipient.addView(text(name,17,true),new LinearLayout.LayoutParams(0,-2,1));preview.addView(recipient);line454(preview);
         preview.addView(muted("Предварительный просмотр",13));
-        LinearLayout message=vertical();message.setBackground(shape(MagicDesign.input(darkMode),MagicDesign.INPUT_RADIUS));message.setPadding(dp(12),dp(10),dp(12),dp(10));
+        LinearLayout message=vertical();message.setBackground(shape(studioInput4317(),MagicDesign.INPUT_RADIUS));message.setPadding(dp(12),dp(10),dp(12),dp(10));
         TextView content=text(payload,15,false);content.setSingleLine(false);content.setMaxLines(Integer.MAX_VALUE);content.setEllipsize(null);message.addView(content,new LinearLayout.LayoutParams(-1,-2));preview.addView(message);
         TextView hint=muted("Выбери чат нужного мастера в мессенджере перед отправкой.",12);body.addView(hint);
         LinearLayout tiles=horizontal();tiles.setGravity(Gravity.TOP);body.addView(tiles);
@@ -2759,8 +2765,8 @@ public class MainActivity extends Activity {
         String status=o.optString("status"),device=o.optString("device").trim(),problem=o.optString("problem"),source=o.optString("source").trim();
         String[] fault=MagicExpress431.fault(device,problem);
         boolean active=isActive(status);
-        LinearLayout shell=card(parent);shell.setPadding(dp(10),dp(8),dp(10),dp(8));
-        LinearLayout.LayoutParams shellLp=(LinearLayout.LayoutParams)shell.getLayoutParams();shellLp.topMargin=dp(2);shellLp.bottomMargin=dp(2);shell.setLayoutParams(shellLp);
+        LinearLayout shell=card(parent);shell.setPadding(dp(studioPad423(10)),dp(studioPad423(8)),dp(studioPad423(10)),dp(studioPad423(8)));
+        LinearLayout.LayoutParams shellLp=(LinearLayout.LayoutParams)shell.getLayoutParams();shellLp.topMargin=dp(MagicDesignStudio4317.gap(studioDensity423));shellLp.bottomMargin=dp(MagicDesignStudio4317.gap(studioDensity423));shell.setLayoutParams(shellLp);
         LinearLayout c=vertical();shell.addView(c,new LinearLayout.LayoutParams(-1,-2));
         View.OnClickListener open=v->expressRun431(account,epoch,id,key,selection,(i,current)->openOrder451(i));
         c.setOnClickListener(open);shell.setOnClickListener(open);
@@ -2768,7 +2774,7 @@ public class MainActivity extends Activity {
         View deviceIcon=new OrderIcon391(device.equals("Ноутбук")?1:device.equals("ПК")||device.equals("Моноблок")?2:3);
         deviceIcon.setBackground(shape(studioSecondary423(),10));deviceIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         LinearLayout labels=vertical();labels.setPadding(0,0,dp(6),0);
-        TextView number=compactText437((pinned4316(o)?"📌 ":"")+orderNumber(o)+(source.isEmpty()?"":" · "+source),12,false);number.setTextColor(MUTED);
+        TextView number=compactText437((pinned4316(o)?"📌 ":"")+orderNumber(o)+(source.isEmpty()||!studioCard4317("source")?"":" · "+source),12,false);number.setTextColor(MUTED);
         header.addView(number,new LinearLayout.LayoutParams(0,-2,1));labels.addView(compactText437(fault[0],15,true));if(active&&!fault[1].isEmpty()){TextView extra=compactText437(fault[1],12,false);extra.setTextColor(MUTED);labels.addView(extra);}
         boolean canStatus=can48("ordersEdit")&&(cloudOwner48||right495("editStatus495"));
         TextView chip=orderStatusChip4143(status);chip.setMinHeight(dp(32));chip.setPadding(dp(8),dp(3),dp(8),dp(3));chip.setMaxWidth(dp(118));chip.setSingleLine(false);
@@ -2790,13 +2796,14 @@ public class MainActivity extends Activity {
             LinearLayout client=expressInfo431(info,new NavIcon(2,BLUE),who+(addr.isEmpty()||addr.equalsIgnoreCase(who)?"":" · "+addr),13,false);((TextView)client.getChildAt(1)).setTextColor(MUTED);
         }
         ArrayList<String> phones=phoneNumbers(o.optString("phone"));
-        LinearLayout phone=expressInfo431(info,new NavIcon(5,BLUE),phones.isEmpty()?"Телефон не указан":phones.get(0)+(phones.size()>1?"  +"+(phones.size()-1):""),14,true);
+        if(studioCard4317("phone")){LinearLayout phone=expressInfo431(info,new NavIcon(5,BLUE),phones.isEmpty()?"Телефон не указан":phones.get(0)+(phones.size()>1?"  +"+(phones.size()-1):""),14,true);
         ((TextView)phone.getChildAt(1)).setTextColor(BLUE);
         if(!phones.isEmpty()){
-            FrameLayout copy=new FrameLayout(this);copy.addView(new NavIcon(7,BLUE),new FrameLayout.LayoutParams(dp(19),dp(19),Gravity.CENTER));copy.setBackground(shape(MagicDesign.input(darkMode),9));copy.setContentDescription("Копировать номер телефона");copy.setFocusable(true);
+            FrameLayout copy=new FrameLayout(this);copy.addView(new NavIcon(7,BLUE),new FrameLayout.LayoutParams(dp(19),dp(19),Gravity.CENTER));copy.setBackground(shape(studioInput4317(),9));copy.setContentDescription("Копировать номер телефона");copy.setFocusable(true);
             copy.setOnClickListener(v->expressRun431(account,epoch,id,key,selection,(i,current)->copyPhone430(current.optString("phone"))));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(40),dp(40));cp.leftMargin=dp(3);phone.addView(copy,cp);
             FrameLayout call=new FrameLayout(this);call.addView(new NavIcon(5,BLUE),new FrameLayout.LayoutParams(dp(20),dp(20),Gravity.CENTER));call.setBackground(shape(studioSecondary423(),9));call.setContentDescription("Позвонить клиенту");call.setFocusable(true);
             call.setOnClickListener(v->expressRun431(account,epoch,id,key,selection,(i,current)->callClient(current.optString("phone"))));feedback47(call);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(dp(40),dp(40));ap.leftMargin=dp(4);phone.addView(call,ap);
+        }
         }
         LinearLayout meta=horizontal();meta.setPadding(0,0,0,0);meta.setGravity(Gravity.CENTER_VERTICAL);LinearLayout service=vertical(),executor=vertical();boolean canMeta=cloudOwner48&&can48("ordersEdit");
         TextView type433=compactText437(MagicExpress431.present(o.optString("type"),"Не указано")+(canMeta?" ▾":""),13,true);service.addView(type433);
@@ -2806,7 +2813,7 @@ public class MainActivity extends Activity {
             executor.setOnClickListener(v->expressRun431(account,epoch,id,key,selection,(i,current)->chooseMaster493(id,true)));feedback47(service);feedback47(executor);}
         for(LinearLayout pill:new LinearLayout[]{service,executor}){pill.setBackground(shape(studioSecondary423(),MagicDesign.CHIP_RADIUS));pill.setPadding(dp(9),dp(4),dp(9),dp(4));pill.setGravity(Gravity.CENTER_VERTICAL);}
         meta.addView(service,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(0,-2,1);ep.leftMargin=dp(6);meta.addView(executor,ep);
-        if(relayAllowed4314(o,account,epoch)){
+        if(studioCard4317("actions")&&relayAllowed4314(o,account,epoch)){
             FrameLayout share=new FrameLayout(this);share.setBackground(shape(studioSecondary423(),MagicDesign.INPUT_RADIUS));share.addView(new RelayIcon4314(2,BLUE),new FrameLayout.LayoutParams(dp(21),dp(21),Gravity.CENTER));share.setContentDescription("Передать заявку");share.setFocusable(true);
             share.setOnClickListener(v->expressRun431(account,epoch,id,key,selection,(i,current)->openRelay4314(account,epoch,id,key)));feedback47(share);
             LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(40),dp(40));sp.leftMargin=dp(5);meta.addView(share,sp);
@@ -2815,15 +2822,15 @@ public class MainActivity extends Activity {
         long stale=staleDays(o);if(stale>=3){TextView warn=text("Без изменений: "+stale+" дн.",12,false);warn.setTextColor(attentionColor44(stale));c.addView(warn);}
         double net=balanceRight497("reward")?balanceValue497(o,"reward"):Double.NaN,gross=balanceRight497("price")?balanceValue497(o,"price"):Double.NaN;
         boolean showNet=MagicExpress431.showAmount(net),showGross=MagicExpress431.showAmount(gross);
-        if(showNet||showGross){LinearLayout amounts=horizontal();amounts.setGravity(Gravity.CENTER_VERTICAL);amounts.setBackground(shape(MagicDesign.input(darkMode),MagicDesign.INPUT_RADIUS));amounts.setPadding(dp(9),dp(6),dp(9),dp(6));if(showNet){LinearLayout n=vertical();n.addView(compactMuted437(active?"Расчётный доход":cloudOwner48?"Чистый доход":"Заработок",11));TextView amount=compactText437(balanceLabel497(net,"reward"),17,true);amount.setTextColor(net<0?RED:GREEN);n.addView(amount);amounts.addView(n,new LinearLayout.LayoutParams(0,-2,1));}if(showGross){LinearLayout g=vertical();g.addView(compactMuted437("Общий доход",11));g.addView(compactText437(balanceLabel497(gross,"price"),14,true));amounts.addView(g,new LinearLayout.LayoutParams(0,-2,1));}c.addView(amounts);}
+        if(studioCard4317("income")&&(showNet||showGross)){LinearLayout amounts=horizontal();amounts.setGravity(Gravity.CENTER_VERTICAL);amounts.setBackground(shape(studioInput4317(),MagicDesign.INPUT_RADIUS));amounts.setPadding(dp(9),dp(6),dp(9),dp(6));if(showNet){LinearLayout n=vertical();n.addView(compactMuted437(active?"Расчётный доход":cloudOwner48?"Чистый доход":"Заработок",11));TextView amount=compactText437(balanceLabel497(net,"reward"),17,true);amount.setTextColor(net<0?RED:GREEN);n.addView(amount);amounts.addView(n,new LinearLayout.LayoutParams(0,-2,1));}if(showGross){LinearLayout g=vertical();g.addView(compactMuted437("Общий доход",11));g.addView(compactText437(balanceLabel497(gross,"price"),14,true));amounts.addView(g,new LinearLayout.LayoutParams(0,-2,1));}c.addView(amounts);}
         boolean canStart=canStartRepair432(o),canClose=MagicSimpleRepair432.canClose(status)&&canFinish475(o);
-        if(canStart||canClose){LinearLayout actions=horizontal();
+        if(studioCard4317("actions")&&(canStart||canClose)){LinearLayout actions=horizontal();
             if(canStart)expressAction431(actions,"Начать ремонт",14,false,()->expressRun431(account,epoch,id,key,selection,(i,current)->startRepair432(i,current)));
             else if(canClose)expressAction431(actions,"Закрыть заказ",12,false,()->expressRun431(account,epoch,id,key,selection,(i,current)->{if(MagicSimpleRepair432.canClose(current.optString("status"))&&canFinish475(current))quickFinish475(id);else toast("Заказ недоступен или статус изменился");}));
             c.addView(actions);
         }
         if(!active)compactDates437(c,date,o.optLong("completedAt",0));
-        if(completed458(o))smartWorks436(c,o,account,epoch,id,key,selection);
+        if(studioCard4317("works")&&completed458(o))smartWorks436(c,o,account,epoch,id,key,selection);
         String quickNote=note4316(o);if(!quickNote.isEmpty()){TextView preview=compactMuted437("Заметка: "+quickNote,12);preview.setMaxLines(2);preview.setEllipsize(android.text.TextUtils.TruncateAt.END);c.addView(preview);}
         if(main421()&&!warrantyScreen&&(selection||page.equals("Главная"))){View.OnLongClickListener hold=v->{JSONObject fresh=quickFresh4316(account,epoch,id,key);if(fresh==null){toast("Заказ недоступен");return true;}if(studioHaptic423)studioHaptics4231.pulse(v,StudioHaptics4231.ACTION);if(selection&&selecting401()){int i=expressIndex431(account,epoch,id,key);if(i>=0)toggle401(orders.optJSONObject(i));}else quickMenu4316(account,epoch,id,key,selection);return true;};for(View v:new View[]{shell,c,header,titleRow,info})v.setOnLongClickListener(hold);}
         if(selection){if(selecting401()){CheckBox check=new CheckBox(this);check.setChecked(selected401.contains(id));header.addView(check,0);check.setOnClickListener(open);if(check.isChecked())shell.setBackground(shape(studioSecondary423(),MagicDesign.CARD_RADIUS));}}
@@ -2837,7 +2844,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams wi=new LinearLayout.LayoutParams(dp(17),dp(17));wi.rightMargin=dp(6);toggle.addView(new HomeIcon393(9,BLUE),wi);
         TextView label=compactText437(crystalWorksLabel438(initial),13,true);label.setTextColor(BLUE);toggle.addView(label,new LinearLayout.LayoutParams(0,-2,1));
         TextView arrow=compactText437("⌄",18,true);arrow.setTextColor(BLUE);toggle.addView(arrow);
-        LinearLayout details=vertical();details.setVisibility(View.GONE);details.setPadding(dp(8),dp(5),dp(8),dp(5));details.setBackground(shape(MagicDesign.input(darkMode),MagicDesign.INPUT_RADIUS));
+        LinearLayout details=vertical();details.setVisibility(View.GONE);details.setPadding(dp(8),dp(5),dp(8),dp(5));details.setBackground(shape(studioInput4317(),MagicDesign.INPUT_RADIUS));
         LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-1,-2);tp.topMargin=dp(5);card.addView(toggle,tp);card.addView(details,new LinearLayout.LayoutParams(-1,-2));
         toggle.setFocusable(true);toggle.setContentDescription(initial.label(false));
         toggle.setOnClickListener(v->expressRun431(account,epoch,id,key,selection,(i,current)->{
@@ -3188,9 +3195,9 @@ public class MainActivity extends Activity {
     }
 
     private void styleInput(EditText e) {
-        GradientDrawable d = shape(MagicDesign.input(darkMode), MagicDesign.INPUT_RADIUS);
+        GradientDrawable d = shape(studioInput4317(), MagicDesign.INPUT_RADIUS);
 
-        d.setStroke(dp(1), MagicDesign.border(darkMode));
+        d.setStroke(dp(1), studioBorder4317());
         e.setBackground(d);
         e.setTextColor(DARK);
         e.setHintTextColor(MUTED);
@@ -3651,8 +3658,8 @@ public class MainActivity extends Activity {
         editOrder(index, null);
     }
 
-    private int accent455(int k){if(k==0&&studioAccent423!=0)return BLUE;return (darkMode?new int[]{0xff9abcf4,0xff80cdcb,0xffe4b777,0xff8cd6a6,0xffc3a9ee,0xffffaaa4}:new int[]{0xff28569a,0xff287d80,0xff98601d,0xff237d49,0xff7654a4,0xffb42318})[k];}
-    private int soft455(int k){if(k==0&&studioAccent423!=0)return studioSecondary423();return (darkMode?new int[]{0xff293d58,0xff233f41,0xff443829,0xff233e30,0xff39304c,0xff492b35}:new int[]{0xffe5edfa,0xffe3f1f1,0xfffdf0df,0xffe4f3e9,0xffeee8f7,0xfffce8e8})[k];}
+    private int accent455(int k){if(k==0)return BLUE;return (darkMode?new int[]{0xff9abcf4,0xff80cdcb,0xffe4b777,0xff8cd6a6,0xffc3a9ee,0xffffaaa4}:new int[]{0xff28569a,0xff287d80,0xff98601d,0xff237d49,0xff7654a4,0xffb42318})[k];}
+    private int soft455(int k){if(k==0)return studioSecondary423();return (darkMode?new int[]{0xff293d58,0xff233f41,0xff443829,0xff233e30,0xff39304c,0xff492b35}:new int[]{0xffe5edfa,0xffe3f1f1,0xfffdf0df,0xffe4f3e9,0xffeee8f7,0xfffce8e8})[k];}
     private LinearLayout section455(LinearLayout parent,String label,int k){
         LinearLayout c=card(parent);c.setPadding(dp(12),dp(12),dp(12),dp(12));
         LinearLayout h=horizontal();h.setGravity(Gravity.CENTER_VERTICAL);View icon=new AccentIcon455(k);icon.setBackground(shape(soft455(k),9));h.addView(icon,new LinearLayout.LayoutParams(dp(36),dp(36)));TextView title=text(label,17,true);title.setTextColor(accent455(k));title.setPadding(dp(10),0,0,0);h.addView(title,new LinearLayout.LayoutParams(0,-2,1));c.addView(h);return c;
@@ -3661,7 +3668,7 @@ public class MainActivity extends Activity {
     private Button button455(String label,Runnable action){Button b=secondary(label,action);b.setBackground(shape(soft455(0),10));b.setMinHeight(dp(48));b.setGravity(Gravity.CENTER);return b;}
     
     
-    private void line454(LinearLayout p){View v=new View(this);v.setBackgroundColor(darkMode?0xff394353:0xffe4e9f0);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(1));lp.setMargins(0,dp(3),0,dp(3));p.addView(v,lp);}
+    private void line454(LinearLayout p){View v=new View(this);v.setBackgroundColor(studioBorder4317());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(1));lp.setMargins(0,dp(3),0,dp(3));p.addView(v,lp);}
     
     private Button action453(String label,Runnable action){Button b=secondary(label,action);b.setBackgroundColor(android.graphics.Color.TRANSPARENT);b.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);b.setPadding(dp(8),0,dp(8),0);b.setMinHeight(dp(48));b.setLayoutParams(new LinearLayout.LayoutParams(-1,-2));return b;}
     private EditText field453(LinearLayout parent,String label,String value){
@@ -4420,8 +4427,8 @@ public class MainActivity extends Activity {
         ArrayList<Integer> live=clientLive4310(key);JSONObject o=orders.optJSONObject(live.isEmpty()?ids.get(0):live.get(0));if(o==null)return;
         final String account=uid48;final int session=expressSession433;
         final boolean selection=selectingClients411();
-        LinearLayout c=card(parent);c.setPadding(dp(10),dp(8),dp(10),dp(8));
-        LinearLayout.LayoutParams cp=(LinearLayout.LayoutParams)c.getLayoutParams();cp.topMargin=dp(2);cp.bottomMargin=dp(2);c.setLayoutParams(cp);
+        LinearLayout c=card(parent);c.setPadding(dp(studioPad423(10)),dp(studioPad423(8)),dp(studioPad423(10)),dp(studioPad423(8)));
+        LinearLayout.LayoutParams cp=(LinearLayout.LayoutParams)c.getLayoutParams();cp.topMargin=dp(MagicDesignStudio4317.gap(studioDensity423));cp.bottomMargin=dp(MagicDesignStudio4317.gap(studioDensity423));c.setLayoutParams(cp);
         if(selection&&selectedClients411.contains(key))c.setBackground(shape(studioSecondary423(),MagicDesign.CARD_RADIUS));
         View.OnClickListener open=v->{if(!clientAction4310(account,session,key))return;hideKeyboard();push466();selectedClient=key;render();};
         View.OnLongClickListener hold=v->{if(clientAccess4310(account,session,key)){toggleClient411(key,false);return true;}return false;};
@@ -5580,11 +5587,11 @@ public class MainActivity extends Activity {
         tile.setContentDescription(virtual?"Виртуальный мастер, без приложения":"Обычный мастер, с приложением");masterTypeSelected4313(tile,false);return tile;
     }
     private void masterTypeSelected4313(LinearLayout tile,boolean selected){
-        GradientDrawable bg=shape(selected?studioSecondary423():surface,MagicDesign.CARD_RADIUS);bg.setStroke(dp(selected?2:1),selected?BLUE:MagicDesign.border(darkMode));tile.setBackground(bg);tile.setSelected(selected);((TextView)tile.getChildAt(1)).setTextColor(selected?BLUE:DARK);
+        GradientDrawable bg=shape(selected?studioSecondary423():surface,MagicDesign.CARD_RADIUS);bg.setStroke(dp(selected?2:1),selected?BLUE:studioBorder4317());tile.setBackground(bg);tile.setSelected(selected);((TextView)tile.getChildAt(1)).setTextColor(selected?BLUE:DARK);
     }
     private EditText masterField4313(LinearLayout form,String label,String hint,int type){
         TextView caption=muted(label,13);caption.setPadding(0,dp(6),0,dp(3));form.addView(caption,new LinearLayout.LayoutParams(-1,-2));
-        EditText e=new EditText(this);e.setSingleLine(true);e.setInputType(type);e.setTextSize(studioText423(16));e.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));styleInput(e);e.setBackground(shape(MagicDesign.input(darkMode),MagicDesign.INPUT_RADIUS));e.setHint(hint);e.setContentDescription(label);e.setMinHeight(dp(48));form.addView(e,new LinearLayout.LayoutParams(-1,-2));return e;
+        EditText e=new EditText(this);e.setSingleLine(true);e.setInputType(type);e.setTextSize(studioText423(16));e.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));styleInput(e);e.setBackground(shape(studioInput4317(),MagicDesign.INPUT_RADIUS));e.setHint(hint);e.setContentDescription(label);e.setMinHeight(dp(48));form.addView(e,new LinearLayout.LayoutParams(-1,-2));return e;
     }
     private void setMasterFormBusy4313(Dialog dlg,View[] controls,Button submit,boolean busy){
         dlg.setCancelable(!busy);for(View v:controls)v.setEnabled(!busy);submit.setEnabled(!busy);submit.setAlpha(busy?.55f:1f);submit.setText(busy?"Создаём профиль…":"Создать мастера");
@@ -5709,7 +5716,7 @@ public class MainActivity extends Activity {
     private String field495(DocumentSnapshot u,String key){String v=u.getString(key);return v==null?"":v;}
     private final Map<String,DocumentSnapshot> licenses496=new HashMap<>();
     private final Map<String,Timestamp> seen496=new HashMap<>();
-    private void pearl496(LinearLayout p){GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,darkMode?new int[]{0xff363b48,0xff2d323e,0xff242833}:new int[]{0xffffffff,0xffedf0f8,0xffdce1f0});g.setCornerRadius(dp(24));p.setBackground(g);p.setPadding(dp(16),dp(18),dp(16),dp(18));}
+    private void pearl496(LinearLayout p){GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{surface,Studio423.blend(surface,studioPalette4317.soft,55),studioPalette4317.soft});g.setCornerRadius(dp(24));p.setBackground(g);p.setPadding(dp(16),dp(18),dp(16),dp(18));}
     private View avatar496(int size,String key){FrameLayout frame=new FrameLayout(this);frame.setBackground(shape(darkMode?0xff293e60:0xffe1eafa,size/2));frame.addView(new NavIcon(2,link456()),new FrameLayout.LayoutParams(dp(size/2),dp(size/2),Gravity.CENTER));frame.addView(new AvatarImage187(key),new FrameLayout.LayoutParams(-1,-1));return frame;}
     
     private String teamKind496(){return settings39.split("/",-1)[1];}
@@ -5721,7 +5728,7 @@ public class MainActivity extends Activity {
     private void permissionsDialog48(DocumentSnapshot l){if(!cloudOwner48)return;licenses496.put(l.getId(),l);teamOpen496("rights",l.getId());}
     private void teamPage496(){String kind=teamKind496(),id=teamId496();LinearLayout bar=horizontal();Button back=action453("‹ Назад",()->onBackPressed());bar.addView(back,new LinearLayout.LayoutParams(0,-2,1));if(kind.equals("master")){
             back.setTextColor(link456());
-            LinearLayout brand=horizontal();brand.setGravity(Gravity.CENTER);TextView brandName=text("Мастер",16,true);brand.addView(brandName);TextView pro=text("PRO",11,true);pro.setTextColor(Color.WHITE);pro.setBackground(shape(Studio423.primary(studioAccent423),5));pro.setPadding(dp(4),dp(2),dp(4),dp(2));LinearLayout.LayoutParams proLp=new LinearLayout.LayoutParams(-2,-2);proLp.leftMargin=dp(4);brand.addView(pro,proLp);bar.addView(brand,new LinearLayout.LayoutParams(0,-2,1.2f));
+            LinearLayout brand=horizontal();brand.setGravity(Gravity.CENTER);TextView brandName=text("Мастер",16,true);brand.addView(brandName);TextView pro=text("PRO",11,true);pro.setTextColor(Color.WHITE);pro.setBackground(shape(studioPrimary4317(),5));pro.setPadding(dp(4),dp(2),dp(4),dp(2));LinearLayout.LayoutParams proLp=new LinearLayout.LayoutParams(-2,-2);proLp.leftMargin=dp(4);brand.addView(pro,proLp);bar.addView(brand,new LinearLayout.LayoutParams(0,-2,1.2f));
             Button edit=action453("Изменить",()->teamOpen496("edit",id));edit.setTextColor(link456());edit.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);edit.setPadding(0,0,dp(2),0);bar.addView(edit,new LinearLayout.LayoutParams(0,-2,1));}content.addView(bar);
         if(kind.equals("archive")){drawArchive4241();return;}
         if(kind.equals("licenses")){final String account=uid48,route=settings39;LinearLayout target=vertical();content.addView(target);target.addView(muted("Загрузка…",13));db48.collection("licenses").get(Source.SERVER).addOnCompleteListener(t->{if(!teamAlive496(account,route,target))return;if(!t.isSuccessful()){teamError496(target);return;}target.removeAllViews();for(DocumentSnapshot l:t.getResult().getDocuments()){String bound=l.getString("boundUid");LinearLayout c=card(target);c.addView(text("Ключ #"+l.getId().substring(0,Math.min(10,l.getId().length())).toUpperCase(Locale.ROOT),15,true));c.addView(muted(("active".equals(l.getString("status"))?"Активна":"Заблокирована")+" · "+expiry495(l),12));c.addView(muted(bound==null?"Не активирована":profiles495.containsKey(bound)?masterName495(profiles495.get(bound)):shortUid48(bound),12));c.setOnClickListener(v->manageLicense48(l));}target.addView(button("Создать лицензию",()->createLicense48()));});return;}
@@ -5882,7 +5889,7 @@ public class MainActivity extends Activity {
             else{addTier("0",commissionNumber4271(initial),false);addTier("",commissionNumber4271(initial),true);}
             watch(exact,this::preview);watch(amount,this::preview);switchMode(flexible);panel.requestFocus();
         }
-        LinearLayout compactCard(LinearLayout parent){LinearLayout c=card(parent);c.setPadding(dp(12),dp(4),dp(12),dp(9));GradientDrawable bg=shape(surface,12);bg.setStroke(dp(1),MagicDesign.border(darkMode));c.setBackground(bg);return c;}
+        LinearLayout compactCard(LinearLayout parent){LinearLayout c=card(parent);c.setPadding(dp(12),dp(4),dp(12),dp(9));GradientDrawable bg=shape(surface,12);bg.setStroke(dp(1),studioBorder4317());c.setBackground(bg);return c;}
         Button editButton(LinearLayout fields,String desc){Button b=secondary("✎",()->{boolean open=fields.getVisibility()!=View.VISIBLE;fields.setVisibility(open?View.VISIBLE:View.GONE);if(!open){fields.clearFocus();panel.requestFocus();hideEditorKeyboard();}});b.setContentDescription(desc);b.setTextSize(19);b.setMinHeight(dp(44));b.setMinimumWidth(0);b.setPadding(0,0,0,0);b.setBackgroundColor(Color.TRANSPARENT);b.setTextColor(link456());return b;}
         LinearLayout editHeader(String title,LinearLayout fields,String desc){LinearLayout h=horizontal();h.addView(text(title,13,true),new LinearLayout.LayoutParams(0,-2,1));h.addView(editButton(fields,desc),new LinearLayout.LayoutParams(dp(44),dp(44)));return h;}
         TextView share(LinearLayout row,String label,int color,boolean right){LinearLayout col=vertical();col.setGravity(right?Gravity.END:Gravity.START);TextView value=text("—",20,true);value.setTextColor(color);col.addView(value);col.addView(muted(label,11));row.addView(col,new LinearLayout.LayoutParams(0,-2,1));return value;}
@@ -7009,7 +7016,7 @@ public class MainActivity extends Activity {
     }
     private void settings() {
         if(settings39.isEmpty()){
-            LinearLayout brand=horizontal(); brand.setBackground(shape(0xff193a70,16)); brand.setPadding(dp(12),dp(12),dp(12),dp(12));
+            LinearLayout brand=horizontal(); brand.setBackground(shape(studioPrimary4317(),16)); brand.setPadding(dp(12),dp(12),dp(12),dp(12));
             ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.masterpro_brand_mark); logo.setBackground(shape(0xfff4f7fc,14)); brand.addView(logo,new LinearLayout.LayoutParams(dp(48),dp(48)));
             LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия "+version434()+" Magic Design Studio",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
             LinearLayout accountGroup=settingsGroup39("Google Cloud");settingsRow39(accountGroup,4,"Учётная запись","Google · "+(cloudOwner48?"Владелец":"Мастер"));
@@ -7024,7 +7031,7 @@ public class MainActivity extends Activity {
         if(settings39.startsWith("tf496/")){tfPage();return;}
         if(settings39.startsWith("team496/")){if(cloudOwner48)teamPage496();return;}
         if(settings39.equals("Управление доступом")){if(cloudOwner48)adminSettings48();return;}
-        if(!systemCenter434())content.addView(settings39.equals("Облачное хранилище")?action453("‹ Все настройки",()->onBackPressed()):secondary("‹ Все настройки",()->onBackPressed()));
+        if(!systemCenter434()&&!settings39.equals("Оформление")&&!settings39.equals("Главный экран"))content.addView(settings39.equals("Облачное хранилище")?action453("‹ Все настройки",()->onBackPressed()):secondary("‹ Все настройки",()->onBackPressed()));
         if(settings39.equals("Учётная запись")){accountSettings48();return;}
         if(settings39.equals("Управление доступом")){if(cloudOwner48)adminSettings48();return;}
         if(settings39.equals("Синхронизация")){cloudSyncSettings49();return;}
@@ -7052,44 +7059,62 @@ public class MainActivity extends Activity {
                 break;
         }
     }
+    private LinearLayout studioGroup4317(String name){
+        TextView label=muted(name,13);label.setPadding(dp(4),dp(7),0,dp(2));content.addView(label);LinearLayout c=card(content);c.setPadding(dp(12),dp(4),dp(12),dp(4));return c;
+    }
+    private void studioSelectTheme4317(String choice){
+        if(choice.equals(studioTheme423())&&!studioCustomAccent4317&&studioBackdrop423==0)return;
+        studioPrefs423().edit().putString("theme",choice).remove("accent").remove("customAccent4317").remove("background").apply();studioRefresh4317();
+    }
+    private void studioRefresh4317(){
+        if(studioDark423(studioTheme423())!=darkMode){recreate();return;}
+        studioLoad423();studioPattern423=null;getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(surface);
+        cloudHandler48.removeCallbacks(studioClock423);if("По расписанию".equals(studioTheme423()))cloudHandler48.postDelayed(studioClock423,30000);
+        invalidate473();render();
+    }
+    private void studioPreview4317(LinearLayout row,int index){
+        MagicDesignStudio4317.Palette p=MagicDesignStudio4317.THEMES[index];String key=MagicDesignStudio4317.KEYS[index];boolean selected=key.equals(studioTheme423());
+        LinearLayout tile=vertical();tile.setPadding(dp(7),dp(7),dp(7),dp(6));GradientDrawable bg=shape(surface,12);bg.setStroke(dp(selected?2:1),selected?BLUE:studioBorder4317());tile.setBackground(bg);
+        LinearLayout demo=vertical();demo.setPadding(dp(7),dp(5),dp(7),dp(5));demo.setBackground(shape(p.bg,8));TextView brand=text("Мастер PRO",11,true);brand.setTextSize(11);brand.setTextColor(p.text);demo.addView(brand);
+        LinearLayout sample=vertical();sample.setPadding(dp(6),dp(3),dp(6),dp(4));GradientDrawable sd=shape(p.surface,Math.max(5,p.radius/2));if(p.outlined)sd.setStroke(dp(1),p.border);sample.setBackground(sd);TextView order=text("Заказ №0312",10,true);order.setTextSize(10);order.setTextColor(p.text);sample.addView(order);TextView state=text("В работе",10,false);state.setTextSize(10);state.setTextColor(p.accent);sample.addView(state);demo.addView(sample,new LinearLayout.LayoutParams(-1,-2));
+        TextView bar=text("+ Новый заказ",10,true);bar.setTextSize(10);bar.setGravity(Gravity.CENTER);bar.setTextColor(WHITE);bar.setBackground(shape(p.primary,5));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(21));bp.topMargin=dp(3);demo.addView(bar,bp);tile.addView(demo);
+        LinearLayout label=horizontal();label.setGravity(Gravity.CENTER_VERTICAL);TextView name=text(MagicDesignStudio4317.NAMES[index],12,true);label.addView(name,new LinearLayout.LayoutParams(0,-2,1));if(selected){TextView check=text("✓",16,true);check.setTextColor(BLUE);label.addView(check);}tile.addView(label);tile.addView(muted(MagicDesignStudio4317.SUB[index],11));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(tile,lp);tile.setFocusable(true);tile.setContentDescription(MagicDesignStudio4317.NAMES[index]+(selected?", выбрана":""));tile.setOnClickListener(v->studioSelectTheme4317(key));feedback47(tile);
+    }
     private void appearance469(){
-        LinearLayout themes=settingsGroup39("Тема приложения");
-        String current=studioTheme423();
-        String[] names={"Светлая","Тёмная","Системная","AMOLED","По расписанию"};
-        String[] symbols={"☀","☾","▣","●","◷"};
-        for(int i=0;i<names.length;i++){
-            if(i>0)line454(themes);
-            final String choice=names[i];
-            LinearLayout row=horizontal(); row.setMinimumHeight(dp(48));
-            TextView icon=text(symbols[i],22,false); icon.setTextColor(BLUE);
-            row.addView(icon,new LinearLayout.LayoutParams(dp(36),-2));
-            row.addView(text(choice,16,false),new LinearLayout.LayoutParams(0,-2,1));
-            boolean checked=choice.equals(current);
-            TextView mark=text(checked?"✓":"",22,true); mark.setTextColor(BLUE); row.addView(mark);
-            row.setContentDescription(choice+(checked?", выбрана":"")); row.setFocusable(true);
-            row.setOnClickListener(v->{if(!choice.equals(studioTheme423())){studioPrefs423().edit().putString("theme",choice).apply();recreate();}});
-            themes.addView(row,new LinearLayout.LayoutParams(-1,-2));
+        if(!"Главный экран".equals(settings39)){
+            TextView caption=muted("Темы · нажмите для применения",13);caption.setPadding(dp(4),dp(4),0,dp(2));content.addView(caption);
+            for(int i=0;i<5;i+=2){LinearLayout row=horizontal();row.setGravity(Gravity.TOP);content.addView(row);studioPreview4317(row,i);if(i+1<5)studioPreview4317(row,i+1);else row.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));}
+            LinearLayout auto=studioGroup4317("Автоматическое переключение");String current=studioTheme423();
+            studioRow4317(auto,"Режим",current.equals("Системная")?"Системная":current.equals("По расписанию")?"По расписанию":"Вручную",()->studioOptions4317("Режим темы",new String[]{"Вручную","Системная","По расписанию"},current.equals("Системная")?1:current.equals("По расписанию")?2:0,i->studioSelectTheme4317(i==1?"Системная":i==2?"По расписанию":darkMode?"Тёмная":"Светлая")));
+            if("По расписанию".equals(current)){studioTime423(auto,"Тёмная с","night",1320);studioTime423(auto,"Светлая с","day",420);}
+            studioPanel423();
         }
-        studioPanel423();
-        LinearLayout blocks=settingsGroup39("Главный экран");
-        String[] labels={"Финансовая сводка","Счётчики заказов","Заказы за месяц"};
-        for(int i=0;i<homeBlockIds433.length;i++){
-            if(i>0)line454(blocks);
-            final int id=homeBlockIds433[i];
-            Switch toggle=new Switch(this); toggle.setText(labels[i]); toggle.setTextColor(DARK);
-            toggle.setTextSize(16); toggle.setMinHeight(dp(48)); toggle.setSwitchPadding(dp(12));
-            toggle.setChecked(homeVisible(id));
-            toggle.setThumbTintList(android.content.res.ColorStateList.valueOf(WHITE));
-            toggle.setTrackTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{0xff34c759,darkMode?0xff636366:0xffd1d1d6}));
-            toggle.setOnCheckedChangeListener((v,on)->prefs().edit().putBoolean("home26_"+id,on).apply());
-            blocks.addView(toggle,new LinearLayout.LayoutParams(-1,-2));
-        }
+        LinearLayout blocks=studioGroup4317("Главный экран");String[] labels={"Финансовая сводка","Счётчики заказов","Заказы за месяц","Группа закреплённых"};int[] ids={1,2,5,6};
+        for(int i=0;i<ids.length;i++){final int id=ids[i];studioSwitch4317(blocks,labels[i],homeVisible(id),on->{prefs().edit().putBoolean("home26_"+id,on).apply();invalidate473();});}
+        if("Главный экран".equals(settings39))return;
+        LinearLayout cards=studioGroup4317("Карточки заказов");String[] keys={"phone","income","closed","works","source","actions"};String[] titles={"Телефон и звонок","Доход","Дата закрытия","Список работ","Источник клиента","Кнопки ремонта и передачи"};
+        for(int i=0;i<keys.length;i++){final String key=keys[i];studioSwitch4317(cards,titles[i],studioCard4317(key),on->{studioPrefs423().edit().putBoolean("card."+key,on).apply();invalidate473();});}
+        LinearLayout reset=studioGroup4317("Сброс");studioRow4317(reset,"Вернуть Magic Design","",()->studioReset4317(false));studioRow4317(reset,"Сбросить размер и плотность","",()->studioReset4317(true));
+    }
+    private void studioRow4317(LinearLayout parent,String label,String value,Runnable action){
+        if(parent.getChildCount()>0)line454(parent);LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);row.setMinimumHeight(dp(44));row.addView(text(label,14,false),new LinearLayout.LayoutParams(0,-2,1));TextView v=text(value.isEmpty()?"›":value+" ›",12,true);v.setTextColor(BLUE);v.setMaxWidth(dp(152));v.setGravity(Gravity.END);row.addView(v);row.setFocusable(true);row.setOnClickListener(x->action.run());feedback47(row);parent.addView(row);
+    }
+    private void studioOptions4317(String title,String[] names,int selected,java.util.function.IntConsumer choose){
+        Dialog dlg=new HapticDialog4231(this);LinearLayout panel=quickPanel4316(title,"");LinearLayout c=card(panel);
+        for(int i=0;i<names.length;i++){final int n=i;studioRow4317(c,names[i],i==selected?"✓":"",()->{dlg.dismiss();choose.accept(n);});}
+        panel.addView(secondary("Отмена",dlg::dismiss));quickSheet4316(dlg,panel);
     }
     private void studioChoice423(LinearLayout parent,String label,String[] names,int selected,java.util.function.IntConsumer choose){
-        if(parent.getChildCount()>0)line454(parent);
-        LinearLayout row=horizontal();row.setMinimumHeight(dp(48));row.addView(text(label,15,false),new LinearLayout.LayoutParams(0,-2,1));TextView value=text(names[Math.max(0,Math.min(names.length-1,selected))]+" ›",13,true);value.setTextColor(BLUE);row.addView(value);row.setFocusable(true);row.setOnClickListener(v->dialog4().setTitle(label).setSingleChoiceItems(names,selected,(d,i)->{d.dismiss();choose.accept(i);}).setNegativeButton("Отмена",null).show());parent.addView(row);
+        studioRow4317(parent,label,names[Math.max(0,Math.min(names.length-1,selected))],()->studioOptions4317(label,names,selected,choose));
     }
-    private void studioSet423(String key,int value){studioPrefs423().edit().putInt(key,value).apply();recreate();}
+    private void studioSet423(String key,int value){studioPrefs423().edit().putInt(key,value).apply();studioRefresh4317();}
+    private Switch studioSwitch4317(LinearLayout parent,String label,boolean value,java.util.function.Consumer<Boolean> action){
+        if(parent.getChildCount()>0)line454(parent);Switch sw=new Switch(this);sw.setText(label);sw.setTextColor(DARK);sw.setTextSize(studioText423(14));sw.setMinHeight(dp(44));sw.setSwitchPadding(dp(12));sw.setChecked(value);sw.setThumbTintList(android.content.res.ColorStateList.valueOf(WHITE));sw.setTrackTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{studioPrimary4317(),studioBorder4317()}));sw.setOnCheckedChangeListener((v,on)->action.accept(on));parent.addView(sw,new LinearLayout.LayoutParams(-1,-2));return sw;
+    }
+    private void studioReset4317(boolean sizes){
+        Dialog dlg=new HapticDialog4231(this);LinearLayout panel=quickPanel4316("Сброс оформления",sizes?"Только размер текста и плотность списков":"Тема, цвета, карточки и настройки интерфейса. Данные и главный экран сохраняются.");panel.addView(button("Сбросить",()->{dlg.dismiss();SharedPreferences.Editor e=studioPrefs423().edit();if(sizes)e.remove("density").remove("font");else e.clear().putString("theme","Светлая");e.apply();studioRefresh4317();}));panel.addView(secondary("Отмена",dlg::dismiss));quickSheet4316(dlg,panel);
+    }
     private void reminderSetting482(SharedPreferences p,String key,boolean value){if(!MagicSmartReminder.allowed(this,uid48)||p!=MagicSmartReminder.settings(this,uid48))return;p.edit().putBoolean(key,value).apply();MagicSmartReminder.refresh(this);render();}
     private void reminderSettings482(){
         final String account=uid48;final SharedPreferences p=MagicSmartReminder.settings(this,account);MagicSmartReminder.channel(this);
@@ -7110,38 +7135,37 @@ public class MainActivity extends Activity {
         if(parent.getChildCount()>0)line454(parent);Switch sw=new Switch(this);sw.setText(title);sw.setTextColor(DARK);sw.setTextSize(15);sw.setMinHeight(dp(48));sw.setChecked(value);sw.setOnCheckedChangeListener((v,on)->action.accept(on));parent.addView(sw);return sw;
     }
     private void studioTime423(LinearLayout parent,String label,String key,int fallback){
-        int value=studioPrefs423().getInt(key,fallback);if(parent.getChildCount()>0)line454(parent);LinearLayout row=horizontal();row.setMinimumHeight(dp(48));row.addView(text(label,15,false),new LinearLayout.LayoutParams(0,-2,1));TextView t=text(String.format(Locale.ROOT,"%02d:%02d ›",value/60,value%60),15,true);t.setTextColor(BLUE);row.addView(t);row.setOnClickListener(v->new TimePickerDialog(this,(picker,h,m)->{int next=h*60+m;String other=key.equals("night")?"day":"night";if(next==studioPrefs423().getInt(other,key.equals("night")?420:1320)){toast("Время начала и окончания должно отличаться");return;}studioPrefs423().edit().putInt(key,next).apply();recreate();},value/60,value%60,true).show());parent.addView(row);
+        int value=studioPrefs423().getInt(key,fallback);studioRow4317(parent,label,String.format(Locale.ROOT,"%02d:%02d",value/60,value%60),()->{
+            Dialog dlg=new HapticDialog4231(this);LinearLayout panel=quickPanel4316(label,"Формат ЧЧ:ММ");LinearLayout c=card(panel);EditText entry=new EditText(this);entry.setSingleLine(true);entry.setInputType(android.text.InputType.TYPE_CLASS_DATETIME|android.text.InputType.TYPE_DATETIME_VARIATION_TIME);entry.setText(String.format(Locale.ROOT,"%02d:%02d",value/60,value%60));entry.setContentDescription(label);styleInput(entry);c.addView(entry);
+            panel.addView(button("Применить",()->{int next=MagicDesignStudio4317.parseTime(entry.getText().toString());String other=key.equals("night")?"day":"night";if(next<0){entry.setError("Введите время в формате ЧЧ:ММ");return;}if(next==studioPrefs423().getInt(other,key.equals("night")?420:1320)){entry.setError("Начало и окончание должны отличаться");return;}studioPrefs423().edit().putInt(key,next).apply();dlg.dismiss();studioRefresh4317();}));panel.addView(secondary("Отмена",dlg::dismiss));quickSheet4316(dlg,panel);
+        });
     }
     private void studioPalette423(){
-        LinearLayout panel=vertical();panel.setPadding(dp(16),dp(8),dp(16),dp(8));final int[] selection={studioAccent423};RadioGroup options=new RadioGroup(this);TextView preview=text("Мастер PRO · + Новый заказ",17,true);preview.setGravity(Gravity.CENTER);preview.setPadding(dp(10),dp(14),dp(10),dp(14));preview.setTextColor(WHITE);preview.setBackground(shape(Studio423.primary(selection[0]),12));panel.addView(preview);
-        for(int i=0;i<Studio423.NAMES.length;i++){RadioButton rb=new RadioButton(this);rb.setId(4230+i);rb.setText(Studio423.NAMES[i]);rb.setTextColor(Studio423.accent(i,darkMode));rb.setButtonTintList(android.content.res.ColorStateList.valueOf(Studio423.accent(i,darkMode)));rb.setMinHeight(dp(44));options.addView(rb);}options.check(4230+selection[0]);options.setOnCheckedChangeListener((g,id)->{selection[0]=Studio423.clamp(id-4230,5);preview.setBackground(shape(Studio423.primary(selection[0]),12));});panel.addView(options);ScrollView scroll=new ScrollView(this);scroll.addView(panel);dialog4().setTitle("Цветовая схема").setView(scroll).setNegativeButton("Отмена",null).setPositiveButton("Применить",(d,w)->studioSet423("accent",selection[0])).show();
+        String[] names=new String[Studio423.NAMES.length+1];names[0]="Цвет темы";System.arraycopy(Studio423.NAMES,0,names,1,Studio423.NAMES.length);
+        studioOptions4317("Цветовая схема",names,studioCustomAccent4317?studioAccent423+1:0,i->{SharedPreferences.Editor e=studioPrefs423().edit();if(i==0)e.remove("accent").putBoolean("customAccent4317",false);else e.putInt("accent",i-1).putBoolean("customAccent4317",true);e.apply();studioRefresh4317();});
     }
     private void studioStatuses423(){
-        LinearLayout panel=vertical();panel.setPadding(dp(16),dp(4),dp(16),dp(8));for(String status:statuses){LinearLayout row=horizontal();row.setMinimumHeight(dp(48));TextView t=text(status,15,true);t.setTextColor(statusColor(status));row.addView(t,new LinearLayout.LayoutParams(0,-2,1));TextView arrow=text("›",20,false);arrow.setTextColor(MUTED);row.addView(arrow);row.setOnClickListener(v->{String[] names=new String[7];names[0]="Стандартный";System.arraycopy(Studio423.NAMES,0,names,1,6);dialog4().setTitle(status).setSingleChoiceItems(names,studioPrefs423().getInt("status."+status,-1)+1,(d,i)->{studioPrefs423().edit().putInt("status."+status,i-1).apply();t.setTextColor(statusColor(status));d.dismiss();}).setNegativeButton("Отмена",null).show();});panel.addView(row);line454(panel);}ScrollView scroll=new ScrollView(this);scroll.addView(panel);dialog4().setTitle("Цвета статусов заказов").setView(scroll).setPositiveButton("Готово",(d,w)->{invalidate473();render();}).show();
+        Dialog dlg=new HapticDialog4231(this);LinearLayout panel=quickPanel4316("Цвета статусов","");LinearLayout c=card(panel);
+        for(String status:statuses){studioRow4317(c,status,studioPrefs423().getInt("status."+status,-1)<0?"Стандартный":"Свой",()->{dlg.dismiss();String[] names=new String[7];names[0]="Стандартный";System.arraycopy(Studio423.NAMES,0,names,1,6);studioOptions4317(status,names,studioPrefs423().getInt("status."+status,-1)+1,i->{studioPrefs423().edit().putInt("status."+status,i-1).apply();invalidate473();render();studioStatuses423();});});}
+        panel.addView(secondary("Готово",dlg::dismiss));quickSheet4316(dlg,panel);
     }
     private void studioPanel423(){
-        if("По расписанию".equals(studioTheme423())){LinearLayout schedule=settingsGroup39("Расписание темы");studioTime423(schedule,"Тёмная с","night",1320);studioTime423(schedule,"Светлая с","day",420);schedule.addView(muted("Автопереключение на основном экране, без прерывания редактирования заказов или воспроизведения голосовых.",12));}
-        LinearLayout style=settingsGroup39("Magic Design Studio");
-        LinearLayout palette=horizontal();palette.setMinimumHeight(dp(48));palette.addView(text("Цветовая схема",15,false),new LinearLayout.LayoutParams(0,-2,1));View dot=new View(this);dot.setBackground(shape(BLUE,10));palette.addView(dot,new LinearLayout.LayoutParams(dp(20),dp(20)));TextView label=text("  "+Studio423.NAMES[studioAccent423]+" ›",13,true);label.setTextColor(BLUE);palette.addView(label);palette.setOnClickListener(v->studioPalette423());style.addView(palette);
+        LinearLayout style=studioGroup4317("Интерфейс");
         studioChoice423(style,"Плотность списков",new String[]{"Компактная","Стандартная","Крупная"},studioDensity423,i->studioSet423("density",i));
         studioChoice423(style,"Размер текста",new String[]{"Компактный","Стандартный","Крупный"},studioFont423,i->studioSet423("font",i));
-        studioChoice423(style,"Иконки навигации",new String[]{"Контурные","Заполненные"},studioFilled423?1:0,i->{studioPrefs423().edit().putBoolean("filled",i==1).apply();recreate();});
-        studioChoice423(style,"Фон приложения",new String[]{"Стандартный","Холодный","Тёплый","Magic Pattern"},studioBackdrop423,i->studioSet423("background",i));
-        if(studioAmoled423)style.addView(muted("AMOLED имеет приоритет над выбранным фоном.",12));
-        line454(style);TextView statusesRow=text("Цвета статусов заказов  ›",15,false);statusesRow.setMinHeight(dp(48));statusesRow.setGravity(Gravity.CENTER_VERTICAL);statusesRow.setOnClickListener(v->studioStatuses423());style.addView(statusesRow);
-        LinearLayout motion=settingsGroup39("Управление интерфейсом");
-        Switch hapticSwitch=studioToggle423(motion,"Тактильная отдача",studioHaptic423,on->{studioHaptic423=on;studioPrefs423().edit().putBoolean("haptic",on).apply();if(on)hapticTest4231();});
-        hapticSwitch.setTag(HAPTIC_CONTROL_4231);hapticSwitch.setHapticFeedbackEnabled(false);
-        Button hapticTest=secondary("Проверить вибрацию",this::hapticTest4231);hapticTest.setTag(HAPTIC_CONTROL_4231);motion.addView(hapticTest);
-        studioToggle423(motion,"Анимации переходов",studioMotion423,on->{studioMotion423=on;studioPrefs423().edit().putBoolean("motion",on).apply();});
-        motion.addView(muted("Плотность меняет списки заказов и клиентов. Компактная форма заказа сохраняет размеры полей. Настройки хранятся на устройстве.",12));
-        LinearLayout reset=settingsGroup39("Сброс оформления");reset.addView(secondary("Вернуть оригинальный Magic Design",()->dialog4().setTitle("Сброс оформления").setMessage("Вернуть стандартные цвета, тему, размеры, иконки и анимации? Заказы, переписки и настройки главного экрана не изменятся.").setNegativeButton("Отмена",null).setPositiveButton("Сбросить",(d,w)->{studioPrefs423().edit().clear().putString("theme","Системная").apply();recreate();}).show()));
+        studioChoice423(style,"Скругления карточек",new String[]{"Строгие","По теме","Мягкие"},studioCorners4317,i->studioSet423("corners",i));
+        studioRow4317(style,"Цветовая схема",studioCustomAccent4317?Studio423.NAMES[studioAccent423]:"Цвет темы",this::studioPalette423);
+        studioChoice423(style,"Иконки навигации",new String[]{"Контурные","Заполненные"},studioFilled423?1:0,i->{studioPrefs423().edit().putBoolean("filled",i==1).apply();studioRefresh4317();});
+        if(!studioAmoled423)studioChoice423(style,"Фон приложения",new String[]{"По теме","Холодный","Тёплый","Magic Pattern"},studioBackdrop423,i->studioSet423("background",i));
+        studioRow4317(style,"Цвета статусов","",this::studioStatuses423);
+        LinearLayout motion=studioGroup4317("Управление");Switch hapticSwitch=studioSwitch4317(motion,"Тактильная отдача",studioHaptic423,on->{studioHaptic423=on;studioPrefs423().edit().putBoolean("haptic",on).apply();if(on)hapticTest4231();});hapticSwitch.setTag(HAPTIC_CONTROL_4231);hapticSwitch.setHapticFeedbackEnabled(false);
+        studioRow4317(motion,"Проверить вибрацию","",this::hapticTest4231);studioSwitch4317(motion,"Анимации переходов",studioMotion423,on->{studioMotion423=on;studioPrefs423().edit().putBoolean("motion",on).apply();});
     }
     private class SettingsIcon39 extends View {
         final int kind; final Paint pen=new Paint(3);
         SettingsIcon39(int kind){super(MainActivity.this);this.kind=kind;}
         void line(Canvas c,float a,float b,float x,float y){c.drawLine(a,b,x,y,pen);}
-        @Override protected void onDraw(Canvas c){super.onDraw(c); c.save(); c.scale(getWidth()/42f,getHeight()/42f); c.translate(9,9); pen.setColor(studioAccent423==0?(darkMode?0xff93c5fd:0xff28569a):BLUE); pen.setStrokeWidth(1.8f); pen.setStrokeCap(Paint.Cap.ROUND); pen.setStrokeJoin(Paint.Join.ROUND); pen.setStyle(Paint.Style.STROKE);
+        @Override protected void onDraw(Canvas c){super.onDraw(c); c.save(); c.scale(getWidth()/42f,getHeight()/42f); c.translate(9,9); pen.setColor(BLUE); pen.setStrokeWidth(1.8f); pen.setStrokeCap(Paint.Cap.ROUND); pen.setStrokeJoin(Paint.Join.ROUND); pen.setStyle(Paint.Style.STROKE);
             Path p=new Path(); switch(kind){
             case 0: c.drawOval(2,2,22,22,pen); c.drawCircle(8,8,1.5f,pen); c.drawCircle(15,6,1.5f,pen); c.drawCircle(18,12,1.5f,pen); c.drawCircle(7,16,1.5f,pen); break;
             case 1: c.drawRoundRect(2,3,22,21,2,2,pen); line(c,2,9,22,9); line(c,10,9,10,21); break;
