@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 185" in config and "versionName '4.32.4'" in config
+assert "versionCode 187" in config and "versionName '4.32.6'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -304,3 +304,26 @@ assert 'private static volatile String diagnosticUid' in call and 'setTimeoutAft
 assert 'callDirty4319=true;if(MagicCallScreening4319.enabled(this,uid48))publishCall4319();queueWidgets490();' in main
 assert 'Тестовое уведомление' in main and 'Проверить номер' in main and 'number.setSaveEnabled(false)' in main
 print('Magic Call Fix structural checks passed.')
+
+# Private local order recorder, not part of order JSON or cloud backup.
+rec = (app/'src/main/java/com/masterpro/app/MagicOrderRecorder4325.java').read_text()
+store = (app/'src/main/java/com/masterpro/app/MagicOrderAudio4325.java').read_text()
+assert 'getNoBackupFilesDir()' in rec and 'MediaRecorder.AudioSource.MIC' in rec
+assert 'START_NOT_STICKY' in rec and 'FOREGROUND_SERVICE_TYPE_MICROPHONE' in rec
+assert 'Остановить и сохранить' in rec and 'MagicOrderAudio4325.commit(temp,recordingTitle)' in rec
+assert 'FirebaseFirestore' not in rec+store and 'FirebaseStorage' not in rec+store and 'java.net' not in rec+store
+assert 'android.permission.FOREGROUND_SERVICE_MICROPHONE' in (app/'src/main/AndroidManifest.xml').read_text()
+assert 'android:name=".MagicOrderRecorder4325" android:exported="false" android:foregroundServiceType="microphone"' in (app/'src/main/AndroidManifest.xml').read_text()
+assert 'cloudOwner48&&cloudAllowed48&&localReady48' in main and 'key.equals(o.optString("cloudId49"))' in main
+assert 'Диктофон заказа' in main and 'Диктофон клиента' in main and 'Диктофон · записи заказов' in main
+assert 'closeAudio4325();MagicOrderRecorder4325.terminate(this);' in main
+assert 'protected void onPause() { stopAudioPlayer4325();' in main
+assert 'MagicOrderAudio4325.remove' in main and 'SeekBar.OnSeekBarChangeListener' in main
+print('Local Order Audio structural checks passed: private files, account/order isolation, foreground service, explicit stop, playback/delete, no cloud writes.')
+
+# Local recorder naming: snapshot on explicit start, no changes to cloud order fields.
+assert 'orderNumber(order),order.optString("address")' in main
+assert 'recorder.start();since=SystemClock.elapsedRealtime();recordingTitle=MagicOrderAudio4325.title' in rec
+assert 'MagicOrderAudio4325.storedTitle(f)' in main and 'Время файла: ' in main
+assert 'titleFile(audio)' in store and 'MAX_TITLE_BYTES' in store and 'titleName(f.getName())' in store
+print('Local recorder titles: local start snapshot, legacy fallback, private metadata and cleanup.')
