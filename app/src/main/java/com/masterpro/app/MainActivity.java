@@ -753,7 +753,7 @@ public class MainActivity extends Activity {
         if(scope!=null&&!scope.equals(cloudOwner48?"owner":scopedPrefs48))return;
         for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(o!=null&&!deleted401(o)&&o.optLong("id")==id&&(intent.getStringExtra("remKey482")==null||intent.getStringExtra("remKey482").equals(o.optString("cloudId49"))||intent.getStringExtra("remKey482").equals("local_"+id)&&o.optString("cloudId49").isEmpty())){intent.removeExtra("remOrder35");intent.removeExtra(NotificationWorker.EXTRA);openOrder451(i);return;}}
     }
-    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(cloudAllowed48&&localReady48&&!blocked36){openWidget490(intent);openReminder35(intent);openNotice4972(intent);openChatPush413(intent);}}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(cloudAllowed48&&localReady48&&!blocked36){openWidget490(intent);openReminder35(intent);openNotice4972(intent);openChatPush413(intent);openCall4319(intent);}}
 
     private TextView dailyAmount, dailyProfit444, dailyDate, homeDate393;
     private LinearLayout recentHome392;
@@ -963,10 +963,11 @@ public class MainActivity extends Activity {
         stopOwnerSync491();
     }
     private void clearSession48(){
+        MagicCallScreening4319.enable(this,uid48,false);callOrders4319=null;callDeleted4319=null;callLedger4319="";callDirty4319=true;
         
         sttClear491();
         cancelSwipe192();
-        MagicLiveWidgets.clear(this);MagicSmartReminder.stop(this);NotificationWorker.stop(this);
+        MagicCallScreening4319.clear(this);MagicLiveWidgets.clear(this);MagicSmartReminder.stop(this);NotificationWorker.stop(this);
         clearLease493(uid48);retryGate493=false;startupState48=null;blocked36=false;groups4=null;duplicateDraft=null;undoOrder=null;selected401.clear();lastCheckElapsed493=0;lastAttempt493=0;leaseDeadline493=0;
         stopListeners48();cloudAllowed48=false;cloudOwner48=false;localReady48=false;uid48="";licenseId48="";cloudExpiry48=Long.MAX_VALUE;
         signedUser48=null;scopedPrefs48="masterpro";cloudRights48.clear();cloudBusy48=false;
@@ -1031,7 +1032,7 @@ public class MainActivity extends Activity {
         dismissTeamDialogs493();
         if(cloudAllowed48&&draftCapture!=null)try{draftCapture.run();}catch(Exception ignored){}
         draftCapture=null;editing=false;editorSave181=null;editorView181=null;editorTeamId181="";
-        cloudTitle48=title;cloudMessage48=message;cloudAllowed48=false;MagicLiveWidgets.clear(this);MagicSmartReminder.stop(this);NotificationWorker.stop(this);
+        cloudTitle48=title;cloudMessage48=message;cloudAllowed48=false;MagicCallScreening4319.clear(this);MagicLiveWidgets.clear(this);MagicSmartReminder.stop(this);NotificationWorker.stop(this);
         stopListeners48();
         cloudPrefs48().edit().putBoolean("accessOk48",false).apply();
         dailyHandler.removeCallbacks(dailyRefresh);invalidate473();
@@ -1147,6 +1148,7 @@ public class MainActivity extends Activity {
         boolean wasAllowed=cloudAllowed48;
         boolean anotherProfile=localReady48&&!scopedPrefs48.equals(scope);
         boolean changedRights=!cloudRights48.equals(rights);
+        if(anotherProfile||(wasAllowed&&changedRights)||!uid48.equals(MagicCallScreening4319.store(this).getString("snapshotUid","")))MagicCallScreening4319.clear(this);
         if(anotherProfile){
             expressSession433++;
             stopOwnerSync491();stopTeam493();syncOwnerUid491="";baselineReady491=false;
@@ -1160,7 +1162,7 @@ public class MainActivity extends Activity {
         if(online){lastCloudCheck48=System.currentTimeMillis();lastCheckElapsed493=elapsed493();}
         if(owner&&!localReady48&&prefs().getBoolean("cloudImported49",false)){syncOwnerUid491=uid48;ownerSyncConflict491=!loadQueue491();}
         if(!localReady48){if(!owner)startupState48=null;loadLocal48();}else if(!wasAllowed||anotherProfile||(changedRights&&!editing&&!dragging471&&!settling471))render();
-        if(localReady48&&!blocked36){if(changedRights||anotherProfile)MagicLiveWidgets.invalidateFinance(this,uid48);MagicSmartReminder.attach(this);if(online)MagicLiveWidgets.unblock(this,uid48);queueWidgets490();openWidget490(getIntent());}
+        if(localReady48&&!blocked36){if(changedRights||anotherProfile)MagicLiveWidgets.invalidateFinance(this,uid48);MagicSmartReminder.attach(this);if(online)MagicLiveWidgets.unblock(this,uid48);queueWidgets490();openWidget490(getIntent());openCall4319(getIntent());}
         if(localReady48&&online&&!owner){watchLicense48();startTeam493();}
         if(owner&&localReady48){if(!hasInternet48())ownerSyncMessage491="Без интернета · изменения сохранены локально";startOwnerSync491();cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);}
         if(online&&localReady48){NotificationWorker.schedule(this);ChatPushService413.register(this,uid48);openChatPush413(getIntent());checkUpdate416(false);}
@@ -1304,7 +1306,7 @@ public class MainActivity extends Activity {
             tfInit();
             if(!prefs().getBoolean("upgrade40",false)){writeLocal36("before-upgrade-40.json");if(!prefs().edit().putBoolean("upgrade40",true).commit())throw new IOException();}
         } catch (Exception e) {
-            blocked36=true; MagicLiveWidgets.block(this,uid48);log36("startup",e); recovery36(); return;
+            blocked36=true; MagicCallScreening4319.clear(this);MagicLiveWidgets.block(this,uid48);log36("startup",e); recovery36(); return;
         }
 
         period = prefs().getString("period", "Месяц");
@@ -1330,13 +1332,14 @@ public class MainActivity extends Activity {
         autoBackup();
         render();
         queueWidgets490();openWidget490(getIntent());
+        openCall4319(getIntent());
         openReminder35(getIntent());
         openNotice4972(getIntent());
         openChatPush413(getIntent());
     }
 
     @Override
-    protected void onResume() { super.onResume(); paused473=false;if(startupPending497)cloudHandler48.post(this::startCloud497);resumeChatSound493(); cloudHandler48.removeCallbacks(studioClock423); if("По расписанию".equals(studioTheme423()))cloudHandler48.postDelayed(studioClock423,1000); presenceForeground412=true; if(statusWatch420!=null){voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.post(statusTick420);} scheduleVisibleRead4218(); startPresence412();if(auth48!=null&&auth48.getCurrentUser()!=null){cloudHandler48.removeCallbacks(cloudWatch48);cloudWatch48.run();}if(!cloudAllowed48||!localReady48)return;checkUpdate416(false);schedule473(); if(blocked36)return; MagicSmartReminder.attach(this);queueWidgets490();openWidget490(getIntent());openReminder35(getIntent()); autoBackup(); dailyHandler.removeCallbacks(dailyRefresh); dailyRefresh.run(); if(cloudOwner48){cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);} }
+    protected void onResume() { super.onResume(); paused473=false;if(startupPending497)cloudHandler48.post(this::startCloud497);resumeChatSound493(); cloudHandler48.removeCallbacks(studioClock423); if("По расписанию".equals(studioTheme423()))cloudHandler48.postDelayed(studioClock423,1000); presenceForeground412=true; if(statusWatch420!=null){voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.post(statusTick420);} scheduleVisibleRead4218(); startPresence412();if(auth48!=null&&auth48.getCurrentUser()!=null){cloudHandler48.removeCallbacks(cloudWatch48);cloudWatch48.run();}if(!cloudAllowed48||!localReady48)return;checkUpdate416(false);schedule473(); if(blocked36)return; MagicSmartReminder.attach(this);queueWidgets490();openWidget490(getIntent());openReminder35(getIntent());openCall4319(getIntent());if("Определитель клиентов".equals(settings39)&&"Настройки".equals(page))render(); autoBackup(); dailyHandler.removeCallbacks(dailyRefresh); dailyRefresh.run(); if(cloudOwner48){cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);} }
 
     @Override
     protected void onPause() { MagicChatSound493.end();cloudHandler48.removeCallbacks(studioClock423); if(previewDialog420!=null)previewDialog420.dismiss();publishStatus420(""); finishVoice412(false); stopVoicePlayer412(); presenceForeground412=false; voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.removeCallbacks(typingEnd420); stopPresence412(); paused473=true;pending473=false;invalidate473();cloudHandler48.removeCallbacks(ownerPulse491);if(dragging471)finishSwipe471(false);if(settling471&&settle471!=null)settle471.end(); if(draftCapture!=null)draftCapture.run(); dailyHandler.removeCallbacks(dailyRefresh); super.onPause(); }
@@ -1480,9 +1483,9 @@ public class MainActivity extends Activity {
             if(cloudOwner48&&prefs().getBoolean("cloudImported49",false))writeQueueToEditor491(editor);
             if(cloudOwner48&&prefs().contains(TF2))editor.putString(TF2,tfReconcile().toString());
             if(!editor.commit())throw new IOException();
-            queueWidgets490();
+            callDirty4319=true;if(MagicCallScreening4319.enabled(this,uid48))MagicCallScreening4319.clear(this);queueWidgets490();
             if(cloudOwner48){baselineLocal491();if(!applyingCloud491&&ownerSyncReady491)cloudHandler48.post(()->sendPending491());}
-        } catch(Exception e){blocked36=true;MagicLiveWidgets.block(this,uid48);log36("save",e);dialog4().setTitle("Ошибка сохранения").setMessage("Проверь свободное место. Работа остановлена для защиты базы.").setCancelable(false).setPositiveButton("Закрыть",(d,w)->finish()).show();throw new IllegalStateException(e);}
+        } catch(Exception e){blocked36=true;MagicCallScreening4319.clear(this);MagicLiveWidgets.block(this,uid48);log36("save",e);dialog4().setTitle("Ошибка сохранения").setMessage("Проверь свободное место. Работа остановлена для защиты базы.").setCancelable(false).setPositiveButton("Закрыть",(d,w)->finish()).show();throw new IllegalStateException(e);}
     }
 
     private void savePeriod() {
@@ -3521,6 +3524,7 @@ public class MainActivity extends Activity {
     private boolean contactPermission431(){return checkSelfPermission(android.Manifest.permission.READ_CONTACTS)==android.content.pm.PackageManager.PERMISSION_GRANTED;}
     @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] results){
         super.onRequestPermissionsResult(requestCode,permissions,results);
+        if(requestCode==94319||requestCode==94320){if(cloudAllowed48&&"Определитель клиентов".equals(settings39))render();return;}
         if(requestCode==35){MagicSmartReminder.refresh(this);return;}
         if(requestCode==SHARE_STORAGE184){if(results.length>0&&results[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)shareApp182();else toast("Для сохранения ZIP нужно разрешение на Загрузки");return;}
         if(requestCode==CONTACT_PERMISSION431 && editing && contactName!=null) openContactPicker(!contactPermission431());
@@ -5045,8 +5049,69 @@ public class MainActivity extends Activity {
             }else{earned=balanceValue497(o,"reward");share=MagicDailyFinance.ownerShare(g,c,earned,commissionPolicyVisible427(o));}
         return new MagicDailyFinance.Entry(o.optLong("id",-1),orderNumber(o),master,dailyRate479(o,state,g,c),g,c,earned,share);
     }
+    // Magic Call Intelligence: account-scoped snapshot, never an incoming-call history.
+    private final Runnable callUpdate4319=()->publishCall4319();
+    private JSONArray callOrders4319;private JSONObject callDeleted4319;private String callLedger4319="";private boolean callDirty4319=true;
+    private void queueCall4319(){
+        if(!MagicCallScreening4319.enabled(this,uid48))return;
+        if(!cloudAllowed48||blocked36||!can48("clientsView")){MagicCallScreening4319.clear(this);return;}
+        if(!callDirty4319&&callOrders4319==orders&&callDeleted4319==deletedClients411&&(!cloudOwner48||callLedger4319.equals(prefs().getString(TF2,"{}")))&&uid48.equals(MagicCallScreening4319.store(this).getString("snapshotUid","")))return;
+        if(callOrders4319!=null&&(callOrders4319!=orders||callDeleted4319!=deletedClients411))MagicCallScreening4319.clear(this);
+        cloudHandler48.removeCallbacks(callUpdate4319);cloudHandler48.postDelayed(callUpdate4319,250);
+    }
+    private void publishCall4319(){
+        if(!cloudAllowed48||!localReady48||blocked36||!can48("clientsView")||!MagicCallScreening4319.access(this,uid48)){MagicCallScreening4319.clear(this);return;}
+        try{
+            Map<String,ArrayList<Integer>> groups=new LinkedHashMap<>();
+            for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(o==null||deleted401(o))continue;String k=clientKey(o);if(!clientDeleted411(k))groups.computeIfAbsent(k,x->new ArrayList<>()).add(i);}
+            Map<String,Collection<String>> phones=new LinkedHashMap<>();JSONObject clients=new JSONObject();
+            for(Map.Entry<String,ArrayList<Integer>> g:groups.entrySet()){
+                ArrayList<Integer> ids=g.getValue();ids.sort((a,b)->MagicClientExperience4310.compare(effectiveTime441(orders.optJSONObject(a)),a,effectiveTime441(orders.optJSONObject(b)),b));
+                JSONObject o=orders.optJSONObject(ids.get(0));ArrayList<String> ns=new ArrayList<>();for(int id:ids)ns.addAll(phoneNumbers(orders.optJSONObject(id).optString("phone")));phones.put(g.getKey(),ns);
+                String name=o.optString("name").trim();if(name.isEmpty())name="Клиент Мастер PRO";
+                JSONObject row=new JSONObject().put("key",g.getKey()).put("name",name).put("address",o.optString("address")).put("device",o.optString("device")).put("problem",MagicCallPolicy4319.preview(o.optString("problem"))).put("status",o.optString("status")).put("date",o.optString("date")).put("count",ids.size());
+                if(cloudOwner48){double earned=clientRevenue(ids);if(Double.isFinite(earned))row.put("income",money(earned));}
+                clients.put(g.getKey(),row);
+            }
+            Map<String,String> index=MagicCallPolicy4319.index(phones);
+            // Keep only clients with unambiguous exact numbers.
+            Set<String> valid=new HashSet<>(index.values());Iterator<String> keys=clients.keys();while(keys.hasNext())if(!valid.contains(keys.next()))keys.remove();
+            MagicCallScreening4319.publish(this,uid48,new JSONObject().put("index",new JSONObject(index)).put("clients",clients));
+            callOrders4319=orders;callDeleted4319=deletedClients411;callLedger4319=cloudOwner48?prefs().getString(TF2,"{}"):"";callDirty4319=false;
+        }catch(Exception e){MagicCallScreening4319.clear(this);}
+    }
+    private void openCall4319(Intent i){
+        if(i==null||!MagicCallScreening4319.ACTION.equals(i.getAction())||!i.hasExtra("callHash4319")||!cloudAllowed48||!localReady48||blocked36)return;
+        String hash=i.getStringExtra("callHash4319");boolean valid=can48("clientsView")&&MagicCallScreening4319.validOpen(this,i,uid48);
+        i.removeExtra("callHash4319");i.removeExtra("callNonce4319");i.removeExtra("callUid4319");
+        if(!valid||editing)return;
+        JSONObject entry=MagicCallScreening4319.entry(this,uid48,hash);if(entry==null)return;String key=entry.optString("key");
+        if(clientDeleted411(key))return;
+        // Recheck against current orders, including ambiguous secondary numbers and deletions.
+        Map<String,Collection<String>> groups=new LinkedHashMap<>();
+        for(int j=0;j<orders.length();j++){JSONObject o=orders.optJSONObject(j);if(o==null||deleted401(o))continue;String k=clientKey(o);if(!clientDeleted411(k))groups.computeIfAbsent(k,x->new ArrayList<>()).addAll(phoneNumbers(o.optString("phone")));}
+        if(!key.equals(MagicCallPolicy4319.index(groups).get(hash)))return;
+        if(chatOpen411())closeChatList186();hideKeyboard();push466();detailOrder451=-1;warrantyScreen=false;settings39="";page="Клиенты";selectedClient=key;render();
+    }
+    private void callSettings4319(){
+        if(!can48("clientsView")){content.addView(muted("Нет доступа к клиентам",14));return;}
+        final String account=uid48;
+        boolean supported=MagicCallScreening4319.supported(this),enabled=MagicCallScreening4319.enabled(this,account),role=MagicCallScreening4319.role(this);
+        MagicCallScreening4319.channel(this);
+        LinearLayout info=card(content);info.addView(text("Magic Call Intelligence",20,true));info.addView(muted("Показывает карточку только при точном совпадении с клиентской базой. Личные звонки не сохраняются. Звонки не блокируются и не записываются.",14));
+        if(!supported){info.addView(muted("Требуется Android 10 или новее с поддержкой системного определителя номера.",13));return;}
+        studioSwitch4317(info,"Определять клиентов",enabled,on->{if(!account.equals(uid48)||!can48("clientsView"))return;MagicCallScreening4319.enable(this,account,on);if(on)publishCall4319();else{callOrders4319=null;callDeleted4319=null;callLedger4319="";callDirty4319=true;}render();});
+        LinearLayout perms=studioGroup4317("Разрешения Android");
+        studioRow4317(perms,"Определитель номера",role?"Подключён":"Подключить",()->{try{android.app.role.RoleManager r=getSystemService(android.app.role.RoleManager.class);if(!MagicCallScreening4319.role(this))startActivityForResult(r.createRequestRoleIntent(android.app.role.RoleManager.ROLE_CALL_SCREENING),94318);else startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS));}catch(Exception e){toast("Настройка недоступна на этом устройстве");}});
+        boolean notify=MagicCallScreening4319.notifications(this);
+        studioRow4317(perms,"Уведомления",notify?"Разрешены":"Разрешить",()->{try{if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},94319);else startActivity(new Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()).putExtra(android.provider.Settings.EXTRA_CHANNEL_ID,MagicCallScreening4319.CHANNEL));}catch(Exception e){toast("Откройте настройки уведомлений Android");}});
+        boolean contacts=checkSelfPermission(android.Manifest.permission.READ_CONTACTS)==android.content.pm.PackageManager.PERMISSION_GRANTED;
+        studioRow4317(perms,"Звонки из контактов",contacts?"Разрешены":"Разрешить",()->{if(checkSelfPermission(android.Manifest.permission.READ_CONTACTS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{android.Manifest.permission.READ_CONTACTS},94320);else toast("Разрешение уже предоставлено");});
+        LinearLayout state=card(content);JSONObject cache=MagicCallScreening4319.snapshot(this,account);JSONObject index=cache.optJSONObject("index");state.addView(text(enabled&&role&&notify&&index!=null?"Определитель активен":"Определитель не активирован",16,true));state.addView(muted("Номеров в локальном индексе: "+(index==null?0:index.length()),13));state.addView(muted("При звонке появится уведомление Мастер PRO. Нажмите на него, чтобы открыть клиента. На заблокированном экране данные скрыты. Всплывающий вид зависит от настроек телефона. Контакты телефона не добавляются в базу.",13));
+        state.addView(secondary("Обновить локальную базу",()->{publishCall4319();render();}));
+    }
     private final Runnable widgetUpdate490=()->publishWidgets490();
-    private void queueWidgets490(){try{if(!MagicLiveWidgets.installed(this))return;cloudHandler48.removeCallbacks(widgetUpdate490);cloudHandler48.postDelayed(widgetUpdate490,250);}catch(Exception e){android.util.Log.w("MagicWidgets","Cannot schedule widget refresh",e);}}
+    private void queueWidgets490(){queueCall4319();try{if(!MagicLiveWidgets.installed(this))return;cloudHandler48.removeCallbacks(widgetUpdate490);cloudHandler48.postDelayed(widgetUpdate490,250);}catch(Exception e){android.util.Log.w("MagicWidgets","Cannot schedule widget refresh",e);}}
     private void publishWidgets490(){
         if(!cloudAllowed48||!localReady48||blocked36||!MagicLiveWidgets.access(this)||!MagicLiveWidgets.installed(this))return;
         try{java.time.ZoneId zone=java.time.ZoneId.systemDefault();java.time.LocalDate today=java.time.LocalDate.now(zone);long from=today.atStartOfDay(zone).toInstant().toEpochMilli(),to=today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
@@ -7058,7 +7123,7 @@ public class MainActivity extends Activity {
             settingsRow39(accountGroup,4,"Синхронизация",cloudOwner48?"Автоматически · Firebase Firestore":"Назначенные заявки · Team Sync");
             LinearLayout g=settingsGroup39("Персонализация");
             settingsRow39(g,0,"Оформление","Тема и главный экран");
-            g=settingsGroup39("Управление"); settingsRow39(g,3,"Напоминания","Уведомления о заказах"); settingsRow39(g,3,"Распознавание речи","Magic Voice Intelligence · Whisper"); if(can48("ordersDelete"))settingsRow39(g,8,"Корзина","Заказы: "+trashOrders403().size()+" · Клиенты: "+clientCount411(true)); g=settingsGroup39("Данные и безопасность"); if(can48("backupExport")||can48("backupImport"))settingsRow39(g,4,"Резервное копирование","Создание и восстановление копий"); settingsRow39(g,5,"Безопасность","Защита и сохранность данных");
+            g=settingsGroup39("Управление"); settingsRow39(g,3,"Напоминания","Уведомления о заказах"); if(can48("clientsView"))settingsRow39(g,3,"Определитель клиентов","Magic Call Intelligence · только своя база"); settingsRow39(g,3,"Распознавание речи","Magic Voice Intelligence · Whisper"); if(can48("ordersDelete"))settingsRow39(g,8,"Корзина","Заказы: "+trashOrders403().size()+" · Клиенты: "+clientCount411(true)); g=settingsGroup39("Данные и безопасность"); if(can48("backupExport")||can48("backupImport"))settingsRow39(g,4,"Резервное копирование","Создание и восстановление копий"); settingsRow39(g,5,"Безопасность","Защита и сохранность данных");
             g=settingsGroup39("Информация"); settingsRow39(g,7,"О приложении","Версия и информация о программе"); return;
         }
         if(settings39.startsWith("tf496/")){tfPage();return;}
@@ -7070,6 +7135,7 @@ public class MainActivity extends Activity {
         if(settings39.equals("Синхронизация")){cloudSyncSettings49();return;}
         if(settings39.equals("Диагностика системы")){if(cloudOwner48)diagnosticScreen417();return;}
         if(settings39.equals("Облачное хранилище")){if(cloudOwner48)storageScreen413();return;}
+        if(settings39.equals("Определитель клиентов")){callSettings4319();return;}
         if(settings39.equals("Напоминания")){reminderSettings482();return;}
         if(settings39.equals("Распознавание речи")){sttSettings491();return;}
         if(settings39.equals("Корзина")){smartTrash4172();return;}
@@ -7259,6 +7325,7 @@ public class MainActivity extends Activity {
         int requestCode, int resultCode, Intent data) {
 
         super.onActivityResult(requestCode, resultCode, data);
+        if(requestCode==94318){if(cloudAllowed48&&"Определитель клиентов".equals(settings39)){queueCall4319();render();}return;}
         if(requestCode==84187){avatarResult187(resultCode,data);return;}
         if(requestCode==8417){String report=diagnosticExport417;diagnosticExport417="";if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&cloudOwner48&&!report.isEmpty()&&uid48.equals(diagnosticAccount417)){try(OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")){if(out==null)throw new IOException();out.write(report.getBytes(java.nio.charset.StandardCharsets.UTF_8));toast("Отчёт сохранён");}catch(Exception e){toast("Не удалось сохранить отчёт");}}return;}
         if(requestCode==MagicUpdate416.PICK){if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&cloudAllowed48&&cloudOwner48)inspectUpdate416(data.getData());return;}

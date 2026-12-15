@@ -13,14 +13,14 @@ assert a.get(ns + "usesCleartextTraffic") == "false"
 assert a.get(ns + "debuggable") != "true"
 for element in a:
     if element.tag in ("provider", "receiver", "service", "activity") and element.get(ns + "exported") == "true":
-        assert element.get(ns + "name") in (".MainActivity", ".MagicWidgetSettings") or element.get(ns + "permission") == "android.permission.BIND_JOB_SERVICE", element.attrib
+        assert element.get(ns + "name") in (".MainActivity", ".MagicWidgetSettings") or element.get(ns + "permission") == "android.permission.BIND_JOB_SERVICE" or (element.get(ns + "name") == ".MagicCallScreening4319" and element.get(ns + "permission") == "android.permission.BIND_SCREENING_SERVICE"), element.attrib
 for path in root.rglob("*"):
     if path.is_file() and ".git" not in path.parts and "build" not in path.parts:
         assert path.suffix.lower() not in (".p12", ".jks", ".keystore", ".pem", ".key"), path
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 179" in config and "versionName '4.31.8'" in config
+assert "versionCode 180" in config and "versionName '4.31.9'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -240,3 +240,16 @@ assert 'boolean canRelay=studioCard4317("actions")&&relayAllowed4314(o,account,e
 assert express.index('phone.addView(copy')<express.index('phone.addView(call')<express.index('phone.addView(share')<express.index('LinearLayout meta=horizontal()')
 assert 'deviceIcon.setBackground' not in express
 print('Clean Actions structural checks passed: 32dp tiles, 48dp touch targets, width-adaptive contacts, separate dropdown arrows, retained Relay visibility and existing guards.')
+
+# Call Intelligence: explicit opt-in, exact local match, never reject or record calls.
+call=(app/'src/main/java/com/masterpro/app/MagicCallScreening4319.java').read_text()
+assert 'respondToCall(details,new CallResponse.Builder().setDisallowCall(false).setRejectCall(false).setSilenceCall(false)' in call
+assert call.index('respondToCall(details')<call.index('MagicCallPolicy4319.number(handle')
+assert 'if(client==null)return;' in call and 'setVisibility(Notification.VISIBILITY_SECRET)' in call
+assert 'MagicSmartReminder.allowed(c,uid)' in call and 'rights.optBoolean("clientsView",false)' in call
+assert 'READ_CALL_LOG' not in (app/'src/main/AndroidManifest.xml').read_text() and 'SYSTEM_ALERT_WINDOW' not in (app/'src/main/AndroidManifest.xml').read_text()
+assert 'MagicCallScreening4319.enable(this,uid48,false)' in main and 'if(o==null||deleted401(o))continue;' in main
+assert 'private void queueWidgets490(){queueCall4319();' in main
+assert 'MagicCallPolicy4319.index(groups).get(hash)' in main
+assert 'MagicCallScreening4319.clear(this);MagicLiveWidgets.clear(this)' in main
+print('Call Intelligence structural checks passed: guarded role, exact local lookup, fail-open calls, no call log or overlay permission, scoped notification, logout cleanup.')
