@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 172" in config and "versionName '4.31.1'" in config
+assert "versionCode 173" in config and "versionName '4.31.2'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -169,3 +169,17 @@ assert 'adaptiveOrderText4311(refusalComment)' in main and 'adaptiveOrderText431
 assert 'scroll.setClipToPadding(false);scroll.addView(form)' in main
 assert 'target.setText(replace||old.isEmpty()?spoken:' in main
 print('Adaptive Text structural checks passed: unbounded visual lines, native measurement, top-aligned microphone, both order paths and comments.')
+
+# Virtual profiles are owner-only identities; do not conflate assignability and authentication.
+assert 'fields.put("virtual4312",true)' in main and 'fields.put("role","master")' in main
+assert 'if(tx.get(ref).exists())throw new IllegalStateException("UID collision")' in main
+assert 'if(assignable4312(user,licenses.get(user.getString("licenseHash"))))' in main
+assert 'if(!assignable4312(user,lic))continue;' in main
+assert 'return !virtual4312(u)&&l!=null' in main
+assert '&&active495(u,byId.get(u.getString("licenseHash")))' in main
+assert 'notifyMaster&&(!next.equals(prior)' in main and 'pushMaster4312(tx,target)' in main
+assert 'if(!virtual){masterInfo424(info,5,"Последнее подключение"' in main
+assert 'if(virtual&&!inArchive)' in main and 'commissionCard427(p,u)' in main
+assert 'openSettings39("tf496/master/"+u.getId())' in main
+assert 'virtual4312(account)' in main
+print('Virtual Master structural checks passed: stable IDs, owner creation, assignment, existing finance, archive, licensed-only chat and push gating.')
