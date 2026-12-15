@@ -5366,33 +5366,77 @@ public class MainActivity extends Activity {
         return target.exists()&&!virtual4312(target)&&"active".equals(target.getString("status"));
     }
     private boolean virtualBusy4312;
+    // 4.31.3: one branded, scrollable master editor instead of two system alerts.
     private void addMaster4312(){
-        if(!cloudOwner48||!cloudAllowed48)return;
-        dialog4().setTitle("Добавить мастера").setItems(new String[]{"Обычный · с приложением","Виртуальный · без приложения"},(d,w)->{if(w==0)createLicense48();else createVirtual4312();}).setNegativeButton("Отмена",null).show();
-    }
-    private void createVirtual4312(){
         if(!cloudOwner48||!cloudAllowed48||virtualBusy4312)return;
-        if(!hasInternet48()){toast("Для создания мастера нужен интернет");return;}
         final String account=uid48,route=settings39;
-        LinearLayout form=vertical();form.setPadding(dp(18),dp(4),dp(18),dp(4));
-        EditText name=new EditText(this),phone=new EditText(this),spec=new EditText(this);
-        for(EditText e:new EditText[]{name,phone,spec}){styleInput(e);e.setSingleLine(true);form.addView(e);}
-        name.setHint("Имя мастера *");phone.setHint("Телефон (необязательно)");phone.setInputType(android.text.InputType.TYPE_CLASS_PHONE);spec.setHint("Специализация (необязательно)");
-        AlertDialog dlg=dialog4().setTitle("Виртуальный мастер").setMessage("Без регистрации и лицензии. Заказы и финансы ведёт владелец. Процент настраивается в профиле.").setView(form).setNegativeButton("Отмена",null).setPositiveButton("Создать",null).create();dlg.show();
-        dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+        final Dialog dlg=new HapticDialog4231(this,darkMode?android.R.style.Theme_Material_NoActionBar:android.R.style.Theme_Material_Light_NoActionBar);
+        LinearLayout shell=vertical();shell.setBackgroundColor(BG);shell.setFocusableInTouchMode(true);
+        LinearLayout header=horizontal();header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(dp(8),dp(6),dp(12),dp(6));
+        Button cancel=action453("‹ Назад",()->{if(!virtualBusy4312)dlg.dismiss();});cancel.setTextColor(link456());header.addView(cancel,new LinearLayout.LayoutParams(-2,dp(48)));
+        TextView title=text("Добавить мастера",20,true);title.setGravity(Gravity.CENTER_VERTICAL);header.addView(title,new LinearLayout.LayoutParams(0,-2,1));shell.addView(header);
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);scroll.setVerticalScrollBarEnabled(false);
+        LinearLayout body=vertical();body.setPadding(dp(12),dp(4),dp(12),dp(12));scroll.addView(body,new ScrollView.LayoutParams(-1,-2));shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        body.addView(muted("Тип профиля",13));
+        LinearLayout types=horizontal();types.setGravity(Gravity.TOP);body.addView(types,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout ordinary=masterTypeCard4313(false),virtual=masterTypeCard4313(true);
+        LinearLayout.LayoutParams left=new LinearLayout.LayoutParams(0,-1,1);left.rightMargin=dp(4);types.addView(ordinary,left);
+        LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,-1,1);right.leftMargin=dp(4);types.addView(virtual,right);
+        LinearLayout explanation=card(body);TextView hint=muted("Выбери тип профиля мастера.",14);explanation.addView(hint);
+        LinearLayout form=section455(body,"Данные мастера",0);line454(form);
+        EditText name=masterField4313(form,"Имя мастера *","Указать имя",android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        EditText phone=masterField4313(form,"Телефон · необязательно","+7",android.text.InputType.TYPE_CLASS_PHONE);
+        EditText spec=masterField4313(form,"Специализация · необязательно","Например, ремонт ПК",android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        form.setVisibility(View.GONE);
+        LinearLayout footer=vertical();footer.setBackgroundColor(surface);footer.setPadding(dp(12),dp(4),dp(12),dp(8));shell.addView(footer);
+        final int[] choice={-1};
+        Button submit=button("Продолжить",()->{});submit.setEnabled(false);submit.setAlpha(.55f);footer.addView(submit,new LinearLayout.LayoutParams(-1,dp(48)));
+        final View[] controls={cancel,ordinary,virtual,name,phone,spec};
+        java.util.function.IntConsumer select=which->{
             if(!adminAlive495(account)||!route.equals(settings39)||virtualBusy4312)return;
+            choice[0]=which;masterTypeSelected4313(ordinary,which==0);masterTypeSelected4313(virtual,which==1);
+            form.setVisibility(which==1?View.VISIBLE:View.GONE);
+            hint.setText(which==1?"Без регистрации и лицензии. Заказы и финансы ведёшь ты. Комиссию можно настроить в профиле.":"Мастер работает в приложении. На следующем шаге создаётся лицензия.");
+            submit.setText(which==1?"Создать мастера":"Продолжить");submit.setEnabled(true);submit.setAlpha(1f);
+            if(which==0){View focus=dlg.getCurrentFocus();if(focus instanceof EditText){((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(focus.getWindowToken(),0);focus.clearFocus();}shell.requestFocus();}
+        };
+        ordinary.setOnClickListener(v->select.accept(0));virtual.setOnClickListener(v->select.accept(1));
+        submit.setOnClickListener(v->{
+            if(!adminAlive495(account)||!route.equals(settings39)||virtualBusy4312||choice[0]<0)return;
+            if(choice[0]==0){dlg.dismiss();createLicense48();return;}
+            if(!hasInternet48()){toast("Для создания мастера нужен интернет");return;}
             String n=name.getText().toString().trim(),ph=phone.getText().toString().trim(),sp=spec.getText().toString().trim();
             if(!MagicVirtualMaster4312.validName(n)){name.setError("Укажи имя (1–120 символов)");return;}
             if(ph.length()>120||sp.length()>2000){toast("Слишком длинное поле");return;}
             final String id=MagicVirtualMaster4312.newId();final DocumentReference ref=db48.collection("users").document(id);
             Map<String,Object> fields=new HashMap<>();fields.put("role","master");fields.put("status","active");fields.put("virtual4312",true);fields.put("displayName495",n);fields.put("phone495",ph);fields.put("specialty495",sp);fields.put("createdAt",FieldValue.serverTimestamp());
-            virtualBusy4312=true;dlg.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);dlg.setCancelable(false);dlg.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);
+            virtualBusy4312=true;setMasterFormBusy4313(dlg,controls,submit,true);
             db48.runTransaction(tx->{if(tx.get(ref).exists())throw new IllegalStateException("UID collision");tx.set(ref,fields);return null;}).addOnCompleteListener(t->{
                 virtualBusy4312=false;if(!adminAlive495(account)||!route.equals(settings39)){if(dlg.isShowing())dlg.dismiss();return;}
-                if(!t.isSuccessful()){dlg.setCancelable(true);dlg.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);dlg.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(true);toast("Не удалось создать профиль. Проверьте интернет и Firebase Rules.");return;}
+                if(!t.isSuccessful()){setMasterFormBusy4313(dlg,controls,submit,false);toast("Не удалось создать профиль. Проверьте интернет и Firebase Rules.");return;}
                 dlg.dismiss();toast("Виртуальный мастер создан. Настрой процент в профиле.");teamOpen496("master",id);
             });
         });
+        dlg.setContentView(shell);dlg.setCanceledOnTouchOutside(false);shell.requestFocus();dlg.show();
+        Window w=dlg.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(-1,-1);w.setStatusBarColor(BG);w.setNavigationBarColor(surface);w.getDecorView().setSystemUiVisibility(darkMode?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN|WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);}
+    }
+    private LinearLayout masterTypeCard4313(boolean virtual){
+        LinearLayout tile=vertical();tile.setGravity(Gravity.CENTER_HORIZONTAL);tile.setPadding(dp(8),dp(12),dp(8),dp(12));tile.setMinimumHeight(dp(118));tile.setFocusable(true);tile.setClickable(true);feedback47(tile);
+        FrameLayout icon=new FrameLayout(this);icon.setBackground(shape(studioSecondary423(),MagicDesign.INPUT_RADIUS));
+        View glyph=virtual?new NavIcon(2,BLUE):new MasterIcon424(6,BLUE);glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);icon.addView(glyph,new FrameLayout.LayoutParams(dp(24),dp(24),Gravity.CENTER));tile.addView(icon,new LinearLayout.LayoutParams(dp(42),dp(42)));
+        TextView label=text(virtual?"Виртуальный":"Обычный",15,true);label.setGravity(Gravity.CENTER);label.setPadding(0,dp(6),0,dp(2));tile.addView(label,new LinearLayout.LayoutParams(-1,-2));
+        TextView description=muted(virtual?"Без приложения":"С приложением",12);description.setGravity(Gravity.CENTER);tile.addView(description,new LinearLayout.LayoutParams(-1,-2));
+        tile.setContentDescription(virtual?"Виртуальный мастер, без приложения":"Обычный мастер, с приложением");masterTypeSelected4313(tile,false);return tile;
+    }
+    private void masterTypeSelected4313(LinearLayout tile,boolean selected){
+        GradientDrawable bg=shape(selected?studioSecondary423():surface,MagicDesign.CARD_RADIUS);bg.setStroke(dp(selected?2:1),selected?BLUE:MagicDesign.border(darkMode));tile.setBackground(bg);tile.setSelected(selected);((TextView)tile.getChildAt(1)).setTextColor(selected?BLUE:DARK);
+    }
+    private EditText masterField4313(LinearLayout form,String label,String hint,int type){
+        TextView caption=muted(label,13);caption.setPadding(0,dp(6),0,dp(3));form.addView(caption,new LinearLayout.LayoutParams(-1,-2));
+        EditText e=new EditText(this);e.setSingleLine(true);e.setInputType(type);e.setTextSize(studioText423(16));e.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));styleInput(e);e.setBackground(shape(MagicDesign.input(darkMode),MagicDesign.INPUT_RADIUS));e.setHint(hint);e.setContentDescription(label);e.setMinHeight(dp(48));form.addView(e,new LinearLayout.LayoutParams(-1,-2));return e;
+    }
+    private void setMasterFormBusy4313(Dialog dlg,View[] controls,Button submit,boolean busy){
+        dlg.setCancelable(!busy);for(View v:controls)v.setEnabled(!busy);submit.setEnabled(!busy);submit.setAlpha(busy?.55f:1f);submit.setText(busy?"Создаём профиль…":"Создать мастера");
     }
     private void linkVirtual4312(DocumentSnapshot u){
         if(!cloudOwner48||!cloudAllowed48||!virtual4312(u)||archived4241(u))return;

@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 173" in config and "versionName '4.31.2'" in config
+assert "versionCode 174" in config and "versionName '4.31.3'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -183,3 +183,11 @@ assert 'if(virtual&&!inArchive)' in main and 'commissionCard427(p,u)' in main
 assert 'openSettings39("tf496/master/"+u.getId())' in main
 assert 'virtual4312(account)' in main
 print('Virtual Master structural checks passed: stable IDs, owner creation, assignment, existing finance, archive, licensed-only chat and push gating.')
+
+# Virtual master editor uses the shared design tokens, not a system AlertDialog.
+master_ui=main.split('private void addMaster4312(){',1)[1].split('private void linkVirtual4312(',1)[0]
+for snippet in ('new HapticDialog4231(this,darkMode?', 'shell.setBackgroundColor(BG)', 'masterTypeCard4313(false)', 'masterTypeCard4313(true)', 'masterTypeSelected4313(virtual,which==1)', 'form.setVisibility(which==1?View.VISIBLE:View.GONE)', 'section455(body,"Данные мастера",0)', 'masterField4313(form,"Имя мастера *"', 'MagicDesign.INPUT_RADIUS', 'MagicDesign.CARD_RADIUS', 'SOFT_INPUT_ADJUST_RESIZE', 'shell.addView(footer)', 'if(choice[0]==0){dlg.dismiss();createLicense48();return;}', 'setMasterFormBusy4313(dlg,controls,submit,true)', 'setMasterFormBusy4313(dlg,controls,submit,false)', 'teamOpen496("master",id)', 'if(!adminAlive495(account)||!route.equals(settings39)||virtualBusy4312||choice[0]<0)return;'):
+    assert snippet in master_ui, snippet
+assert 'dialog4()' not in master_ui and 'AlertDialog' not in master_ui
+assert 'dlg.setCancelable(!busy)' in master_ui and 'submit.setEnabled(!busy)' in master_ui
+print('Virtual Master Design structural checks passed: branded selection, labelled fields, scrollable form, fixed footer and guarded save.')
