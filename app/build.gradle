@@ -3,20 +3,30 @@ plugins {
     id 'com.google.gms.google-services' version '4.4.4'
 }
 
+// CI can supply a validated, exact-input native cache. Local builds keep CMake fallback.
+def mpNativeDir = System.getenv('MP_NATIVE_DIR')
+if (mpNativeDir && !file("${mpNativeDir}/manifest.json").isFile()) {
+    throw new GradleException("Magic native cache manifest missing")
+}
+
 android {
     namespace 'com.masterpro.app'
     compileSdk 35
     ndkVersion "27.2.12479018"
-    externalNativeBuild { cmake { path file("src/main/cpp/CMakeLists.txt"); version "3.22.1" } }
+    if (!mpNativeDir) {
+        externalNativeBuild { cmake { path file("src/main/cpp/CMakeLists.txt"); version "3.22.1" } }
+    } else {
+        sourceSets { main { jniLibs.srcDir "${mpNativeDir}/jniLibs"; assets.srcDir "${mpNativeDir}/assets" } }
+    }
 
     defaultConfig {
         applicationId 'com.masterpro.app'
         minSdk 26
         targetSdk 34
-        versionCode 169
-        versionName '4.30.8'
+        versionCode 171
+        versionName '4.31.0'
         ndk { abiFilters 'arm64-v8a', 'x86_64', 'armeabi-v7a', 'x86' }
-        externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_static', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'; if (System.getenv('MP_WHISPER_SOURCE')) arguments "-DFETCHCONTENT_SOURCE_DIR_WHISPER_SRC=${System.getenv('MP_WHISPER_SOURCE')}"; targets 'mpvoice' } }
+        if (!mpNativeDir) { externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_static', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'; if (System.getenv('MP_WHISPER_SOURCE')) arguments "-DFETCHCONTENT_SOURCE_DIR_WHISPER_SRC=${System.getenv('MP_WHISPER_SOURCE')}"; targets 'mpvoice' } } }
     }
 
     signingConfigs {

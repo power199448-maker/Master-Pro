@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 169" in config and "versionName '4.30.8'" in config
+assert "versionCode 171" in config and "versionName '4.31.0'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -124,3 +124,33 @@ for snippet in ('header.addView(number','titleRow.addView(deviceIcon','copy.setB
     assert snippet in express, snippet
 assert express.index('if(!active)compactDates437') < express.index('if(completed458(o))smartWorks436')
 print('Crystal Design structural checks passed.')
+
+# Turbo Build: native settings and the standalone builder must agree.
+import json
+import sys
+sys.dont_write_bytecode = True
+import native_build439 as native439
+assert f'ndkVersion "{native439.NDK}"' in config
+assert f'version "{native439.CMAKE}"' in config
+assert f'minSdk {native439.MIN_SDK}' in config
+assert all(f"'{abi}'" in config for abi in native439.ABIS)
+assert native439.WHISPER in (app/'src/main/cpp/CMakeLists.txt').read_text()
+assert "MP_NATIVE_DIR" in config and 'if (!mpNativeDir)' in config and 'jniLibs.srcDir' in config
+assert '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON' in config
+assert 'org.gradle.caching=true' in (root/'gradle.properties').read_text()
+assert 'org.gradle.parallel=true' in (root/'gradle.properties').read_text()
+assert not (app/'src/main/res/drawable/masterpro_brand_splash.xml').exists()
+assert not (app/'src/main/res/drawable-nodpi/masterpro_launch_safe438.png').exists()
+print('Turbo Build structural checks passed: pinned toolchain, ABI compatibility, native fallback and Gradle cache.')
+
+# Compact client cards: unchanged identity, permission checks, lazy history and existing editor.
+client = main.split('private void clientCard4310(',1)[1].split('private void clientStat465(',1)[0]
+assert 'rows.add(parent->clientCard4310(parent,key))' in main
+assert 'clientPhones430(clientLive4310(key))' in main and 'expressSessionValid433(account,session)&&can48("clientsView")' in main
+assert '!deleted401(o)&&key.equals(clientKey(o))' in main
+assert 'if(selection)return;' in client and 'toggleClient411(key,false)' in client
+assert 'details.setVisibility(View.GONE)' in client and 'MagicClientExperience4310.PAGE_SIZE' in client
+assert 'balanceRight497("price")' in client and 'balanceLabel497(net,"reward")' in client
+assert 'expressIndex431(account,session,id,orderKey)' in client and 'key.equals(clientKey(fresh))' in client
+assert 'cloudOwner48&&can48("ordersCreate")' in client and 'editOrder(-1,seed)' in main
+print('Client Experience structural checks passed: permissions, current order identity, lazy history, contact selection and repeat order.')

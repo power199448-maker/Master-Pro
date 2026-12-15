@@ -132,7 +132,7 @@ public class MainActivity extends Activity {
     private List<String> navOrder191(){return MagicNavOrder.decode(navPrefs191().getString(navKey191(),""));}
     private List<String> tabs421(){return MagicNavOrder.pages(navOrder191());}
     private int navIndex191(String route){return tabs421().indexOf(navRoute186(route));}
-    private String neighbor191(String route,int step){return MagicNavOrder.neighbor(navOrder191(),navRoute186(route),step);}
+    
 
     private final Set<String> expanded421=new HashSet<>();
     private FrameLayout body421;
@@ -438,7 +438,7 @@ public class MainActivity extends Activity {
             float x=offset+direction*w;frame.set(x,0,x+w,h);c.drawBitmap(to,null,frame,paint);
         }
     }
-    private boolean beginSwipe471(int step,MotionEvent e){return beginSwipe192(step,e,false,null,root);}
+    
     private boolean beginSwipe192(int step,MotionEvent e,boolean fromChat,Dialog dlg,LinearLayout source){
         String origin=fromChat?"Чаты":navRoute186(page),route=gestureTarget194(origin,step);
         if(undoOrder!=null||route==null||source==null||!source.isAttachedToWindow()||!cloudAllowed48||blocked36||editing||!localReady48||(!cloudOwner48&&elapsed493()>=leaseDeadline493))return false;
@@ -605,7 +605,7 @@ public class MainActivity extends Activity {
     private void rememberScroll4(){if(!editing && mainScroll!=null && !renderedKey4.isEmpty())scroll4.put(renderedKey4,mainScroll.getScrollY());}
     private String search4(String value){return MagicSearch.normalize(value);}
     private String prettyPhone4(String value){String raw=value.trim(); if(!raw.matches("[+0-9() .-]+"))return raw; String n=normalizePhone(raw); if(n.length()==10 && !raw.startsWith("+"))n="7"+n; if(n.length()==11 && n.startsWith("7"))return "+7 ("+n.substring(1,4)+") "+n.substring(4,7)+"-"+n.substring(7,9)+"-"+n.substring(9);return raw;}
-    private String attentionPhone434(JSONObject o){ArrayList<String> numbers=phoneNumbers(o.optString("phone", ""));return numbers.isEmpty()?"Контакты не указаны":prettyPhone4(numbers.get(0));}
+    
     private String prettyPhones4(String value){ArrayList<String> out=new ArrayList<>();for(String n:phoneNumbers(value))out.add(prettyPhone4(n));return android.text.TextUtils.join("; ",out);}
     private AlertDialog.Builder dialog4(){return new AlertDialog.Builder(this,darkMode?R.style.MagicAlertDark:R.style.MagicAlertLight){
         @Override public AlertDialog create(){AlertDialog d=super.create();hapticAlert4231(d);dialogMotion47(d);if(!cloudOwner48)teamDialogs493.add(d);return d;}
@@ -717,7 +717,7 @@ public class MainActivity extends Activity {
         for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(deleted401(o))list.add(o);}
         list.sort((a,b)->Long.compare(b.optLong("deletedAt401"),a.optLong("deletedAt401")));return list;
     }
-    private void toggleTrash403(long id){if(!trashSelected403.add(id))trashSelected403.remove(id);render();}
+    
     private void restoreTrash403(Collection<Long> ids){
         final Set<Long> target=new LinkedHashSet<>(ids);if(target.isEmpty()||blocked36)return;
         dialog4().setTitle(target.size()==1?"Восстановить заказ?":"Восстановить выбранные заказы?")
@@ -736,7 +736,7 @@ public class MainActivity extends Activity {
     private int orderScroll;
     private void openFilter35(String f){push466();filter=f;searchQuery="";orderScroll=0;page="Заказы";warrantyScreen=false;prefs().edit().putString("filter34",f).apply();render();}
     private boolean matches35(JSONObject o,String f){return !deleted401(o) && (f.equals("Все заказы") || (f.equals("Сегодня")&&widgetToday490(o)) || (f.equals("Активные") && isActive(o.optString("status"))) || (f.equals("Требуют внимания") && staleDays(o)>=3) || f.equals(o.optString("status")));}
-    private int count35(String f){int n=0;for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(o!=null&&matches35(o,f))n++;}return n;}
+    
     private void copy35(JSONObject o){if(!cloudOwner48){String[] l={"Телефон","Адрес","Имя клиента","Весь заказ","Техническое заключение","Проделанные работы"};String all=orderNumber(o)+"\n"+o.optString("name")+"\n"+o.optString("phone")+"\n"+o.optString("address")+"\n"+o.optString("device")+": "+o.optString("problem")+"\n"+o.optString("status")+"\n"+o.optString("notes");if(balanceRight497("price"))all+="\nСтоимость: "+balanceMoney497(balanceValue497(o,"price"));if(balanceRight497("cost"))all+="\nРасходы: "+balanceMoney497(balanceValue497(o,"cost"));if(balanceRight497("reward"))all+="\nЗаработок: "+balanceMoney497(balanceValue497(o,"reward"));String report="ТЕХНИЧЕСКОЕ ЗАКЛЮЧЕНИЕ\n"+orderNumber(o)+" от "+o.optString("date")+"\nУстройство: "+o.optString("device")+"\nЗаявленная неисправность: "+o.optString("problem")+"\nСтатус: "+o.optString("status")+"\nВыполненные работы: "+o.optString("notes");if(balanceRight497("price"))report+="\nСтоимость: "+balanceMoney497(balanceValue497(o,"price"));String[] values={o.optString("phone"),o.optString("address"),o.optString("name"),all,report,o.optString("notes")};dialog4().setTitle("Копировать информацию").setItems(l,(d,w)->{if(w==0)copyPhone430(values[w]);else copyValue499(values[w]);}).show();return;}String[] labels={"Телефон","Адрес","Имя клиента","Весь заказ","Техническое заключение"};String[] values={o.optString("phone"),o.optString("address"),o.optString("name"),orderNumber(o)+"\n"+o.optString("name")+"\n"+o.optString("phone")+"\n"+o.optString("address")+"\n"+o.optString("device")+": "+o.optString("problem")+"\n"+o.optString("status")+"\n"+o.optString("notes")+"\n"+money(o.optDouble("price",0)),report37(o)};dialog4().setTitle("Копировать информацию").setItems(labels,(d,w)->{if(w==0){copyPhone430(values[w]);return;}((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText(labels[w],values[w]));toast("Скопировано");}).show();}
     private void reminder35(JSONObject o){if(!cloudAllowed48||blocked36||deleted401(o))return;final String account=uid48;long id=o.optLong("id");long existing=MagicSmartReminder.manualTime(this,id);EditText message=new EditText(this);styleInput(message);message.setHint("Текст напоминания");message.setText(prefs().getString("remText35_"+id,"Позвонить клиенту"));dialog4().setTitle("Напоминание "+orderNumber(o)).setView(message).setNegativeButton("Закрыть",null).setNeutralButton("Удалить",(d,w)->{if(account.equals(uid48)&&MagicSmartReminder.allowed(this,account)){ReminderReceiver.cancel(this,id);render();}}).setPositiveButton("Дата и время",(d,w)->{Calendar c=Calendar.getInstance();if(existing>System.currentTimeMillis())c.setTimeInMillis(existing);new DatePickerDialog(this,(v,y,m,day)->{c.set(y,m,day);new TimePickerDialog(this,(tv,h,min)->{c.set(Calendar.HOUR_OF_DAY,h);c.set(Calendar.MINUTE,min);c.set(Calendar.SECOND,0);c.set(Calendar.MILLISECOND,0);if(c.getTimeInMillis()<=System.currentTimeMillis()){toast("Выбери будущее время");return;}if(!account.equals(uid48)||!MagicSmartReminder.allowed(this,account)||navOrderIndex466(id)<0){toast("Заказ недоступен");return;}ReminderReceiver.set(this,id,c.getTimeInMillis(),message.getText().toString());if(android.os.Build.VERSION.SDK_INT>=31&&!((AlarmManager)getSystemService(ALARM_SERVICE)).canScheduleExactAlarms()){dialog4().setMessage("Для точного времени разреши будильники и напоминания в настройках Android.").setPositiveButton("Настройки",(a,b)->{try{startActivity(new Intent("android.settings.REQUEST_SCHEDULE_EXACT_ALARM",Uri.parse("package:"+getPackageName())));}catch(Exception ignored){}}).setNegativeButton("Позже",null).show();}if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},35);render();SharedPreferences rp=MagicSmartReminder.settings(this,account);toast(rp.getBoolean("enabled",true)&&rp.getBoolean("manual",true)?"Напоминание сохранено":"Сохранено · ручные напоминания отключены в настройках");},c.get(Calendar.HOUR_OF_DAY),c.get(Calendar.MINUTE),true).show();},c.get(Calendar.YEAR),c.get(Calendar.MONTH),c.get(Calendar.DAY_OF_MONTH)).show();}).show();}
     private void openReminder35(Intent intent){
@@ -1696,11 +1696,11 @@ public class MainActivity extends Activity {
         push466();originPage451=page;originClient451=selectedClient;detailOrder451=index;render();
     }
     private void closeOrder451(){if(!returnChat4141.isEmpty()&&!returnNew4141&&history466.size()<=returnDepth4141+1){if(!pop466()){detailOrder451=-1;render();}if(restoreChat4141())return;}if(pop466())return;detailOrder451=-1;page=originPage451.isEmpty()?"Заказы":originPage451;selectedClient=originClient451;editing=false;render();}
-    private void tint452(LinearLayout box){box.setBackground(shape(0xff193a70,16));}
+    
     private void white452(View v){if(v instanceof TextView){TextView t=(TextView)v;int c=t.getCurrentTextColor();t.setTextColor(c==RED?0xffffb8b2:c==MUTED?0xffc7d7ef:0xffffffff);}else if(v instanceof android.view.ViewGroup){android.view.ViewGroup g=(android.view.ViewGroup)v;for(int i=0;i<g.getChildCount();i++)white452(g.getChildAt(i));}}
     private void line452(LinearLayout p){View v=new View(this);v.setBackgroundColor(darkMode?0xff394353:0xffe4e9f0);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(1));lp.setMargins(0,dp(6),0,dp(6));p.addView(v,lp);}
     private String count452(int n){int a=n%100,b=n%10;return n+" "+(a>=11&&a<=14?"заказов":b==1?"заказ":b>=2&&b<=4?"заказа":"заказов");}
-    private void actions452(LinearLayout p,JSONObject o,int index){LinearLayout a=horizontal();if(!o.optString("phone").trim().isEmpty())quickAction(a,"Звонок",5,()->callClient(o.optString("phone")));if(o.optString("type").equals("Выезд на дом")&&!o.optString("address").trim().isEmpty())quickAction(a,"Карта",6,()->openAddress(o.optString("address")));quickAction(a,"Копия",8,()->copy35(o));quickAction(a,"Дубль",7,()->duplicateOrder(index));quickAction(a,"Напомнить",9,()->reminder35(o));p.addView(a);}
+    
     // 4.5.6 Apple Contacts: isolated order detail presentation.
     private int link456(){return studioAccent423==0?(darkMode?0xff64aaff:0xff007aff):BLUE;}
     private TextView center456(String value,int size,boolean bold){TextView t=text(value,size,bold);t.setGravity(Gravity.CENTER);return t;}
@@ -2384,10 +2384,7 @@ public class MainActivity extends Activity {
     }
 
     // Older orders have no recorded completion time; use their order date.
-    private boolean completedToday(JSONObject o, String today) {
-        Date date = effectiveDate441(o);
-        return date != null && today.equals(formatDate(date, "dd.MM.yyyy"));
-    }
+    
 
     private int refusalEditIndex = -2;
     private boolean refused(JSONObject o) { return "Отказ от ремонта".equals(o.optString("status")); }
@@ -2416,13 +2413,7 @@ public class MainActivity extends Activity {
         for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(monthOrder468(o,r)&&(!active||isActive(o.optString("status"))))n++;}
         return n;
     }
-    private TextView homeMoney444(LinearLayout parent,String label,double amount,int labelColor,int amountColor){
-        TextView l=text(label,13,false); l.setTextColor(labelColor); parent.addView(l,new LinearLayout.LayoutParams(-1,-2));
-        TextView v=text(money(amount),25,true); v.setTextColor(amountColor);
-        v.setMaxLines(2); v.setEllipsize(null);
-        v.setAutoSizeTextTypeUniformWithConfiguration(10,25,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-        parent.addView(v,new LinearLayout.LayoutParams(-1,dp(42))); return v;
-    }
+    
 
     private TextView dailyAverage476;
     private void dashboard() {
@@ -2459,11 +2450,7 @@ public class MainActivity extends Activity {
     private long effectiveTime441(JSONObject o){Date d=effectiveDate441(o);return d==null?Long.MIN_VALUE:d.getTime();}
     private String effectiveLabel441(JSONObject o){Date d=effectiveDate441(o);return d==null?o.optString("date"):formatDate(d,"dd.MM.yyyy HH:mm");}
     // Display the original order date separately from its saved closing time.
-    private String orderDateLabel4243(JSONObject o){
-        Date d=parseDate(o.optString("date"));
-        if(d==null){long t=o.optLong("createdAt",0);if(t>0)d=new Date(t);}
-        return d==null?"Дата не указана":formatDate(d,"dd.MM.yyyy HH:mm");
-    }
+    
     private void addClosure4243(LinearLayout parent,JSONObject o,int inset,boolean centered){
         if(!MagicClosure4243.isClosed(o.optString("status")))return;
         long t=o.optLong("completedAt",0);
@@ -2479,7 +2466,7 @@ public class MainActivity extends Activity {
         return d == null ? Long.MIN_VALUE : d.getTime();
     }
 
-    private long orderDate457(JSONObject o){Date d=parseDate(o.optString("date"));return d==null?creation392(o):d.getTime();}
+    
     private void fillRecentHome392(){
         long[] r=monthRange468(); ArrayList<Integer> indices=new ArrayList<>();
         for(int i=0;i<orders.length();i++)if(monthOrder468(orders.optJSONObject(i),r))indices.add(i);
@@ -2494,7 +2481,7 @@ public class MainActivity extends Activity {
         if(rows.isEmpty())rows.add(p->{LinearLayout c=card(p);c.setGravity(Gravity.CENTER);c.setPadding(dp(12),dp(20),dp(12),dp(20));View icon=new HomeIcon393(5,GREEN);icon.setBackground(shape(darkMode?0xff203d30:0xffe5f3e9,32));c.addView(icon,new LinearLayout.LayoutParams(dp(56),dp(56)));c.addView(center456("Всё под контролем!",20,true));c.addView(center456("В этом месяце пока нет заказов.\nУдачного рабочего месяца!",14,false));});
         rows41(recentHome392,rows,"");
     }
-    private void homeGroup457(ArrayList<java.util.function.Consumer<LinearLayout>> rows,String label,ArrayList<Integer> indices){if(indices.isEmpty())return;rows.add(p->{TextView t=muted(label,13);t.setPadding(dp(4),dp(12),0,dp(4));p.addView(t);});for(int index:indices)rows.add(p->homeOrder457(p,index));}
+    
     private TextView orderStatusChip4143(String status){
         int color=statusColor(status);
         TextView chip=text(status+" ▾",11,true);
@@ -2513,11 +2500,7 @@ public class MainActivity extends Activity {
     }
 
     private String homeDateText393(){String d=new SimpleDateFormat("EEEE, d MMMM",new Locale("ru","RU")).format(new Date());return d.substring(0,1).toUpperCase(new Locale("ru","RU"))+d.substring(1);}
-    private void homeTile393(LinearLayout row,String label,int count,int kind,String filterKey){
-        LinearLayout tile=vertical();tile.setBackground(shape(surface,12));tile.setPadding(dp(9),dp(6),dp(9),dp(6));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(tile,p);
-        LinearLayout top=horizontal();top.setGravity(Gravity.CENTER_VERTICAL);top.addView(new HomeIcon393(kind,kind==5?GREEN:BLUE),new LinearLayout.LayoutParams(dp(20),dp(20)));top.addView(muted(label,12),new LinearLayout.LayoutParams(0,-2,1));tile.addView(top);
-        LinearLayout bottom=horizontal();bottom.setGravity(Gravity.CENTER_VERTICAL);bottom.addView(text(String.valueOf(count),21,true),new LinearLayout.LayoutParams(0,-2,1));bottom.addView(new HomeIcon393(8,MUTED),new LinearLayout.LayoutParams(dp(20),dp(20)));tile.addView(bottom);tile.setOnClickListener(v->openFilter35(filterKey));
-    }
+    
     private class HomeIcon393 extends View {
         final int kind,color; final Paint pen=new Paint(3); HomeIcon393(int kind,int color){super(MainActivity.this);this.kind=kind;this.color=color;}
         @Override protected void onDraw(Canvas c){super.onDraw(c);c.save();float z=Math.min(getWidth(),getHeight())/24f;c.translate((getWidth()-24*z)/2,(getHeight()-24*z)/2);c.scale(z,z);pen.setColor(color);pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(1.6f);pen.setStrokeCap(Paint.Cap.ROUND);pen.setStrokeJoin(Paint.Join.ROUND);
@@ -2828,7 +2811,7 @@ public class MainActivity extends Activity {
     }
 
     private void showOrder(LinearLayout parent, int index) { JSONObject o=orders.optJSONObject(index);if(o!=null&&deleted401(o))archived401(parent,o);else showCompactOrder391(parent,index); }
-    private void showOrderDetails391(LinearLayout parent,int index){showOrderInternal391(parent,index,true);}
+    
     private void showOrderInternal391(LinearLayout parent, int index, boolean compactDetails) {
         JSONObject o = orders.optJSONObject(index);
         if (o == null) return;
@@ -3524,13 +3507,10 @@ public class MainActivity extends Activity {
     }
     private class AccentIcon455 extends View {final int k;final Paint p=new Paint(3);AccentIcon455(int k){super(MainActivity.this);this.k=k;}protected void onDraw(Canvas c){super.onDraw(c);c.save();c.translate(getWidth()/2f,getHeight()/2f);float z=Math.min(getWidth(),getHeight())/36f;c.scale(z,z);p.setColor(accent455(k));p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.7f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);if(k==0){c.drawCircle(0,-5,4,p);c.drawArc(-9,1,9,16,180,180,false,p);}else if(k==1){c.drawCircle(0,-3,6,p);c.drawCircle(0,-3,2,p);c.drawLine(-5,1,0,9,p);c.drawLine(5,1,0,9,p);}else if(k==2){c.drawLine(-7,8,3,-2,p);c.drawArc(-1,-10,10,1,0,270,false,p);c.drawLine(3,-2,8,-7,p);}else if(k==3){c.drawRoundRect(-10,-7,10,7,2,2,p);c.drawRoundRect(3,-3,11,3,1,1,p);}else if(k==4){c.drawCircle(0,0,9,p);c.drawLine(0,-5,0,0,p);c.drawLine(0,0,4,3,p);}else{c.drawCircle(0,0,9,p);c.drawLine(-4,0,4,0,p);}c.restore();}}
     private Button button455(String label,Runnable action){Button b=secondary(label,action);b.setBackground(shape(soft455(0),10));b.setMinHeight(dp(48));b.setGravity(Gravity.CENTER);return b;}
-    private void pair455(LinearLayout row,View v){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(3),dp(4),dp(3),dp(4));row.addView(v,lp);}
-    private void value455(LinearLayout p,String label,String value){if(value.trim().isEmpty())return;line454(p);p.addView(muted(label,13));p.addView(text(value,16,false));}
+    
+    
     private void line454(LinearLayout p){View v=new View(this);v.setBackgroundColor(darkMode?0xff394353:0xffe4e9f0);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(1));lp.setMargins(0,dp(3),0,dp(3));p.addView(v,lp);}
-    private LinearLayout section453(LinearLayout parent,String label){
-        if(!label.isEmpty()){TextView h=text(label,15,true);h.setTextColor(BLUE);h.setPadding(dp(8),dp(12),0,dp(4));parent.addView(h);}
-        LinearLayout c=card(parent);c.setPadding(dp(12),dp(6),dp(12),dp(6));return c;
-    }
+    
     private Button action453(String label,Runnable action){Button b=secondary(label,action);b.setBackgroundColor(android.graphics.Color.TRANSPARENT);b.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);b.setPadding(dp(8),0,dp(8),0);b.setMinHeight(dp(48));b.setLayoutParams(new LinearLayout.LayoutParams(-1,-2));return b;}
     private EditText field453(LinearLayout parent,String label,String value){
         if(parent.getChildCount()>0)line454(parent);TextView l=muted(label,12);parent.addView(l);EditText e=new EditText(this);e.setTextSize(16);e.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));e.setTextColor(DARK);e.setHintTextColor(MUTED);e.setHint("Указать");e.setText(value);e.setBackground(shape(darkMode?0xff30353e:0xfff4f5f8,9));e.setPadding(dp(10),dp(9),dp(10),dp(9));e.setMinHeight(dp(48));parent.addView(e,new LinearLayout.LayoutParams(-1,-2));if(Arrays.asList("Неисправность","Список проделанных работ","Комментарий").contains(label))voiceButton43(parent,e);return e;
@@ -4183,9 +4163,9 @@ public class MainActivity extends Activity {
         final String[] words180=MagicSearch.words(q);final String phoneQuery180=MagicSearch.phoneQuery(q);
         ArrayList<Map.Entry<String,ArrayList<Integer>>> sorted44=new ArrayList<>(clientGroups().entrySet());
         final int mode44=clientSort44();final java.text.Collator collator44=java.text.Collator.getInstance(new Locale("ru","RU"));
-        Map<String,Long> dates44=new HashMap<>();Map<String,Double> revenues44=new HashMap<>();Map<String,String> names44=new HashMap<>();
-        for(Map.Entry<String,ArrayList<Integer>> e:sorted44){dates44.put(e.getKey(),clientDate44(e.getValue()));revenues44.put(e.getKey(),clientRevenue(e.getValue()));JSONObject o=orders.optJSONObject(e.getValue().get(0));names44.put(e.getKey(),o==null?"":o.optString("name"));}
-        sorted44.sort((a,b)->{String x=a.getKey(),y=b.getKey();int c;switch(mode44/2){case 0:c=collator44.compare(names44.get(x),names44.get(y));break;case 1:c=Long.compare(dates44.get(y),dates44.get(x));break;case 2:c=Integer.compare(b.getValue().size(),a.getValue().size());break;default:c=Double.compare(revenues44.get(y),revenues44.get(x));}if(mode44%2==1)c=-c;return c==0?x.compareTo(y):c;});
+        Map<String,Integer> counts44=new HashMap<>();Map<String,Long> dates44=new HashMap<>();Map<String,Double> revenues44=new HashMap<>();Map<String,String> names44=new HashMap<>();
+        for(Map.Entry<String,ArrayList<Integer>> e:sorted44){ArrayList<Integer> live=clientLive4310(e.getKey());dates44.put(e.getKey(),clientDate44(live));revenues44.put(e.getKey(),clientRevenue(live));counts44.put(e.getKey(),live.size());JSONObject o=orders.optJSONObject(live.isEmpty()?e.getValue().get(0):live.get(0));names44.put(e.getKey(),o==null?"":o.optString("name"));}
+        sorted44.sort((a,b)->{String x=a.getKey(),y=b.getKey();int c;switch(mode44/2){case 0:c=collator44.compare(names44.get(x),names44.get(y));break;case 1:c=Long.compare(dates44.get(y),dates44.get(x));break;case 2:c=Integer.compare(counts44.get(y),counts44.get(x));break;default:c=Double.compare(revenues44.get(y),revenues44.get(x));}if(mode44%2==1)c=-c;return c==0?x.compareTo(y):c;});
         for (Map.Entry<String, ArrayList<Integer>> entry : sorted44) {
 
             String key = entry.getKey();
@@ -4195,9 +4175,6 @@ public class MainActivity extends Activity {
             JSONObject o = orders.optJSONObject(ids.get(0));
 
             if (o == null) continue;
-
-            String name = o.optString("name");
-            String phone = o.optString("phone");
 
             boolean matches = q.isEmpty();
 
@@ -4223,23 +4200,96 @@ public class MainActivity extends Activity {
             if (!matches) continue;
 
             visibleClients411.add(key);
-            rows.add(parent->{ LinearLayout c = card(parent); c.setPadding(dp(14),dp(studioPad423(12)),dp(14),dp(studioPad423(12)));
-            LinearLayout row = horizontal();
-            if(selectingClients411()){CheckBox check=new CheckBox(this);check.setChecked(selectedClients411.contains(key));row.addView(check);check.setOnClickListener(v->toggleClient411(key,false));if(selectedClients411.contains(key))c.setBackground(shape(darkMode?0xff263e61:0xffe5ecfa,12));}
-
-            LinearLayout details=vertical();String address=o.optString("address").trim();String title=!name.trim().isEmpty()?name:!address.isEmpty()?address:!phone.trim().isEmpty()?prettyPhones4(phone):"Клиент без контактов";
-            details.addView(text(title,16,true));details.addView(muted(count452(ids.size())+" · "+formatDate(new Date(dates44.get(key)),"dd.MM.yyyy"),12));row.addView(details,new LinearLayout.LayoutParams(0,-2,1));TextView revenue=text(balanceLabel497(revenues44.get(key),"reward"),14,true);revenue.setTextColor(GREEN);row.addView(revenue);row.addView(muted(" ›",20));c.addView(row);
-            c.setOnLongClickListener(v->{toggleClient411(key,false);return true;});
-            c.setOnClickListener(v -> {
-                if(selectingClients411()){toggleClient411(key,false);return;}
-                hideKeyboard();
-                push466();selectedClient = key;
-                render();
-            });
-            });
+            rows.add(parent->clientCard4310(parent,key));
         }
 
         rows41(list,rows,"Клиенты не найдены");
+    }
+
+    // Crystal client cards: use existing client identity and permissions, never snapshot indices in actions.
+    private ArrayList<Integer> clientLive4310(String key){
+        ArrayList<Integer> live=new ArrayList<>(),group=clientGroups().get(key);
+        if(group!=null)for(int i:group){JSONObject o=orders.optJSONObject(i);if(o!=null&&!deleted401(o)&&key.equals(clientKey(o)))live.add(i);}
+        live.sort((a,b)->MagicClientExperience4310.compare(effectiveTime441(orders.optJSONObject(a)),a,effectiveTime441(orders.optJSONObject(b)),b));
+        return live;
+    }
+    private boolean clientAccess4310(String account,int session,String key){
+        return expressSessionValid433(account,session)&&can48("clientsView")&&!clientDeleted411(key)&&clientGroups().containsKey(key)&&page.equals("Клиенты")&&selectedClient.isEmpty()&&!editing&&detailOrder451<0;
+    }
+    private boolean clientAction4310(String account,int session,String key){
+        if(!clientAccess4310(account,session,key)){toast("Клиент недоступен или обновился");return false;}
+        if(selectingClients411()){toggleClient411(key,false);return false;}
+        return true;
+    }
+    private void clientContact4310(String account,int session,String key,boolean copy){
+        if(!clientAction4310(account,session,key))return;
+        ArrayList<String> numbers=phoneNumbers(clientPhones430(clientLive4310(key)));
+        if(numbers.isEmpty()){toast("Телефон не указан");return;}
+        java.util.function.Consumer<String> action=n->{
+            if(!clientAction4310(account,session,key))return;
+            if(!phoneNumbers(clientPhones430(clientLive4310(key))).contains(n)){toast("Номер изменился");return;}
+            if(copy)copyPhone430(n);else callClient(n);
+        };
+        if(numbers.size()==1){action.accept(numbers.get(0));return;}
+        String[] choices=numbers.toArray(new String[0]);dialog4().setTitle(copy?"Копировать номер":"Выберите телефон").setItems(choices,(d,i)->action.accept(choices[i])).setNegativeButton("Отмена",null).show();
+    }
+    private void clientRepeat4310(String account,int session,String key){
+        if(!clientAction4310(account,session,key)||!cloudOwner48||!can48("ordersCreate"))return;
+        ArrayList<Integer> live=clientLive4310(key);if(live.isEmpty()){toast("Нет доступных заказов клиента");return;}
+        JSONObject latest=orders.optJSONObject(live.get(0));
+        try{JSONObject seed=new JSONObject();seed.put("name",latest.optString("name"));seed.put("address",latest.optString("address"));seed.put("phone",clientPhones430(live));hideKeyboard();editOrder(-1,seed);}catch(Exception e){toast("Не удалось открыть заказ");}
+    }
+    private FrameLayout clientPhoneButton4310(int icon,String label,Runnable action){
+        FrameLayout b=new FrameLayout(this);b.setBackground(shape(studioSecondary423(),9));b.addView(new NavIcon(icon,BLUE),new FrameLayout.LayoutParams(dp(19),dp(19),Gravity.CENTER));b.setContentDescription(label);b.setFocusable(true);b.setOnClickListener(v->action.run());feedback47(b);return b;
+    }
+    private void clientCard4310(LinearLayout parent,String key){
+        ArrayList<Integer> ids=clientGroups().get(key);if(ids==null||ids.isEmpty()||clientDeleted411(key))return;
+        ArrayList<Integer> live=clientLive4310(key);JSONObject o=orders.optJSONObject(live.isEmpty()?ids.get(0):live.get(0));if(o==null)return;
+        final String account=uid48;final int session=expressSession433;
+        final boolean selection=selectingClients411();
+        LinearLayout c=card(parent);c.setPadding(dp(10),dp(8),dp(10),dp(8));
+        LinearLayout.LayoutParams cp=(LinearLayout.LayoutParams)c.getLayoutParams();cp.topMargin=dp(2);cp.bottomMargin=dp(2);c.setLayoutParams(cp);
+        if(selection&&selectedClients411.contains(key))c.setBackground(shape(studioSecondary423(),MagicDesign.CARD_RADIUS));
+        View.OnClickListener open=v->{if(!clientAction4310(account,session,key))return;hideKeyboard();push466();selectedClient=key;render();};
+        View.OnLongClickListener hold=v->{if(clientAccess4310(account,session,key)){toggleClient411(key,false);return true;}return false;};
+        c.setOnClickListener(open);c.setOnLongClickListener(hold);
+        LinearLayout header=horizontal();header.setGravity(Gravity.CENTER_VERTICAL);
+        if(selection){CheckBox check=new CheckBox(this);check.setChecked(selectedClients411.contains(key));header.addView(check);check.setOnClickListener(v->{if(clientAccess4310(account,session,key))toggleClient411(key,false);});}
+        String name=o.optString("name").trim(),address=o.optString("address").trim(),all=clientPhones430(live);
+        ArrayList<String> numbers=phoneNumbers(all);String title=MagicClientExperience4310.title(name,address,numbers.isEmpty()?"":prettyPhone4(numbers.get(0)));
+        LinearLayout titleBox=vertical();TextView titleView=compactText437(title,15,true);titleBox.addView(titleView);
+        if(!address.isEmpty()&&!address.equalsIgnoreCase(title))titleBox.addView(compactMuted437(address,12));
+        header.addView(titleBox,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout amount=vertical();amount.setGravity(Gravity.END);amount.setPadding(dp(6),0,0,0);
+        double net=clientRevenue(live);TextView sum=compactText437(balanceLabel497(net,"reward"),14,true);sum.setTextColor(balanceRight497("reward")&&Double.isFinite(net)?(net<0?RED:GREEN):MUTED);amount.addView(sum);amount.addView(compactMuted437("Чистый доход",10));header.addView(amount,new LinearLayout.LayoutParams(-2,-2));header.addView(compactMuted437(" ›",18));c.addView(header);header.setOnClickListener(open);header.setOnLongClickListener(hold);
+        if(!numbers.isEmpty()){
+            LinearLayout phone=expressInfo431(c,new NavIcon(5,BLUE),prettyPhone4(numbers.get(0))+(numbers.size()>1?"  +"+(numbers.size()-1):""),14,true);((TextView)phone.getChildAt(1)).setTextColor(BLUE);
+            if(!selection){for(int i=0;i<2;i++){final boolean copy=i==0;FrameLayout action=clientPhoneButton4310(copy?7:5,copy?"Копировать телефон":"Позвонить",()->clientContact4310(account,session,key,copy));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(44),dp(44));lp.leftMargin=dp(3);phone.addView(action,lp);}}
+            phone.setOnClickListener(open);phone.setOnLongClickListener(hold);
+        }else c.addView(compactMuted437("Телефон не указан",12));
+        LinearLayout meta=horizontal();meta.setGravity(Gravity.CENTER_VERTICAL);meta.setPadding(0,dp(3),0,dp(3));
+        meta.addView(compactMuted437(count452(live.size()),12),new LinearLayout.LayoutParams(0,-2,1));long date=clientDate44(live);meta.addView(compactMuted437(date>0?"Последний: "+formatDate(new Date(date),"dd.MM.yyyy"):"Нет даты обращения",12));c.addView(meta);meta.setOnClickListener(open);meta.setOnLongClickListener(hold);
+        if(selection)return;
+        line454(c);
+        LinearLayout toggle=horizontal();toggle.setGravity(Gravity.CENTER_VERTICAL);toggle.setMinimumHeight(dp(44));toggle.setPadding(dp(6),0,dp(6),0);toggle.setBackground(shape(studioSecondary423(),9));toggle.setFocusable(true);
+        TextView label=compactText437("История обслуживания · "+live.size(),13,true);label.setTextColor(BLUE);toggle.addView(label,new LinearLayout.LayoutParams(0,-2,1));TextView arrow=compactText437("⌄",18,true);arrow.setTextColor(BLUE);toggle.addView(arrow);c.addView(toggle);
+        LinearLayout details=vertical();details.setVisibility(View.GONE);c.addView(details);
+        toggle.setContentDescription("Раскрыть историю обслуживания");
+        toggle.setOnClickListener(v->{if(!clientAction4310(account,session,key))return;boolean show=details.getVisibility()!=View.VISIBLE;details.removeAllViews();if(show)clientHistory4310(details,account,session,key,MagicClientExperience4310.PAGE_SIZE);details.setVisibility(show?View.VISIBLE:View.GONE);arrow.setText(show?"⌃":"⌄");toggle.setContentDescription(show?"Свернуть историю обслуживания":"Раскрыть историю обслуживания");});feedback47(toggle);
+    }
+    private void clientHistory4310(LinearLayout details,String account,int session,String key,int limit){
+        details.removeAllViews();ArrayList<Integer> live=clientLive4310(key);int end=Math.min(limit,live.size());
+        if(end==0)details.addView(compactMuted437("Нет доступных заказов",12));
+        for(int pos=0;pos<end;pos++){
+            JSONObject o=orders.optJSONObject(live.get(pos));if(o==null)continue;
+            final long id=o.optLong("id",-1);final String orderKey=orderKey432(o);
+            LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);row.setMinimumHeight(dp(44));row.setPadding(dp(5),dp(4),dp(5),dp(4));
+            LinearLayout left=vertical();String[] fault=MagicExpress431.fault(o.optString("device"),o.optString("problem"));left.addView(compactText437(fault[0],13,true));long t=effectiveTime441(o);left.addView(compactMuted437((t>0?formatDate(new Date(t),"dd.MM.yyyy"):"Дата не указана")+" · "+o.optString("status"),11));row.addView(left,new LinearLayout.LayoutParams(0,-2,1));
+            if(balanceRight497("price")&&(completed458(o)||refused(o))){TextView price=compactText437(balanceLabel497(balanceValue497(o,"price"),"price"),12,true);price.setTextColor(GREEN);price.setPadding(dp(4),0,0,0);row.addView(price);}row.addView(compactMuted437(" ›",16));
+            row.setFocusable(true);row.setOnClickListener(v->{if(!clientAction4310(account,session,key))return;int i=expressIndex431(account,session,id,orderKey);JSONObject fresh=orders.optJSONObject(i);if(i<0||fresh==null||deleted401(fresh)||!key.equals(clientKey(fresh))){toast("Заказ недоступен или обновился");return;}hideKeyboard();openOrder451(i);});details.addView(row);if(pos+1<end)line454(details);
+        }
+        if(end<live.size())details.addView(action453("Показать ещё · "+(live.size()-end),()->{if(clientAction4310(account,session,key))clientHistory4310(details,account,session,key,MagicClientExperience4310.nextLimit(limit));}));
+        if(cloudOwner48&&can48("ordersCreate")&&!live.isEmpty())details.addView(action453("+ Новый заказ для клиента",()->clientRepeat4310(account,session,key)));
     }
 
     private void clientStat465(LinearLayout parent,String label,String value,int kind,int color){
@@ -4565,16 +4615,7 @@ public class MainActivity extends Activity {
         return new long[]{start, end};
     }
 
-    private boolean inPeriod(String value, long[] range) {
-
-        if (period.equals("Всё время")) return true;
-
-        Date d = parseDate(value);
-
-        return d != null &&
-            d.getTime() >= range[0] &&
-            d.getTime() < range[1];
-    }
+    
 
     private void choosePeriod() {
 
@@ -4715,16 +4756,9 @@ public class MainActivity extends Activity {
     }
     private long bucketKey42(long time,int unit){Calendar c=Calendar.getInstance();c.setTimeInMillis(startOfDay(time));if(unit==Calendar.HOUR_OF_DAY){Calendar a=Calendar.getInstance();a.setTimeInMillis(time);c.set(Calendar.HOUR_OF_DAY,a.get(Calendar.HOUR_OF_DAY));}else if(unit==Calendar.MONTH)c.set(Calendar.DAY_OF_MONTH,1);else if(unit==Calendar.YEAR)c.set(Calendar.DAY_OF_YEAR,1);return c.getTimeInMillis();}
     private void bucket42(TreeMap<Long,double[]> map,Date d,int unit,double income,double cost){if(map==null||d==null)return;long key=bucketKey42(d.getTime(),unit);double[] v=map.get(key);if(v==null){v=new double[2];map.put(key,v);}v[0]+=income;v[1]+=cost;}
-    private long[] previous42(long[] r){if(period.equals("Всё время"))return null;Calendar c=Calendar.getInstance();c.setTimeInMillis(r[0]);if(period.equals("Месяц"))c.add(Calendar.MONTH,-1);else if(period.equals("Год"))c.add(Calendar.YEAR,-1);else if(period.equals("Неделя"))c.add(Calendar.DAY_OF_YEAR,-7);else if(period.equals("Сегодня"))c.add(Calendar.DAY_OF_YEAR,-1);else {Calendar end=Calendar.getInstance();end.setTimeInMillis(r[1]);int days=0;while(c.before(end)&&days<36600){c.add(Calendar.DAY_OF_YEAR,1);days++;}c.setTimeInMillis(r[0]);c.add(Calendar.DAY_OF_YEAR,-days);}return new long[]{c.getTimeInMillis(),r[0]};}
+    
     private void financeInfo42(int undated){if(!cloudOwner48){dialog4().setTitle("Как считаются финансы").setMessage("Средний чек: чистый заработок за выбранный период / количество выполненных заказов. При отсутствии выполненных заказов — 0 ₽. Заработок — вознаграждение по условиям сотрудничества. При гибкой ставке сначала из суммы каждого заказа вычитаются его расходы, затем ставка выбирается по чистому доходу и применяется ко всей этой сумме. Порог включается в новую ставку. Текущие условия не меняют условия уже закрытых заказов. Неподтверждённые суммы не заменяются нулём.").setPositiveButton("Закрыть",null).show();return;}dialog4().setTitle("Как считаются финансы").setMessage("Выручка: выполненные заказы и оплаченные отказы. Расходы по заказам учитываются независимо от статуса. Удалённые заказы исключены. Период определяется датой завершения или отказа; для активных заказов — датой заказа. Налоги учитываются при внесении в расходы. Не дублируйте расходы по заказам. Средний чек: чистый заработок за выбранный период / количество выполненных заказов. При отсутствии выполненных заказов — 0 ₽. Вознаграждения мастеров вычитаются из заработка владельца. Общие дополнительные расходы относятся к владельцу, не распределяются между мастерами. Средний чек учитывает все составляющие чистого заработка за выбранный период, включая дополнительные расходы и оплаченные отказы. График включает только записи с корректной датой."+(undated>0?"\nЗаказов без даты: "+undated+" (учитываются за всё время).":"")).setPositiveButton("Закрыть",null).show();}
-    private void financePeriod42(){
-        LinearLayout p=vertical();p.setPadding(dp(4),dp(6),dp(4),dp(4));content.addView(p);
-        LinearLayout row=horizontal();row.setPadding(dp(3),dp(3),dp(3),dp(3));row.setBackground(shape(darkMode?0xff38383a:0xffe5e5ea,24));
-        for(String key:new String[]{"Сегодня","Неделя","Месяц","Год","Всё время"}){
-            boolean selected=period.equals(key);TextView t=center456(key.equals("Всё время")?"Всё":key,12,selected);t.setTextColor(selected?(darkMode?0xff64aaff:0xff28569a):MUTED);if(selected)t.setBackground(shape(surface,20));t.setMaxLines(1);t.setAutoSizeTextTypeUniformWithConfiguration(9,12,1,android.util.TypedValue.COMPLEX_UNIT_SP);row.addView(t,new LinearLayout.LayoutParams(0,dp(38),1));t.setContentDescription(key);t.setOnClickListener(v->{period=key;savePeriod();render();});}
-        p.addView(row);long[] r=periodRange();String dates=period.equals("Всё время")?"Весь период":formatDate(new Date(r[0]),"dd.MM.yyyy")+(r[1]-r[0]<=86400000L?"":" — "+formatDate(new Date(r[1]-1),"dd.MM.yyyy"));
-        LinearLayout calendar=horizontal();calendar.setGravity(Gravity.CENTER);calendar.addView(new HomeIcon393(7,MUTED),new LinearLayout.LayoutParams(dp(18),dp(18)));TextView label=center456(dates+"  ▾",12,false);label.setTextColor(MUTED);calendar.addView(label);calendar.setMinimumHeight(dp(44));calendar.setContentDescription("Выбрать даты: "+dates);calendar.setOnClickListener(v->choosePeriod());p.addView(calendar);
-    }
+    
     private void widget462(LinearLayout row,String label,String value,int kind,int color,int tint,Runnable action,boolean left){
         LinearLayout tile=vertical();tile.setPadding(dp(12),dp(10),dp(12),dp(10));tile.setBackground(shape(surface,20));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);lp.setMargins(left?0:dp(4),dp(4),left?dp(4):0,dp(4));row.addView(tile,lp);
         View icon=new FinanceIcon462(kind,color);icon.setBackground(shape(tint,9));tile.addView(icon,new LinearLayout.LayoutParams(dp(32),dp(32)));TextView name=muted(label,13);name.setPadding(0,dp(6),0,0);tile.addView(name);TextView amount=text(value+(action==null?"":"  ›"),24,true);amount.setTextColor(kind==1?color:DARK);amount.setMaxLines(2);amount.setAutoSizeTextTypeUniformWithConfiguration(12,24,1,android.util.TypedValue.COMPLEX_UNIT_SP);tile.addView(amount,new LinearLayout.LayoutParams(-1,dp(48)));if(action!=null){tile.setOnClickListener(v->action.run());tile.setFocusable(true);}
@@ -4733,7 +4767,7 @@ public class MainActivity extends Activity {
         final int kind,color;final Paint p=new Paint(3);FinanceIcon462(int k,int c){super(MainActivity.this);kind=k;color=c;}
         protected void onDraw(Canvas c){super.onDraw(c);c.save();float z=Math.min(getWidth(),getHeight())/32f;c.translate(getWidth()/2f,getHeight()/2f);c.scale(z,z);p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.8f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);if(kind==0||kind==1){int d=kind==0?-1:1;c.drawLine(-6*d,6*d,6*d,-6*d,p);c.drawLine(6*d,-6*d,0,-6*d,p);c.drawLine(6*d,-6*d,6*d,0,p);}else if(kind==2){c.drawCircle(0,0,9,p);c.drawLine(-4,0,-1,3,p);c.drawLine(-1,3,5,-4,p);}else{c.drawRoundRect(-10,-7,10,7,2,2,p);c.drawRoundRect(3,-3,10,3,1,1,p);c.drawPoint(6,0,p);}c.restore();}
     }
-    private void heroValue42(LinearLayout p,String label,String value,int size,int color){TextView l=text(label,13,false);l.setTextColor(MUTED);p.addView(l);TextView v=text(value,size,true);v.setTextColor(color);v.setMaxLines(2);v.setAutoSizeTextTypeUniformWithConfiguration(12,size,1,android.util.TypedValue.COMPLEX_UNIT_SP);p.addView(v);}
+    
     private int financeSection173=0,financeMonth173=Integer.MIN_VALUE;
     private String financeMaster173="";
     private boolean financeOrder173(JSONObject o){return !cloudOwner48||tfScope==0||financeMaster173.equals(tfMaster(o));}
@@ -5198,16 +5232,7 @@ public class MainActivity extends Activity {
             File[] files=dir.listFiles((d,n)->n.startsWith("MasterPRO_")&&n.endsWith(".json")); if(files!=null){Arrays.sort(files); for(int i=0;i<files.length-7;i++)files[i].delete();}
         } catch(Exception e){log36("autoBackup",e);prefs().edit().putBoolean("backupError36",true).apply();toast("Ошибка автоматической копии");}
     }
-    private void shareDailyBackup() {
-        if(!can48("backupExport")){toast("Экспорт запрещён лицензией");return;}
-        File dir=backupDir48(); File[] files=dir.listFiles((d,n)->n.endsWith(".json"));
-        if(files==null||files.length==0){toast("Копий пока нет");return;} Arrays.sort(files);
-        String[] names=new String[files.length]; for(int i=0;i<files.length;i++)names[i]=files[i].getName();
-        dialog4().setTitle("Сохранить ежедневную копию в файл").setItems(names,(d,i)->{
-            dailyExport=files[i]; Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT); intent.addCategory(Intent.CATEGORY_OPENABLE); intent.setType("application/json"); intent.putExtra(Intent.EXTRA_TITLE,names[i]);
-            try{startActivityForResult(intent,203);}catch(Exception e){dailyExport=null;toast("Не удалось открыть выбор файла");}
-        }).show();
-    }
+    
     private File dailyExport;
     private String settings39 = "";
     private void openSettings39(String name) { if(name.equals(settings39))return;
@@ -5319,7 +5344,7 @@ public class MainActivity extends Activity {
     private String masterName495(DocumentSnapshot u){String n=u.getString("displayName495");if(n==null||n.trim().isEmpty())n=u.getString("email");return n==null||n.trim().isEmpty()?shortUid48(u.getId()):n;}
     private String assignedLabel495(JSONObject o){String id=o.optString("assignedUid493");if(id.isEmpty())return "Не назначен";if(id.equals(uid48))return "Я сам";DocumentSnapshot u=profiles495.get(id);return u==null?o.optString("assignedName493",shortUid48(id)):masterName495(u);}
     private boolean matchWorker495(JSONObject o){return !cloudOwner48||"*".equals(workerFilter495)||workerFilter495.equals(o.optString("assignedUid493"));}
-    private int countFilter495(String f){int n=0;for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(o!=null&&matches35(o,f)&&matchWorker495(o))n++;}return n;}
+    
     private String filterName495(){if("*".equals(workerFilter495))return "Все";if(workerFilter495.isEmpty())return "Не назначены";if(uid48.equals(workerFilter495))return "Я сам";DocumentSnapshot u=profiles495.get(workerFilter495);if(u!=null)return masterName495(u);for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(o!=null&&workerFilter495.equals(o.optString("assignedUid493")))return assignedLabel495(o);}return shortUid48(workerFilter495);}
     private void chooseFilter495(){LinkedHashMap<String,String> m=new LinkedHashMap<>();m.put("*","Все исполнители");m.put(uid48,"Я сам");m.put("","Не назначены");for(DocumentSnapshot u:profiles495.values())m.put(u.getId(),masterName495(u));for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(o!=null&&!o.optString("assignedUid493").isEmpty()&&!m.containsKey(o.optString("assignedUid493")))m.put(o.optString("assignedUid493"),assignedLabel495(o));}ArrayList<String> ids=new ArrayList<>(m.keySet());dialog4().setTitle("Исполнитель").setItems(m.values().toArray(new String[0]),(d,w)->{workerFilter495=ids.get(w);selected401.clear();orderScroll=0;invalidate473();render();}).show();}
     // active, completed, all currently assigned (excluding trash)
@@ -5406,7 +5431,7 @@ public class MainActivity extends Activity {
         if(!value.isEmpty()){TextView n=text(value,14,true);n.setTextColor(color);n.setBackground(shape(Studio423.blend(surface,color,darkMode?18:9),8));n.setPadding(dp(8),dp(3),dp(8),dp(3));row.addView(n);}row.addView(muted("  ›",19));feedback47(row);row.setOnClickListener(v->click.run());parent.addView(row);
     }
 
-    private void teamRow498(LinearLayout parent,String label,String value,int kind,int color,Runnable click){LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);row.setMinimumHeight(dp(44));View icon=new TeamIcon498(kind,color);row.addView(icon,new LinearLayout.LayoutParams(dp(26),dp(26)));TextView name=text(label,15,false);name.setPadding(dp(10),0,dp(6),0);row.addView(name,new LinearLayout.LayoutParams(0,-2,1));TextView number=text(value,17,true);number.setTextColor(color);row.addView(number);if(click!=null){row.addView(muted("  ›",22));row.setOnClickListener(v->click.run());}parent.addView(row);}
+    
 
     private class TeamIcon498 extends View {
         final int kind,color;final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -5427,7 +5452,7 @@ public class MainActivity extends Activity {
     private final Map<String,Timestamp> seen496=new HashMap<>();
     private void pearl496(LinearLayout p){GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,darkMode?new int[]{0xff363b48,0xff2d323e,0xff242833}:new int[]{0xffffffff,0xffedf0f8,0xffdce1f0});g.setCornerRadius(dp(24));p.setBackground(g);p.setPadding(dp(16),dp(18),dp(16),dp(18));}
     private View avatar496(int size,String key){FrameLayout frame=new FrameLayout(this);frame.setBackground(shape(darkMode?0xff293e60:0xffe1eafa,size/2));frame.addView(new NavIcon(2,link456()),new FrameLayout.LayoutParams(dp(size/2),dp(size/2),Gravity.CENTER));frame.addView(new AvatarImage187(key),new FrameLayout.LayoutParams(-1,-1));return frame;}
-    private void metricRow496(LinearLayout p,String x,int a,int ca,String y,int b,int cb){LinearLayout row=horizontal();String[] labels={x,y};int[] values={a,b},colors={ca,cb};for(int i=0;i<2;i++){LinearLayout col=vertical();TextView v=center456(""+values[i],24,true);v.setTextColor(colors[i]);col.addView(v);TextView l=center456(labels[i],12,false);l.setTextColor(MUTED);col.addView(l);row.addView(col,new LinearLayout.LayoutParams(0,-2,1));}p.addView(row);}
+    
     private String teamKind496(){return settings39.split("/",-1)[1];}
     private String teamId496(){String[] a=settings39.split("/",-1);return a.length>2?a[2]:"";}
     private String teamTitle496(){switch(teamKind496()){case "master":return "";case "edit":return "Профиль мастера";case "licenses":return "Лицензии";case "license":return "Управление лицензией";case "rights":return "Права доступа";case "sort":return "Фильтры и сортировка";case "archive":return "Корзина мастеров";default:return "Мои мастера";}}
@@ -6089,12 +6114,7 @@ public class MainActivity extends Activity {
         out.put("ownerUid",owner);out.put("revision",revision);out.put("updatedAt",FieldValue.serverTimestamp());
         return out;
     }
-    private void assignmentCard493(LinearLayout body,JSONObject o){
-        LinearLayout c=card(body);c.addView(text("Ответственный мастер",16,true));
-        String assigned=o.optString("assignedUid493","");
-        c.addView(muted(assigned.isEmpty()?"Не назначен":uid48.equals(assigned)?"Я сам":o.optString("assignedName493",assigned),14));
-        if(!deleted401(o))c.addView(secondary("Изменить назначение",()->chooseMaster493(o.optLong("id"))));
-    }
+    
     private void chooseType433(String account,int session,long id,String key,JSONObject order){
         if(!cloudOwner48||!can48("ordersEdit"))return;
         String[] choices={"Выезд на дом","Удалённо","У мастера"};
@@ -6176,10 +6196,7 @@ public class MainActivity extends Activity {
         order.put("problem",patch.getString("problem"));order.put("notes",patch.getString("notes"));
     }
     private String teamState494(JSONObject q){if(q==null)return "Назначено вам";switch(q.optString("state")){case "rejected":return "Изменения не приняты. Откройте черновик и проверьте актуальные данные.";case "accepted":return "Сохранено в Firebase · обновляем карточку";case "sent":return "Перенос сохранённой правки в Live Sync";case "sending":return "Синхронизация с Firebase…";default:return !q.optBoolean("direct497")&&(q.has("priceCents496")||q.has("costCents496"))?"Финансовая правка в очереди":"Изменения сохранены · ожидают отправки";}}
-    private void teamCard494(LinearLayout body,JSONObject o){
-        LinearLayout c=card(body);JSONObject q=teamEntry494(o.optString("cloudId49"));c.addView(muted(teamState494(q),13));
-        if(can48("ordersEdit")&&q!=null&&"rejected".equals(q.optString("state")))c.addView(secondary("Открыть черновик",()->editTeam494(o.optString("cloudId49"))));
-    }
+    
     private void lockForm496(View v){
         v.setEnabled(false);v.setClickable(false);v.setFocusable(false);
         if(v instanceof ViewGroup&&!(v instanceof Spinner)){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++)lockForm496(g.getChildAt(i));}
@@ -7209,7 +7226,7 @@ public class MainActivity extends Activity {
     private JSONObject tfReconcileState(JSONObject s) throws JSONException {s.remove("payments");JSONObject legacy=tfObject(s,"legacy"),terms=tfObject(s,"terms"),frozen=tfObject(s,"frozen"),alloc=tfObject(s,"allocation"),rows=new JSONObject();Iterator<String> allocations=alloc.keys();while(allocations.hasNext()){JSONObject item=alloc.optJSONObject(allocations.next());if(item!=null){item.remove("receipts");item.remove("costs");}}for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(o==null)continue;String id=tfOrder(o),m=tfMaster(o);boolean done=completed458(o)||refused(o);if(!done){if(!deleted401(o)){legacy.remove(id);frozen.remove(id);}continue;}if(deleted401(o)||legacy.optBoolean(id)||m.isEmpty())continue;JSONObject t=frozen.optJSONObject(id);if(t==null||!m.equals(t.optString("master"))){JSONObject current=closingTerms427(s,o,m);if(current==null)continue;t=new JSONObject(current.toString());t.put("master",m);frozen.put(id,t);}if(received(o)<=0)continue;JSONObject a=alloc.optJSONObject(id);if(a==null)a=new JSONObject();long gross=tfCents(received(o)),cost=tfCents(o.optDouble("expense",0));long reward=tfTerms(t).reward(gross,cost,a.has("override")?a.getLong("override"):null);JSONObject row=new JSONObject();row.put("master",m).put("reward",reward).put("profit",gross-cost-reward);Date d=effectiveDate441(o);row.put("at",d==null?0:d.getTime());rows.put(id,row);}s.put("rows",rows);return s;}
     private void tfCommit(JSONObject s) throws IOException {if(!cloudOwner48||!cloudAllowed48)throw new IllegalStateException("Owner only");if(!prefs().edit().putString(TF2,s.toString()).commit())throw new IOException("Finance save");}
     private long tfSum(JSONObject s,String m,String key,long[] range){JSONObject rows=s.optJSONObject("rows");long sum=0;if(rows!=null){Iterator<String> it=rows.keys();while(it.hasNext()){JSONObject r=rows.optJSONObject(it.next());if(r==null||(!m.isEmpty()&&!m.equals(r.optString("master"))))continue;long at=r.optLong("at");if(range!=null&&(at<range[0]||at>=range[1]))continue;sum=Math.addExact(sum,r.optLong(key));}}return sum;}
-    private void tfHero(LinearLayout p,String label,long value,int color){LinearLayout c=card(p);pearl496(c);c.addView(center456(label,14,false));TextView t=center456(tfMoney(value),32,true);t.setTextColor(color);c.addView(t);}
+    
     private void tfPage(){String[] route=settings39.split("/",-1);if(route.length!=3||!cloudOwner48)return;String m=route[2];content.addView(action453("‹ Назад",()->onBackPressed()));JSONObject s=tfState();if(route[1].equals("terms")){tfTermsPage(m,s);return;}
         DocumentSnapshot u=profiles495.get(m);LinearLayout identity=vertical();identity.setGravity(Gravity.CENTER);identity.addView(avatar496(64,m),new LinearLayout.LayoutParams(dp(64),dp(64)));identity.addView(center456(u==null?"Мастер":masterName495(u),24,true));content.addView(identity);
         LinearLayout tabs=horizontal();for(String p:new String[]{"Сегодня","Неделя","Месяц","Год","Всё время"}){Button b=action453(p.equals("Всё время")?"Всё":p,()->{tfMasterPeriod=p;render();});b.setTextSize(11);b.setTextColor(p.equals(tfMasterPeriod)?link456():MUTED);tabs.addView(b,new LinearLayout.LayoutParams(0,-2,1));}content.addView(tabs);
@@ -7271,10 +7288,7 @@ public class MainActivity extends Activity {
     private Map<String,Object> masterCommission4271;
     private boolean masterCommissionKnown4271=false;
     private boolean commissionRight4271(){return tfRight496("tfEarn496")||tfRight496("tfViewPrice496")||tfRight496("tfViewCost496");}
-    private void masterCommissionCard4271(LinearLayout parent){if(!commissionRight4271())return;LinearLayout block=card(parent);LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);row.addView(masterIconBadge424(4),new LinearLayout.LayoutParams(dp(34),dp(34)));TextView title=text("Моя процентная ставка",15,true);title.setPadding(dp(8),0,0,0);row.addView(title,new LinearLayout.LayoutParams(0,-2,1));block.addView(row);
-        if(!uid48.equals(balanceAccount497)||!masterCommissionKnown4271){block.addView(muted("Условия ожидают синхронизации",13));return;}
-        try{commissionConditions4271(block,masterCommission4271==null||masterCommission4271.isEmpty()?null:commissionJson4271(masterCommission4271));}catch(Exception ex){block.addView(muted("Условия недоступны",13));}block.addView(muted("Текущие условия установлены владельцем · только просмотр",12));
-    }
+    
     private long balanceNext497=0;
     private boolean balanceBusy497=false;
     private long financeRevision498(JSONObject o,String kind,long fallback){if(o==null)return fallback;if("reward".equals(kind))return o.optLong("teamRevision494",fallback);long p=o.optLong("priceRevision497",fallback);return "cost".equals(kind)?o.optLong("costRevision498",p):p;}
@@ -7949,21 +7963,7 @@ public class MainActivity extends Activity {
         wrap.addView(t);
         return wrap;
     }
-    private View chatSendButton411(Runnable action){
-        FrameLayout box=new FrameLayout(this);
-        box.setBackground(shape(BLUE,24));
-        feedback47(box);
-        TextView t=new TextView(this);
-        t.setText("➤");
-        t.setTextColor(WHITE);
-        t.setTextSize(18);
-        t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
-        t.setGravity(Gravity.CENTER);
-        box.addView(t,new FrameLayout.LayoutParams(-1,-1));
-        box.setOnClickListener(v->action.run());
-        box.setFocusable(true);
-        return box;
-    }
+    
     private void showChatList411(){
         if(!chatOpen411())return;
         cancelSwipe192();
@@ -8658,14 +8658,7 @@ public class MainActivity extends Activity {
         intent.removeExtra(NotificationWorker.EXTRA);NotificationWorker.read(this,uid48,intent.getStringExtra("mp_notice_event"));openOrder451(index);
     }
     private Button noticeAction4973(String label,Runnable action){Button b=new Button(this);b.setAllCaps(false);b.setText(label);b.setTextSize(13);b.setTextColor(link456());b.setMinHeight(dp(44));b.setMinimumHeight(0);b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(7),0,dp(7),0);b.setBackground(shape(darkMode?0xff293e60:0xffe6edf9,12));b.setElevation(0);b.setStateListAnimator(null);b.setOnClickListener(v->action.run());return b;}
-    private void noticeSettings4972(){
-        if(!cloudAllowed48)return;SharedPreferences p=NotificationWorker.prefs(this,uid48);LinearLayout panel=vertical();panel.setPadding(dp(16),dp(8),dp(16),dp(8));
-        String[] keys={"assignment","status","closed","details"},labels={"Назначение заказа","Изменение статуса","Закрытие заказа","Изменение деталей заказа"};
-        for(int i=0;i<keys.length;i++){final String key=keys[i];Switch sw=new Switch(this);sw.setText(labels[i]);sw.setChecked(p.getBoolean(key,true));sw.setMinHeight(dp(48));sw.setOnCheckedChangeListener((b,v)->p.edit().putBoolean(key,v).apply());panel.addView(sw);}
-        if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)panel.addView(secondary("Разрешить уведомления Android",()->requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},4972)));
-        panel.addView(secondary("Звук и вибрация Android",()->{Intent i=new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName());startActivity(i);}));
-        panel.addView(muted("Push после сохранения на сервере; при сбое назначения и статусы проверяются периодически. Android может задерживать доставку.",13));dialog4().setTitle("Настройки уведомлений").setView(panel).setPositiveButton("Готово",null).show();
-    }
+    
     // 4.13.0: bounded attachments and owner-only physical chat cleanup.
     private static final int PART413=600000, DOC_MAX413=5*1024*1024, PHOTO_MAX413=500*1024;
     private static final String[] ATTACH_KEYS413={"fileKind413","fileName413","fileMime413","fileSize413","fileParts413","fileThumb413","fileCaption413","albumId4213","albumIndex4213","albumCount4213"};
@@ -8885,7 +8878,7 @@ public class MainActivity extends Activity {
         }catch(Exception e){log36("shareApp184",e);dialog4().setTitle("ZIP сохранён в Загрузки").setMessage("Не удалось открыть меню отправки. Откройте Загрузки и отправьте сохранённый ZIP через меню файла.").setPositiveButton("Открыть Загрузки",(d,w)->{try{startActivity(new Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS));}catch(Exception ignored){toast("Откройте Загрузки в файловом менеджере");}}).setNegativeButton("Закрыть",null).show();}
     }
 
-    private void attachmentLibrary413(String room){final String account=uid48;ProgressDialog p=ProgressDialog.show(this,null,"Загрузка списка…",true,false);chatRef411(room).collection("messages").whereIn("fileKind413",Arrays.asList("photo","document")).limit(200).get(Source.SERVER).addOnCompleteListener(t->{p.dismiss();if(!activeRoom413(account,room))return;if(!t.isSuccessful()){toast("Не удалось загрузить список");return;}ArrayList<DocumentSnapshot> docs=new ArrayList<>(t.getResult().getDocuments());docs.sort((a,b)->Long.compare(chatMillis411(b.getTimestamp("at")),chatMillis411(a.getTimestamp("at"))));String[] labels=new String[docs.size()];for(int i=0;i<labels.length;i++)labels[i]=docs.get(i).getString("fileName413");if(labels.length==0){toast("Вложений нет");return;}dialog4().setTitle("Фото и документы · до 200").setItems(labels,(x,i)->openAttachment413(docs.get(i))).show();});}
+    
     private void watchReset413(String room){roomClearing413=false;seenEpoch413=chatPrefs411().getString("resetEpoch413_"+room,"");final String account=uid48;resetWatch413=resetRef413(room).addSnapshotListener(MetadataChanges.INCLUDE,(d,e)->{if(e!=null||d==null||d.getMetadata().isFromCache()||!activeRoom413(account,room))return;String epoch=d.getString("epoch");boolean clearing=Boolean.TRUE.equals(d.getBoolean("clearing"));boolean resetChanged181=epoch!=null&&!epoch.equals(seenEpoch413);if(resetChanged181){sttReset491();unreadSince188=-1;cancelChatScroll190();seenEpoch413=epoch;chatPrefs411().edit().putString("resetEpoch413_"+room,epoch).remove(chatDraftKey414(room)).remove(room).apply();refreshUnreadWatch4273(room);chatBadge411();chatReply414(null);if(chatInput411!=null)chatInput411.setText("");deleteCacheTree413(new File(getCacheDir(),"mpattachments413/"+sha48(account)+"/"+sha48(room)));}boolean wasClearing=roomClearing413;roomClearing413=clearing;if(clearing||wasClearing||resetChanged181){beginChatSound493(room);if(!clearing&&chatSnapshot411!=null)observeChatSound493(account,room,chatSnapshot411);}refreshPins188(account,room,epoch,clearing);if(clearing){if(previewDialog420!=null)previewDialog420.dismiss();selected420.clear();updateSelection420();publishStatus420("");hideEmoji189();jumpRequest188++;target188="";history4176.cancelSearch();finishVoice412(false);if(room.equals(voiceRoom4212))stopVoicePlayer412();}else if((wasClearing||resetChanged181)&&!latestPage188())latestChat4176();if(chatInput411!=null)chatInput411.setEnabled(!clearing&&!voiceStarted193);if(voiceButton412!=null)voiceButton412.setEnabled(!clearing);if(clearing&&chatState411!=null)chatState411.setText("Чат очищается владельцем");});}
     private void deleteCacheTree413(File file){if(file.isDirectory()){File[] children=file.listFiles();if(children!=null)for(File child:children)deleteCacheTree413(child);}file.delete();}
     private void confirmClear413(String room){if(!cloudOwner48||cleaning413)return;if(storageScan413){toast("Дождитесь окончания расчёта");return;}dialog4().setTitle("Пересоздать чат?").setMessage("Вся переписка, фото, документы и голосовые будут удалены из облака у всех участников. Заказы и финансы не затронуты. Сохранённые вне приложения копии останутся. Отменить очистку нельзя.").setNegativeButton("Отмена",null).setPositiveButton("Пересоздать",(d,w)->beginClear413(room)).show();}
