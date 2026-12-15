@@ -13,14 +13,14 @@ assert a.get(ns + "usesCleartextTraffic") == "false"
 assert a.get(ns + "debuggable") != "true"
 for element in a:
     if element.tag in ("provider", "receiver", "service", "activity") and element.get(ns + "exported") == "true":
-        assert element.get(ns + "name") in (".MainActivity", ".MagicWidgetSettings") or element.get(ns + "permission") == "android.permission.BIND_JOB_SERVICE" or (element.get(ns + "name") == ".MagicCallScreening4319" and element.get(ns + "permission") == "android.permission.BIND_SCREENING_SERVICE"), element.attrib
+        assert element.get(ns + "name") in (".MainActivity", ".MagicWidgetSettings", ".MagicDropShare4323") or element.get(ns + "permission") == "android.permission.BIND_JOB_SERVICE" or (element.get(ns + "name") == ".MagicCallScreening4319" and element.get(ns + "permission") == "android.permission.BIND_SCREENING_SERVICE"), element.attrib
 for path in root.rglob("*"):
     if path.is_file() and ".git" not in path.parts and "build" not in path.parts:
         assert path.suffix.lower() not in (".p12", ".jks", ".keystore", ".pem", ".key"), path
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 183" in config and "versionName '4.32.2'" in config
+assert "versionCode 184" in config and "versionName '4.32.3'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -259,12 +259,12 @@ drop = (app / 'src/main/java/com/masterpro/app/MagicDrop4320.java').read_text()
 drop_ui = (app / 'src/main/java/com/masterpro/app/MagicDropActivity4320.java').read_text()
 webjs = (app / 'src/main/assets/magicdrop/app.js').read_text()
 assert a.find("activity[@" + ns + "name='.MagicDropActivity4320']").get(ns+'exported') == 'false'
-assert 'new InetSocketAddress(address,0)' in drop and 'sameNetwork(address,s.getInetAddress(),prefix)' in drop
+assert 'new InetSocketAddress(address,0)' in drop and 'sameNetwork(address,socket.getInetAddress(),prefix)' in drop
 assert 'failures>=5' in drop and 'SameSite=Strict' in drop and 'HttpOnly' in drop
 assert 'MAX_FILE=1024L*1024*1024' in drop and 'MAX_TOTAL=2L*1024*1024*1024' in drop
-assert 'watchdog.schedule(this::close,TTL' in drop and 'Content-Disposition: attachment' in drop
+assert 'watchdog.schedule(this::close,duration' in drop and 'Content-Disposition: attachment' in drop
 assert 'ACTION_OPEN_DOCUMENT' in drop_ui and 'ACTION_CREATE_DOCUMENT' in drop_ui
-assert 'if(!picking)stop()' in drop_ui and 'generation++' in drop_ui
+assert 'onStop(){handler.removeCallbacks(pulse);super.onStop();}' in drop_ui and 'MagicDropService4323.current(uid)' in drop_ui
 assert 'FirebaseFirestore' not in drop+drop_ui and 'Runtime.getRuntime' not in drop+drop_ui
 assert 'innerHTML' not in webjs and 'textContent=i.text' in webjs
 assert 'if(name.equals("Magic Drop")){openDrop4320();return;}' in main and 'MagicDropActivity4320.class' in main
@@ -280,3 +280,19 @@ assert 'startButton.setVisibility(s==null?View.VISIBLE:View.GONE)' in drop_ui
 assert 'code.setVisibility(s!=null&&!connected&&!locked?View.VISIBLE:View.GONE)' in drop_ui
 assert 'sizeLabel(total)' in drop_ui
 print('Magic Drop Design checks passed: settings entry, compact conditional controls and human-readable sizes.')
+
+# Magic Drop Ultra lifecycle / local-only boundaries.
+service=(app / 'src/main/java/com/masterpro/app/MagicDropService4323.java').read_text()
+share=(app / 'src/main/java/com/masterpro/app/MagicDropShare4323.java').read_text()
+assert a.find("service[@"+ns+"name='.MagicDropService4323']").get(ns+'foregroundServiceType')=='connectedDevice'
+assert a.find("service[@"+ns+"name='.MagicDropService4323']").get(ns+'exported')=='false'
+assert 'START_NOT_STICKY' in service and 'startForeground(NOTIFICATION' in service and 'stopForeground' in service
+assert 'PARTIAL_WAKE_LOCK' in service and 'wake.release()' in service and 'wifiLock.release()' in service
+assert 'accessOk48' in service and 'MagicDropService4323.terminate(this)' in main
+assert 'ACTION_SEND_MULTIPLE' in share and 'checkUriPermission' in share and 'addFile(' not in share
+assert 'takePersistableUriPermission' in drop_ui and 'EXTRA_ALLOW_MULTIPLE' in drop_ui and 'ACTION_OPEN_DOCUMENT_TREE' in drop_ui
+assert 'sharedUris' in drop_ui and 'Передать на подключённый ПК' in drop_ui
+assert '/download-all' in drop and '/progress' in drop and '/cancel/' in drop and 'Accept-Ranges: bytes' in drop
+assert 'new Semaphore(2)' in drop and 'new ArrayBlockingQueue<>(4)' in drop and 'MAX_FILE=1024L*1024*1024' in drop
+assert 'XMLHttpRequest' in webjs and 'textContent=t.name' in webjs
+print('Magic Drop Ultra structural checks passed (service ownership, bounded concurrency, authenticated share confirmation, SAF, progress/range/ZIP).')

@@ -963,6 +963,7 @@ public class MainActivity extends Activity {
         stopOwnerSync491();
     }
     private void clearSession48(){
+        MagicDropService4323.terminate(this);
         MagicCallScreening4319.enable(this,uid48,false);callOrders4319=null;callDeleted4319=null;callLedger4319="";callDirty4319=true;
         
         sttClear491();
@@ -1026,6 +1027,7 @@ public class MainActivity extends Activity {
         ((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Firebase UID",uid48));toast("UID скопирован");
     }
     private void showCloudGate48(String title,String message){
+        MagicDropService4323.terminate(this);
         sttClear491();
         identityStarting433=false;
         
@@ -1183,7 +1185,7 @@ public class MainActivity extends Activity {
             if(!doc.exists()||!"active".equals(doc.getString("status"))||!watchUid.equals(doc.getString("boundUid"))||doc.getTimestamp("expiresAt")==null){reject493("Лицензия недействительна","Доступ закрыт администратором.");return;}
             if(doc.getTimestamp("expiresAt").toDate().getTime()!=cloudExpiry48||!rights493(doc).equals(cloudRights48)){
                 // No stale permission set may be used for a new offline lease.
-                clearLease493(watchUid);leaseDeadline493=Math.min(leaseDeadline493,elapsed493()+25000);
+                MagicDropService4323.terminate(this);clearLease493(watchUid);leaseDeadline493=Math.min(leaseDeadline493,elapsed493()+25000);
                 verifyAccess48(false);
             }
         });
