@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 176" in config and "versionName '4.31.5'" in config
+assert "versionCode 177" in config and "versionName '4.31.6'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -207,3 +207,13 @@ formatter=(app / "src/main/java/com/masterpro/app/MagicRelay4314.java").read_tex
 for emoji in ("⚡", "📅", "📍", "📞", "🚗", "👤", "🖥"):
     assert emoji in formatter
 print("Relay Format structural checks passed.")
+
+# Quick Touch: branded menu, local-only metadata, filtered pinning, guarded existing actions.
+quick=main.split('// Quick Touch: personal state',1)[1].split('// Magic Relay Express:',1)[0]
+for token in ('prefs().getBoolean(quickKey4316("pin",o),false)', 'quickFresh4316(account,session,id,key)', 'main421()', 'MagicDesign.CARD_RADIUS', 'new HapticDialog4231', 'Gravity.BOTTOM', 'MagicSmartReminder.allowed(this,account)', 'ReminderReceiver.set(this,id,time', 'ReminderReceiver.cancel(this,id)', 'Uri.encode(address)', 'can48("clientsView")', 'balanceRight497("price")', 'Double.isFinite(balanceValue497', 'cloudOwner48&&can48("ordersCreate")', 'editOrder(-1,seed)', 'toggle401(o)', 'payload.equals(quickReceiptText4316(fresh))', 'copyValue499(payload)', 'launchRelay4314(payload,2)'):
+    assert token in quick, token
+assert 'dialog4()' not in quick and 'AlertDialog' not in quick and 'FirebaseFirestore' not in quick and 'Сообщение клиенту' not in quick
+assert 'MagicQuickTouch4316.comparePins(pinned4316' in main
+assert 'if(pinned4316(orders.optJSONObject(index)))continue;' in main
+assert 'if(selection&&selecting401())' in express and 'quickMenu4316(account,epoch,id,key,selection)' in express
+print('Quick Touch structural checks passed: local pin and note, current account/order, no message action, reminder, route, history, receipt, repeat and selection.')

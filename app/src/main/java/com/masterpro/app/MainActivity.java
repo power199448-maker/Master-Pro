@@ -2479,7 +2479,8 @@ public class MainActivity extends Activity {
         indices.sort((a,b)->Long.compare(times499.get(b),times499.get(a)));
         ArrayList<java.util.function.Consumer<LinearLayout>> rows=new ArrayList<>();
         String last="",today=formatDate(new Date(),"dd.MM.yyyy");
-        for(int index:indices){Date d=effectiveDate441(orders.optJSONObject(index));String key=formatDate(d,"dd.MM.yyyy");
+        boolean pinnedHeader=false;for(int index:indices)if(pinned4316(orders.optJSONObject(index))){if(!pinnedHeader){rows.add(p->{TextView t=muted("Закреплённые",13);t.setPadding(dp(4),dp(10),0,dp(4));p.addView(t);});pinnedHeader=true;}rows.add(p->homeOrder457(p,index));}
+        for(int index:indices){if(pinned4316(orders.optJSONObject(index)))continue;Date d=effectiveDate441(orders.optJSONObject(index));String key=formatDate(d,"dd.MM.yyyy");
             if(!key.equals(last)){String label=(key.equals(today)?"Сегодня, ":"")+new SimpleDateFormat("d MMMM",new Locale("ru","RU")).format(d);rows.add(p->{TextView t=muted(label,13);t.setPadding(dp(4),dp(12),0,dp(4));p.addView(t);});last=key;}
             rows.add(p->homeOrder457(p,index));
         }
@@ -2615,6 +2616,81 @@ public class MainActivity extends Activity {
         final int color;final Paint pen=new Paint(3);ExpressPlay431(int color){super(MainActivity.this);this.color=color;}
         @Override protected void onDraw(Canvas c){super.onDraw(c);c.save();c.scale(getWidth()/24f,getHeight()/24f);pen.setColor(color);pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(1.8f);pen.setStrokeJoin(Paint.Join.ROUND);Path p=new Path();p.moveTo(7,4);p.lineTo(20,12);p.lineTo(7,20);p.close();c.drawPath(p,pen);c.restore();}
     }
+    // Quick Touch: personal state is scoped to the signed-in account and stable order key.
+    private String quickKey4316(String kind,JSONObject o){return "quick4316_"+kind+"_"+sha48(uid48+"|"+orderKey432(o));}
+    private boolean pinned4316(JSONObject o){return o!=null&&!deleted401(o)&&prefs().getBoolean(quickKey4316("pin",o),false);}
+    private String note4316(JSONObject o){return prefs().getString(quickKey4316("note",o),"");}
+    private JSONObject quickFresh4316(String account,int session,long id,String key){
+        int i=expressIndex431(account,session,id,key);JSONObject o=i<0?null:orders.optJSONObject(i);
+        return o!=null&&!deleted401(o)&&main421()&&(page.equals("Главная")||page.equals("Заказы"))?o:null;
+    }
+    private void quickSheet4316(Dialog dlg,LinearLayout panel){
+        ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.addView(panel,new ScrollView.LayoutParams(-1,-2));
+        dlg.setContentView(scroll);dlg.setCanceledOnTouchOutside(true);dialogMotion47(dlg);dlg.show();Window w=dlg.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(-1,-2);w.setGravity(Gravity.BOTTOM);w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);}
+    }
+    private LinearLayout quickPanel4316(String title,String subtitle){
+        LinearLayout p=vertical();p.setBackground(shape(BG,MagicDesign.CARD_RADIUS));p.setPadding(dp(12),dp(10),dp(12),dp(12));
+        View grip=new View(this);grip.setBackground(shape(MUTED,3));LinearLayout.LayoutParams g=new LinearLayout.LayoutParams(dp(36),dp(4));g.gravity=Gravity.CENTER_HORIZONTAL;g.bottomMargin=dp(8);p.addView(grip,g);
+        p.addView(center456(title,19,true));if(!subtitle.isEmpty())p.addView(center456(subtitle,12,false));return p;
+    }
+    private void quickTile4316(LinearLayout row,String label,int kind,Runnable run){
+        LinearLayout tile=vertical();tile.setGravity(Gravity.CENTER);tile.setMinimumHeight(dp(86));tile.setPadding(dp(4),dp(9),dp(4),dp(9));tile.setBackground(shape(surface,MagicDesign.CARD_RADIUS));
+        tile.addView(new QuickIcon4316(kind),new LinearLayout.LayoutParams(dp(26),dp(26)));TextView t=compactText437(label,12,true);t.setTextColor(link456());t.setGravity(Gravity.CENTER);t.setPadding(0,dp(5),0,0);tile.addView(t);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(tile,lp);tile.setFocusable(true);tile.setContentDescription(label);tile.setOnClickListener(v->run.run());feedback47(tile);
+    }
+    private void quickMenu4316(String account,int session,long id,String key,boolean selection){
+        JSONObject o=quickFresh4316(account,session,id,key);if(o==null){toast("Заказ недоступен");return;}
+        Dialog dlg=new HapticDialog4231(this);LinearLayout p=quickPanel4316("Быстрые действия",orderNumber(o)+" · "+o.optString("device"));
+        ArrayList<Integer> actions=new ArrayList<>();actions.add(0);if(MagicSmartReminder.allowed(this,account))actions.add(1);if(!o.optString("address").trim().isEmpty())actions.add(2);actions.add(3);
+        if(can48("clientsView")&&!clientDeleted411(clientKey(o)))actions.add(4);if(completed458(o)&&balanceRight497("price")&&Double.isFinite(balanceValue497(o,"price")))actions.add(5);if(cloudOwner48&&can48("ordersCreate"))actions.add(6);if(selection||page.equals("Главная"))actions.add(7);
+        String[] names={pinned4316(o)?"Открепить":"Закрепить","Напомнить","Маршрут","Заметка","История","Расчёт","Повторить","Выделить"};
+        for(int pos=0;pos<actions.size();pos+=3){LinearLayout row=horizontal();row.setGravity(Gravity.TOP);p.addView(row);for(int j=pos;j<Math.min(pos+3,actions.size());j++){final int action=actions.get(j);quickTile4316(row,names[action],action,()->{dlg.dismiss();JSONObject fresh=quickFresh4316(account,session,id,key);if(fresh==null){toast("Заказ недоступен");return;}quickRun4316(action,account,session,id,key,fresh);});}for(int j=actions.size()-pos;j<3;j++)row.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));}
+        p.addView(secondary("Отмена",dlg::dismiss));quickSheet4316(dlg,p);
+    }
+    private void quickRun4316(int action,String account,int session,long id,String key,JSONObject o){
+        switch(action){
+            case 0: boolean pin=!pinned4316(o);prefs().edit().putBoolean(quickKey4316("pin",o),pin).apply();render();toast(pin?"Заказ закреплён":"Заказ откреплён");break;
+            case 1: if(MagicSmartReminder.allowed(this,account))quickReminder4316(account,session,id,key,o);break;
+            case 2: String address=o.optString("address").trim();if(!address.isEmpty())try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("geo:0,0?q="+Uri.encode(address))));}catch(Exception e){toast("Навигатор не найден");}break;
+            case 3: quickNote4316(account,session,id,key,o);break;
+            case 4: String client=clientKey(o);if(can48("clientsView")&&!clientDeleted411(client)&&clientGroups().containsKey(client)){hideKeyboard();push466();page="Клиенты";selectedClient=client;render();}break;
+            case 5: if(completed458(o)&&balanceRight497("price")&&Double.isFinite(balanceValue497(o,"price")))quickReceipt4316(account,session,id,key,o);break;
+            case 6: if(cloudOwner48&&can48("ordersCreate"))try{JSONObject seed=new JSONObject();seed.put("name",o.optString("name"));seed.put("phone",o.optString("phone"));seed.put("address",o.optString("address"));hideKeyboard();editOrder(-1,seed);}catch(Exception e){toast("Не удалось открыть заказ");}break;
+            case 7: if(page.equals("Главная")){push466();page="Заказы";filter="Все заказы";searchQuery="";workerFilter495="*";orderScroll=0;selected401.clear();}if(page.equals("Заказы")&&!warrantyScreen)toggle401(o);break;
+        }
+    }
+    private void quickNote4316(String account,int session,long id,String key,JSONObject o){
+        Dialog dlg=new HapticDialog4231(this);LinearLayout p=quickPanel4316("Заметка",orderNumber(o)+" · Только на этом устройстве");LinearLayout c=card(p);
+        EditText field=new EditText(this);styleInput(field);field.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(4000)});field.setMinLines(3);field.setText(note4316(o));field.setHint("Договорённости и важные детали");c.addView(field,new LinearLayout.LayoutParams(-1,-2));adaptiveOrderText4311(field);field.setMinLines(3);
+        p.addView(button("Сохранить",()->{JSONObject fresh=quickFresh4316(account,session,id,key);if(fresh==null){dlg.dismiss();toast("Заказ недоступен");return;}String value=field.getText().toString().trim();SharedPreferences.Editor e=prefs().edit();if(value.isEmpty())e.remove(quickKey4316("note",fresh));else e.putString(quickKey4316("note",fresh),value);e.apply();dlg.dismiss();render();toast("Заметка сохранена");}));p.addView(secondary("Отмена",dlg::dismiss));quickSheet4316(dlg,p);
+    }
+    private void quickReminder4316(String account,int session,long id,String key,JSONObject o){
+        Dialog dlg=new HapticDialog4231(this);LinearLayout p=quickPanel4316("Напомнить по заказу",orderNumber(o));LinearLayout c=card(p);
+        EditText message=new EditText(this);styleInput(message);message.setHint("Текст напоминания");message.setText(prefs().getString("remText35_"+id,"Позвонить клиенту"));c.addView(message);
+        EditText date=new EditText(this);styleInput(date);date.setSingleLine(true);date.setHint("дд.мм.гггг чч:мм");long existing=MagicSmartReminder.manualTime(this,id);date.setText(formatDate(new Date(existing>System.currentTimeMillis()?existing:System.currentTimeMillis()+30*60000L),"dd.MM.yyyy HH:mm"));c.addView(muted("Дата и время",12));c.addView(date);
+        LinearLayout row=horizontal();c.addView(row);for(int min:new int[]{15,30,60}){Button b=action453("+"+min+" мин",()->date.setText(formatDate(new Date(System.currentTimeMillis()+min*60000L),"dd.MM.yyyy HH:mm")));row.addView(b,new LinearLayout.LayoutParams(0,dp(44),1));}
+        p.addView(button("Сохранить",()->{JSONObject fresh=quickFresh4316(account,session,id,key);if(fresh==null||!MagicSmartReminder.allowed(this,account)){dlg.dismiss();toast("Заказ недоступен");return;}long time=MagicQuickTouch4316.parseFuture(date.getText().toString(),System.currentTimeMillis());if(time<=0){toast("Укажи будущую дату и время");return;}ReminderReceiver.set(this,id,time,message.getText().toString());if(ReminderReceiver.prefs(this).getLong("remTime35_"+id,0)!=time){toast("Не удалось сохранить напоминание. Повтори после синхронизации.");return;}dlg.dismiss();if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},35);render();SharedPreferences rp=MagicSmartReminder.settings(this,account);toast(!rp.getBoolean("enabled",true)||!rp.getBoolean("manual",true)?"Сохранено · напоминания отключены в настройках":android.os.Build.VERSION.SDK_INT>=31&&!((AlarmManager)getSystemService(ALARM_SERVICE)).canScheduleExactAlarms()?"Сохранено · точное время требует разрешения Android":"Напоминание сохранено");}));
+        if(existing>0)p.addView(secondary("Удалить напоминание",()->{if(quickFresh4316(account,session,id,key)!=null&&MagicSmartReminder.allowed(this,account)){ReminderReceiver.cancel(this,id);dlg.dismiss();render();}else dlg.dismiss();}));p.addView(secondary("Отмена",dlg::dismiss));quickSheet4316(dlg,p);
+    }
+    private String quickReceiptText4316(JSONObject o){return MagicQuickTouch4316.receipt(orderNumber(o),o.optString("device"),o.optString("notes"),money(balanceValue497(o,"price")));}
+    private void quickReceipt4316(String account,int session,long id,String key,JSONObject o){
+        String payload=quickReceiptText4316(o);Dialog dlg=new HapticDialog4231(this);LinearLayout p=quickPanel4316("Расчёт для клиента",orderNumber(o));LinearLayout c=card(p);c.addView(text(payload,15,false));c.addView(muted("Только работы с указанной ценой и итоговая сумма заказа. Проверь данные перед отправкой.",12));
+        java.util.function.IntConsumer send=target->{JSONObject fresh=quickFresh4316(account,session,id,key);if(fresh==null||!completed458(fresh)||!balanceRight497("price")||!Double.isFinite(balanceValue497(fresh,"price"))||!payload.equals(quickReceiptText4316(fresh))){dlg.dismiss();toast("Заказ изменился. Открой расчёт повторно");return;}if(target==0?copyValue499(payload):launchRelay4314(payload,2))dlg.dismiss();};
+        p.addView(button("Отправить расчёт",()->send.accept(1)));p.addView(secondary("Скопировать расчёт",()->send.accept(0)));p.addView(secondary("Отмена",dlg::dismiss));quickSheet4316(dlg,p);
+    }
+    private class QuickIcon4316 extends View {
+        final int kind;final Paint pen=new Paint(3);QuickIcon4316(int kind){super(MainActivity.this);this.kind=kind;}
+        @Override protected void onDraw(Canvas c){super.onDraw(c);c.save();c.scale(getWidth()/24f,getHeight()/24f);pen.setColor(link456());pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(1.7f);pen.setStrokeCap(Paint.Cap.ROUND);pen.setStrokeJoin(Paint.Join.ROUND);
+            if(kind==0){c.drawLine(12,14,12,22,pen);c.drawLine(7,3,17,3,pen);c.drawLine(9,3,9,10,pen);c.drawLine(15,3,15,10,pen);c.drawLine(9,10,5,15,pen);c.drawLine(15,10,19,15,pen);c.drawLine(5,15,19,15,pen);}
+            else if(kind==1){c.drawRoundRect(6,4,18,17,6,6,pen);c.drawLine(4,17,20,17,pen);c.drawArc(9,17,15,22,0,180,false,pen);}
+            else if(kind==2){c.drawCircle(12,9,6,pen);c.drawCircle(12,9,2,pen);c.drawLine(7,13,12,21,pen);c.drawLine(17,13,12,21,pen);}
+            else if(kind==3){c.drawRoundRect(4,3,19,21,2,2,pen);c.drawLine(8,8,15,8,pen);c.drawLine(8,12,15,12,pen);c.drawLine(8,16,12,16,pen);}
+            else if(kind==4){c.drawCircle(12,12,8,pen);c.drawLine(12,7,12,12,pen);c.drawLine(12,12,16,14,pen);c.drawLine(3,3,3,9,pen);c.drawLine(3,9,9,9,pen);}
+            else if(kind==5){c.drawRoundRect(5,2,19,22,2,2,pen);for(int y=7;y<=17;y+=5)c.drawLine(8,y,16,y,pen);}
+            else if(kind==6){c.drawRoundRect(3,3,15,15,2,2,pen);c.drawRoundRect(9,9,21,21,2,2,pen);c.drawLine(12,15,18,15,pen);c.drawLine(15,12,15,18,pen);}
+            else{c.drawRoundRect(3,3,21,21,3,3,pen);c.drawLine(7,12,10,16,pen);c.drawLine(10,16,17,8,pen);}c.restore();}
+    }
+
     // Magic Relay Express: the exact preview is the only payload shared, after fresh access checks.
     private boolean relayAllowed4314(JSONObject o,String account,int session){
         return o!=null&&MagicRelay4314.allowed(cloudOwner48,expressSessionValid433(account,session),deleted401(o),account,o.optString("assignedUid493"));
@@ -2692,7 +2768,7 @@ public class MainActivity extends Activity {
         View deviceIcon=new OrderIcon391(device.equals("Ноутбук")?1:device.equals("ПК")||device.equals("Моноблок")?2:3);
         deviceIcon.setBackground(shape(studioSecondary423(),10));deviceIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         LinearLayout labels=vertical();labels.setPadding(0,0,dp(6),0);
-        TextView number=compactText437(orderNumber(o)+(source.isEmpty()?"":" · "+source),12,false);number.setTextColor(MUTED);
+        TextView number=compactText437((pinned4316(o)?"📌 ":"")+orderNumber(o)+(source.isEmpty()?"":" · "+source),12,false);number.setTextColor(MUTED);
         header.addView(number,new LinearLayout.LayoutParams(0,-2,1));labels.addView(compactText437(fault[0],15,true));if(active&&!fault[1].isEmpty()){TextView extra=compactText437(fault[1],12,false);extra.setTextColor(MUTED);labels.addView(extra);}
         boolean canStatus=can48("ordersEdit")&&(cloudOwner48||right495("editStatus495"));
         TextView chip=orderStatusChip4143(status);chip.setMinHeight(dp(32));chip.setPadding(dp(8),dp(3),dp(8),dp(3));chip.setMaxWidth(dp(118));chip.setSingleLine(false);
@@ -2748,7 +2824,9 @@ public class MainActivity extends Activity {
         }
         if(!active)compactDates437(c,date,o.optLong("completedAt",0));
         if(completed458(o))smartWorks436(c,o,account,epoch,id,key,selection);
-        if(selection){View.OnLongClickListener hold=v->{int i=expressIndex431(account,epoch,id,key);if(i>=0)toggle401(orders.optJSONObject(i));return true;};for(View v:new View[]{shell,c,header,titleRow,chip})v.setOnLongClickListener(hold);if(selecting401()){CheckBox check=new CheckBox(this);check.setChecked(selected401.contains(id));header.addView(check,0);check.setOnClickListener(open);if(check.isChecked())shell.setBackground(shape(studioSecondary423(),MagicDesign.CARD_RADIUS));}}
+        String quickNote=note4316(o);if(!quickNote.isEmpty()){TextView preview=compactMuted437("Заметка: "+quickNote,12);preview.setMaxLines(2);preview.setEllipsize(android.text.TextUtils.TruncateAt.END);c.addView(preview);}
+        if(main421()&&!warrantyScreen&&(selection||page.equals("Главная"))){View.OnLongClickListener hold=v->{JSONObject fresh=quickFresh4316(account,epoch,id,key);if(fresh==null){toast("Заказ недоступен");return true;}if(studioHaptic423)studioHaptics4231.pulse(v,StudioHaptics4231.ACTION);if(selection&&selecting401()){int i=expressIndex431(account,epoch,id,key);if(i>=0)toggle401(orders.optJSONObject(i));}else quickMenu4316(account,epoch,id,key,selection);return true;};for(View v:new View[]{shell,c,header,titleRow,info})v.setOnLongClickListener(hold);}
+        if(selection){if(selecting401()){CheckBox check=new CheckBox(this);check.setChecked(selected401.contains(id));header.addView(check,0);check.setOnClickListener(open);if(check.isChecked())shell.setBackground(shape(studioSecondary423(),MagicDesign.CARD_RADIUS));}}
     }
 
     // Compact, local-only disclosure; each recycled row starts collapsed. No extra network reads.
@@ -2874,6 +2952,7 @@ public class MainActivity extends Activity {
         indices.sort((a,b)->{int c=Long.compare(times464[b],times464[a]);return c!=0?c:Integer.compare(b,a);});
         if("Сначала старые".equals(sort34))Collections.reverse(indices);
         if("Умная сортировка".equals(sort34)){final int[] ranks464=new int[orders.length()];final long[] stale464=new long[orders.length()];for(int j:indices){JSONObject o=orders.optJSONObject(j);ranks464[j]=smartRank(o);stale464[j]=staleDays(o);}Collections.sort(indices,(a,b)->{int c=Integer.compare(ranks464[a],ranks464[b]);return c!=0?c:Long.compare(stale464[b],stale464[a]);});}
+        indices.sort((a,b)->MagicQuickTouch4316.comparePins(pinned4316(orders.optJSONObject(a)),pinned4316(orders.optJSONObject(b))));
         for(int i:indices){JSONObject o=orders.optJSONObject(i);visible401.add(o.optLong("id"));rows.add(p->showCompactOrder391(p,i));}
 
         rows41(list,rows,"Заказы не найдены");
