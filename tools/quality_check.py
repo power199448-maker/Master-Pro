@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 180" in config and "versionName '4.31.9'" in config
+assert "versionCode 181" in config and "versionName '4.32.0'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -253,3 +253,19 @@ assert 'private void queueWidgets490(){queueCall4319();' in main
 assert 'MagicCallPolicy4319.index(groups).get(hash)' in main
 assert 'MagicCallScreening4319.clear(this);MagicLiveWidgets.clear(this)' in main
 print('Call Intelligence structural checks passed: guarded role, exact local lookup, fail-open calls, no call log or overlay permission, scoped notification, logout cleanup.')
+
+# Magic Drop: explicit isolated local workspace, no cloud/database access or auto-execution.
+drop = (app / 'src/main/java/com/masterpro/app/MagicDrop4320.java').read_text()
+drop_ui = (app / 'src/main/java/com/masterpro/app/MagicDropActivity4320.java').read_text()
+webjs = (app / 'src/main/assets/magicdrop/app.js').read_text()
+assert a.find("activity[@" + ns + "name='.MagicDropActivity4320']").get(ns+'exported') == 'false'
+assert 'new InetSocketAddress(address,0)' in drop and 'sameNetwork(address,s.getInetAddress(),prefix)' in drop
+assert 'failures>=5' in drop and 'SameSite=Strict' in drop and 'HttpOnly' in drop
+assert 'MAX_FILE=64L*1024*1024' in drop and 'MAX_TOTAL=256L*1024*1024' in drop
+assert 'watchdog.schedule(this::close,TTL' in drop and 'Content-Disposition: attachment' in drop
+assert 'ACTION_OPEN_DOCUMENT' in drop_ui and 'ACTION_CREATE_DOCUMENT' in drop_ui
+assert 'if(!picking)stop()' in drop_ui and 'generation++' in drop_ui
+assert 'FirebaseFirestore' not in drop+drop_ui and 'Runtime.getRuntime' not in drop+drop_ui
+assert 'innerHTML' not in webjs and 'textContent=i.text' in webjs
+assert 'this::openDrop4320' in main and 'MagicDropActivity4320.class' in main
+print('Magic Drop structural checks passed: explicit LAN session, scoped cache, single pairing, bounded transfer, non-exported screen, literal browser text.')

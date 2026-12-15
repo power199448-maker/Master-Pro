@@ -2430,8 +2430,13 @@ public class MainActivity extends Activity {
     
 
     private TextView dailyAverage476;
+    private void openDrop4320(){
+        if(!cloudAllowed48||!localReady48||blocked36||auth48==null||auth48.getCurrentUser()==null||!uid48.equals(auth48.getCurrentUser().getUid())||(!cloudOwner48&&elapsed493()>=leaseDeadline493))return;
+        startActivity(new Intent(this,MagicDropActivity4320.class).putExtra("uid",uid48).putExtra("lease",cloudOwner48?Long.MAX_VALUE:leaseDeadline493).putExtra("bg",BG).putExtra("surface",surface).putExtra("fg",DARK).putExtra("muted",MUTED).putExtra("accent",BLUE).putExtra("primary",studioPrimary4317()).putExtra("red",RED).putExtra("dark",darkMode));
+    }
     private void dashboard() {
         recentDay392=formatDate(new Date(),"dd.MM.yyyy"); dailyAverage476=null;
+        if(cloudAllowed48&&localReady48&&!blocked36){LinearLayout drop=card(content);drop.setPadding(dp(12),dp(2),dp(12),dp(2));studioRow4317(drop,"Magic Drop","Обмен с ПК",this::openDrop4320);}
         if(homeVisible(1)&&(cloudOwner48||balanceRight497("reward")||balanceRight497("price")||balanceRight497("cost"))){
             Totals42 t=monthTotals468(); LinearLayout hero=vertical();hero.setPadding(dp(12),dp(8),dp(12),dp(12));content.addView(hero);
             LinearLayout banner=vertical();GradientDrawable pearl461=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{surface,Studio423.blend(surface,studioPalette4317.soft,55),studioPalette4317.soft});if(android.os.Build.VERSION.SDK_INT>=29)pearl461.setColors(new int[]{surface,Studio423.blend(surface,studioPalette4317.soft,55),studioPalette4317.soft},new float[]{0f,0.55f,1f});pearl461.setCornerRadius(dp(32));banner.setBackground(pearl461);banner.setPadding(dp(12),dp(24),dp(12),dp(24));LinearLayout.LayoutParams bannerParams=new LinearLayout.LayoutParams(-1,-2);bannerParams.setMargins(-dp(12),0,-dp(12),dp(12));hero.addView(banner,bannerParams);

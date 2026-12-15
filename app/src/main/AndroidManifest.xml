@@ -16,6 +16,7 @@
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.attachments413" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/attachment_paths413" />
         </provider>
+        <activity android:name=".MagicDropActivity4320" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".MainActivity" android:theme="@style/MasterProBrandLaunch"
             android:exported="true" android:windowSoftInputMode="adjustResize">
             <intent-filter>
