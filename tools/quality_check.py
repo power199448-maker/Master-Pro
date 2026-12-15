@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 184" in config and "versionName '4.32.3'" in config
+assert "versionCode 185" in config and "versionName '4.32.4'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -245,7 +245,7 @@ print('Clean Actions structural checks passed: 32dp tiles, 48dp touch targets, w
 call=(app/'src/main/java/com/masterpro/app/MagicCallScreening4319.java').read_text()
 assert 'respondToCall(details,new CallResponse.Builder().setDisallowCall(false).setRejectCall(false).setSilenceCall(false)' in call
 assert call.index('respondToCall(details')<call.index('MagicCallPolicy4319.number(handle')
-assert 'if(client==null)return;' in call and 'setVisibility(Notification.VISIBILITY_SECRET)' in call
+assert 'if(client==null){status(uid,' in call and 'setVisibility(Notification.VISIBILITY_SECRET)' in call
 assert 'MagicSmartReminder.allowed(c,uid)' in call and 'rights.optBoolean("clientsView",false)' in call
 assert 'READ_CALL_LOG' not in (app/'src/main/AndroidManifest.xml').read_text() and 'SYSTEM_ALERT_WINDOW' not in (app/'src/main/AndroidManifest.xml').read_text()
 assert 'MagicCallScreening4319.enable(this,uid48,false)' in main and 'if(o==null||deleted401(o))continue;' in main
@@ -296,3 +296,11 @@ assert '/download-all' in drop and '/progress' in drop and '/cancel/' in drop an
 assert 'new Semaphore(2)' in drop and 'new ArrayBlockingQueue<>(4)' in drop and 'MAX_FILE=1024L*1024*1024' in drop
 assert 'XMLHttpRequest' in webjs and 'textContent=t.name' in webjs
 print('Magic Drop Ultra structural checks passed (service ownership, bounded concurrency, authenticated share confirmation, SAF, progress/range/ZIP).')
+
+# Call Fix: channel migration, owner identity and master lease, no persistence of diagnostics.
+assert 'mp_known_client_4324' in call and 'DEFAULT_NOTIFICATION_URI' in call and 'IMPORTANCE_HIGH' in call
+assert 'ownerUid48' in call and 'NotificationWorker.active(c,uid)' in call
+assert 'private static volatile String diagnosticUid' in call and 'setTimeoutAfter(180000L)' in call
+assert 'callDirty4319=true;if(MagicCallScreening4319.enabled(this,uid48))publishCall4319();queueWidgets490();' in main
+assert 'Тестовое уведомление' in main and 'Проверить номер' in main and 'number.setSaveEnabled(false)' in main
+print('Magic Call Fix structural checks passed.')

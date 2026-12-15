@@ -1485,7 +1485,7 @@ public class MainActivity extends Activity {
             if(cloudOwner48&&prefs().getBoolean("cloudImported49",false))writeQueueToEditor491(editor);
             if(cloudOwner48&&prefs().contains(TF2))editor.putString(TF2,tfReconcile().toString());
             if(!editor.commit())throw new IOException();
-            callDirty4319=true;if(MagicCallScreening4319.enabled(this,uid48))MagicCallScreening4319.clear(this);queueWidgets490();
+            callDirty4319=true;if(MagicCallScreening4319.enabled(this,uid48))publishCall4319();queueWidgets490();
             if(cloudOwner48){baselineLocal491();if(!applyingCloud491&&ownerSyncReady491)cloudHandler48.post(()->sendPending491());}
         } catch(Exception e){blocked36=true;MagicCallScreening4319.clear(this);MagicLiveWidgets.block(this,uid48);log36("save",e);dialog4().setTitle("Ошибка сохранения").setMessage("Проверь свободное место. Работа остановлена для защиты базы.").setCancelable(false).setPositiveButton("Закрыть",(d,w)->finish()).show();throw new IllegalStateException(e);}
     }
@@ -5062,7 +5062,7 @@ public class MainActivity extends Activity {
         if(!MagicCallScreening4319.enabled(this,uid48))return;
         if(!cloudAllowed48||blocked36||!can48("clientsView")){MagicCallScreening4319.clear(this);return;}
         if(!callDirty4319&&callOrders4319==orders&&callDeleted4319==deletedClients411&&(!cloudOwner48||callLedger4319.equals(prefs().getString(TF2,"{}")))&&uid48.equals(MagicCallScreening4319.store(this).getString("snapshotUid","")))return;
-        if(callOrders4319!=null&&(callOrders4319!=orders||callDeleted4319!=deletedClients411))MagicCallScreening4319.clear(this);
+        if(callOrders4319!=orders||callDeleted4319!=deletedClients411){publishCall4319();return;}
         cloudHandler48.removeCallbacks(callUpdate4319);cloudHandler48.postDelayed(callUpdate4319,250);
     }
     private void publishCall4319(){
@@ -5114,7 +5114,15 @@ public class MainActivity extends Activity {
         boolean contacts=checkSelfPermission(android.Manifest.permission.READ_CONTACTS)==android.content.pm.PackageManager.PERMISSION_GRANTED;
         studioRow4317(perms,"Звонки из контактов",contacts?"Разрешены":"Разрешить",()->{if(checkSelfPermission(android.Manifest.permission.READ_CONTACTS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{android.Manifest.permission.READ_CONTACTS},94320);else toast("Разрешение уже предоставлено");});
         LinearLayout state=card(content);JSONObject cache=MagicCallScreening4319.snapshot(this,account);JSONObject index=cache.optJSONObject("index");state.addView(text(enabled&&role&&notify&&index!=null?"Определитель активен":"Определитель не активирован",16,true));state.addView(muted("Номеров в локальном индексе: "+(index==null?0:index.length()),13));state.addView(muted("При звонке появится уведомление Мастер PRO. Нажмите на него, чтобы открыть клиента. На заблокированном экране данные скрыты. Всплывающий вид зависит от настроек телефона. Контакты телефона не добавляются в базу.",13));
+        String reason=MagicCallScreening4319.accessState(this,account);if(!reason.isEmpty())state.addView(muted(reason,13));
         state.addView(secondary("Обновить локальную базу",()->{publishCall4319();render();}));
+        LinearLayout diag=card(content);diag.addView(text("Проверка определителя",17,true));
+        diag.addView(muted(MagicCallScreening4319.popupReady(this)?"Канал: высокий приоритет, звук включён":"Канал: проверьте всплывающие уведомления и звук",13));
+        diag.addView(secondary("Настроить всплывающие уведомления",()->{try{startActivity(new Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()).putExtra(android.provider.Settings.EXTRA_CHANNEL_ID,MagicCallScreening4319.CHANNEL));}catch(Exception e){toast("Откройте уведомления Android");}}));
+        diag.addView(secondary("Тестовое уведомление",()->{if(account.equals(uid48)&&can48("clientsView"))toast(MagicCallScreening4319.test(this,account)?"Тест передан Android. Проверьте шторку и всплывание.":"Тест недоступен: проверьте доступ и уведомления");}));
+        EditText number=new EditText(this);styleInput(number);number.setSingleLine(true);number.setInputType(android.text.InputType.TYPE_CLASS_PHONE);number.setFilters(new InputFilter[]{new InputFilter.LengthFilter(40)});number.setHint("Номер клиента для проверки");number.setSaveEnabled(false);diag.addView(number);
+        TextView result=muted("Номер не сохраняется и не отправляется в интернет.",13);diag.addView(secondary("Проверить номер",()->{if(!account.equals(uid48)||!can48("clientsView"))return;String n=MagicCallPolicy4319.number(number.getText().toString());String denied=MagicCallScreening4319.accessState(this,account);if(!denied.isEmpty()){result.setText(denied);return;}if(n.isEmpty()){result.setText("Введите полный номер телефона");return;}JSONObject local=MagicCallScreening4319.snapshot(this,account);if(local.optJSONObject("index")==null){result.setText("Индекс недоступен. Обновите локальную базу.");return;}JSONObject match=MagicCallScreening4319.entry(this,account,MagicCallPolicy4319.hash(n));result.setText(match==null?"Нет однозначного совпадения в индексе":"Найден: "+match.optString("name")+" · заказов: "+match.optInt("count"));number.setText("");hideKeyboard();}));diag.addView(result);
+        TextView last=muted(MagicCallScreening4319.diagnostic(this,account),13);diag.addView(text("Последняя проверка службы",14,true));diag.addView(last);diag.addView(secondary("Обновить состояние",()->last.setText(MagicCallScreening4319.diagnostic(this,account))));diag.addView(muted("Только состояние в памяти процесса, без номеров и истории. Если Android не вызвал службу или процесс был перезапущен, результата может не быть.",12));
     }
     private final Runnable widgetUpdate490=()->publishWidgets490();
     private void queueWidgets490(){queueCall4319();try{if(!MagicLiveWidgets.installed(this))return;cloudHandler48.removeCallbacks(widgetUpdate490);cloudHandler48.postDelayed(widgetUpdate490,250);}catch(Exception e){android.util.Log.w("MagicWidgets","Cannot schedule widget refresh",e);}}

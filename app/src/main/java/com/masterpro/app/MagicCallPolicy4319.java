@@ -9,7 +9,7 @@ final class MagicCallPolicy4319 {
     private MagicCallPolicy4319(){}
     static String number(String raw){
         if(raw==null)return "";
-        String s=raw.trim();
+        String s=raw.replaceAll("[\\p{Zs}]"," ").trim();
         if(!s.matches("\\+?[0-9()\\s\\p{Pd}]+"))return "";
         String d=s.replaceAll("[^0-9]", "");
         if(!s.startsWith("+")){
