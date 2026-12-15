@@ -2621,7 +2621,7 @@ public class MainActivity extends Activity {
     }
     private String relayText4314(JSONObject o){
         Date date=parseDate(o.optString("date"));String phones=prettyPhones4(o.optString("phone"));if(phones.isEmpty())phones=o.optString("phone");
-        return MagicRelay4314.message(orderNumber(o),date==null?"":MagicCompact437.date(date.getTime(),java.time.ZoneId.systemDefault()),o.optString("type"),o.optString("address"),o.optString("name"),phones,o.optString("device"),o.optString("problem"));
+        return MagicRelay4314.message(orderNumber(o),date==null?"":MagicRelay4314.date(date.getTime(),java.time.ZoneId.systemDefault(),java.time.LocalDate.now().getYear()),o.optString("type"),o.optString("address"),o.optString("name"),phones,o.optString("device"),o.optString("problem"));
     }
     private void openRelay4314(String account,int session,long id,String key){
         int index=expressIndex431(account,session,id,key);JSONObject order=index<0?null:orders.optJSONObject(index);

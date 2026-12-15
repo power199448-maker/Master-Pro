@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 175" in config and "versionName '4.31.4'" in config
+assert "versionCode 176" in config and "versionName '4.31.5'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -200,3 +200,10 @@ for forbidden in ('virtual4312(', 'assignedName493', '"notes"', '"price"', '"exp
     assert forbidden not in relay, forbidden
 assert 'openRelay4314(relayAccount,relaySession,orderId,relayKey)' in main and 'openRelay4314(account,epoch,id,key)' in main
 print('Relay Express structural checks passed: fresh owner/assignment, exact preview, explicit text-only sharing and shared style.')
+
+# Compact Relay: use one shared payload and localized service date.
+assert "MagicRelay4314.date(date.getTime()" in relay
+formatter=(app / "src/main/java/com/masterpro/app/MagicRelay4314.java").read_text()
+for emoji in ("⚡", "📅", "📍", "📞", "🚗", "👤", "🖥"):
+    assert emoji in formatter
+print("Relay Format structural checks passed.")
