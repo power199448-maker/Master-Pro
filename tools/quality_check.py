@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 178" in config and "versionName '4.31.7'" in config
+assert "versionCode 179" in config and "versionName '4.31.8'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -120,7 +120,7 @@ print('Smart Compact structural checks passed: separate service and closure date
 assert 'if("Выполнен".equals(statuses[which])&&isActive(latest.optString("status"))){dialog.dismiss();quickFinish475' in main
 
 # Crystal Design: visual-only grouping, no stripe, status and title separate.
-for snippet in ('header.addView(number','titleRow.addView(deviceIcon','copy.setBackground(shape(studioInput4317(),9))','call.setBackground(shape(studioSecondary423(),9))','pill.setBackground(shape(studioSecondary423(),MagicDesign.CHIP_RADIUS))','amounts.setBackground(shape(studioInput4317(),MagicDesign.INPUT_RADIUS))','crystalWorksLabel438(works)','arrow.setText(expand?'):
+for snippet in ('header.addView(number','titleRow.addView(deviceIcon','cleanAction4318(new NavIcon(7,BLUE)','cleanAction4318(new NavIcon(5,BLUE)','cleanPill4318(','amounts.setBackground(shape(studioInput4317(),MagicDesign.INPUT_RADIUS))','crystalWorksLabel438(works)','arrow.setText(expand?'):
     assert snippet in express, snippet
 assert express.index('if(!active)compactDates437') < express.index('if(studioCard4317("works")&&completed458(o))smartWorks436')
 print('Crystal Design structural checks passed.')
@@ -229,3 +229,14 @@ appearance=main.split('private void appearance469(){',1)[1].split('private void 
 assert 'FirebaseFirestore' not in appearance and 'dialog4()' not in appearance and 'AlertDialog' not in appearance
 assert 'e.remove("density").remove("font")' in appearance
 print('Design Studio structural checks passed: five presets, scoped display, branded settings, cache invalidation, preserved order rights.')
+
+# Clean Actions: visual geometry, adaptive width, no loss of independent Relay or guarded callbacks.
+clean=main.split('// Magic Clean Actions:',1)[1].split('private void expressList431(',1)[0]
+for token in ('dp(32),dp(32),Gravity.CENTER','dp(18),dp(18),Gravity.CENTER','hit.setContentDescription(label)','hit.setOnClickListener','number.getPaint().measureText','actions.getChildCount()*dp(48)','available<required+actionWidth','a.width=stack?LayoutParams.MATCH_PARENT:0','b.gravity=stack?Gravity.END:Gravity.CENTER_VERTICAL','pill.setMinimumHeight(dp(editable?48:34))','label.setSingleLine(false)','TextView arrow=compactText437("▾"'):
+    assert token in clean,token
+for token in ('phone.addView(copy,new LinearLayout.LayoutParams(dp(48),dp(48)))','phone.addView(call,new LinearLayout.LayoutParams(dp(48),dp(48)))','phone.addView(share,new LinearLayout.LayoutParams(dp(48),dp(48)))','info.addView(new CleanPhone4318(identity,phoneNumber,phone)','if(!studioCard4317("phone")&&canRelay)','meta.addView(share,new LinearLayout.LayoutParams(dp(48),dp(48)))','mp.topMargin=0;mp.bottomMargin=0'):
+    assert token in express,token
+assert 'boolean canRelay=studioCard4317("actions")&&relayAllowed4314(o,account,epoch)' in express
+assert express.index('phone.addView(copy')<express.index('phone.addView(call')<express.index('phone.addView(share')<express.index('LinearLayout meta=horizontal()')
+assert 'deviceIcon.setBackground' not in express
+print('Clean Actions structural checks passed: 32dp tiles, 48dp touch targets, width-adaptive contacts, separate dropdown arrows, retained Relay visibility and existing guards.')

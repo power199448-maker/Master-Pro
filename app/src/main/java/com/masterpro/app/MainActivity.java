@@ -2611,10 +2611,10 @@ public class MainActivity extends Activity {
         parent.addView(row,new LinearLayout.LayoutParams(-1,-2));return row;
     }
     private void expressAction431(LinearLayout row,String label,int kind,boolean primary,Runnable action){
-        LinearLayout target=horizontal();target.setGravity(Gravity.CENTER);target.setPadding(dp(8),dp(8),dp(8),dp(8));target.setMinimumHeight(dp(48));
-        int color=primary?WHITE:BLUE;target.setBackground(shape(primary?studioPrimary4317():studioSecondary423(),MagicDesign.BUTTON_RADIUS));
+        LinearLayout target=horizontal();target.setGravity(Gravity.CENTER);target.setMinimumHeight(dp(48));
+        int color=primary?WHITE:BLUE;target.setBackground(new android.graphics.drawable.InsetDrawable(shape(primary?studioPrimary4317():studioSecondary423(),10),0,dp(6),0,dp(6)));target.setPadding(dp(8),dp(10),dp(8),dp(10));
         View icon=kind==14?new ExpressPlay431(color):new NavIcon(kind,color);LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(dp(18),dp(18));ip.rightMargin=dp(6);target.addView(icon,ip);
-        TextView title=text(label,13,true);title.setTextColor(color);title.setGravity(Gravity.CENTER);title.setSingleLine(false);target.addView(title,new LinearLayout.LayoutParams(-2,-2));
+        TextView title=compactText437(label,13,true);title.setTextColor(color);title.setGravity(Gravity.CENTER);title.setSingleLine(false);target.addView(title,new LinearLayout.LayoutParams(-2,-2));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(row.getChildCount()>0)lp.leftMargin=dp(8);row.addView(target,lp);
         target.setFocusable(true);target.setContentDescription(label);target.setOnClickListener(v->action.run());feedback47(target);
     }
@@ -2759,6 +2759,40 @@ public class MainActivity extends Activity {
             else{c.drawLine(8,11,16,6,pen);c.drawLine(8,13,16,18,pen);c.drawCircle(5,12,3,pen);c.drawCircle(19,5,3,pen);c.drawCircle(19,19,3,pen);}c.restore();}
     }
 
+    // Magic Clean Actions: small visual tiles inside independent accessible hit areas.
+    private FrameLayout cleanAction4318(View glyph,String label,Runnable run){
+        FrameLayout hit=new FrameLayout(this);FrameLayout tile=new FrameLayout(this);
+        tile.setBackground(shape(studioSecondary423(),8));tile.addView(glyph,new FrameLayout.LayoutParams(dp(18),dp(18),Gravity.CENTER));
+        hit.addView(tile,new FrameLayout.LayoutParams(dp(32),dp(32),Gravity.CENTER));
+        tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        hit.setContentDescription(label);hit.setFocusable(true);hit.setOnClickListener(v->run.run());feedback47(hit);return hit;
+    }
+    // Use the measured parent width, not screen size; move the action strip below the
+    // phone only when the complete number would otherwise wrap (large fonts/narrow windows).
+    private final class CleanPhone4318 extends LinearLayout {
+        final LinearLayout identity,actions;final TextView number;
+        CleanPhone4318(LinearLayout identity,TextView number,LinearLayout actions){super(MainActivity.this);this.identity=identity;this.number=number;this.actions=actions;setOrientation(HORIZONTAL);setGravity(Gravity.CENTER_VERTICAL);addView(identity,new LinearLayout.LayoutParams(0,-2,1));addView(actions,new LinearLayout.LayoutParams(-2,-2));}
+        @Override protected void onMeasure(int widthSpec,int heightSpec){
+            int available=MeasureSpec.getSize(widthSpec)-getPaddingLeft()-getPaddingRight();
+            int required=dp(27)+(int)Math.ceil(number.getPaint().measureText(number.getText().toString()));
+            int actionWidth=actions.getChildCount()*dp(48);
+            boolean stack=MeasureSpec.getMode(widthSpec)!=MeasureSpec.UNSPECIFIED&&actionWidth>0&&available<required+actionWidth;
+            int orientation=stack?VERTICAL:HORIZONTAL;
+            if(getOrientation()!=orientation){setOrientation(orientation);setGravity(stack?Gravity.START:Gravity.CENTER_VERTICAL);}
+            LinearLayout.LayoutParams a=(LinearLayout.LayoutParams)identity.getLayoutParams(),b=(LinearLayout.LayoutParams)actions.getLayoutParams();
+            a.width=stack?LayoutParams.MATCH_PARENT:0;a.weight=stack?0:1;b.gravity=stack?Gravity.END:Gravity.CENTER_VERTICAL;
+            super.onMeasure(widthSpec,heightSpec);
+        }
+    }
+    private LinearLayout cleanPill4318(String value,boolean editable){
+        LinearLayout pill=horizontal();pill.setGravity(Gravity.CENTER_VERTICAL);pill.setMinimumHeight(dp(editable?48:34));
+        pill.setBackground(new android.graphics.drawable.InsetDrawable(shape(studioSecondary423(),MagicDesign.CHIP_RADIUS),0,dp(editable?8:3),0,dp(editable?8:3)));
+        pill.setPadding(dp(8),dp(editable?10:5),dp(8),dp(editable?10:5));
+        TextView label=compactText437(value,12,true);label.setTextColor(editable?BLUE:DARK);label.setSingleLine(false);pill.addView(label,new LinearLayout.LayoutParams(0,-2,1));
+        if(editable){TextView arrow=compactText437("▾",11,true);arrow.setTextColor(BLUE);arrow.setGravity(Gravity.CENTER);arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(dp(12),-2);ap.leftMargin=dp(2);pill.addView(arrow,ap);}
+        return pill;
+    }
+
     private void expressList431(LinearLayout parent,int index,boolean selection){
         JSONObject o=orders.optJSONObject(index);if(o==null||deleted401(o))return;
         final String account=uid48,key=orderKey432(o);final long id=o.optLong("id",-1);final int epoch=expressSession433;
@@ -2772,7 +2806,7 @@ public class MainActivity extends Activity {
         c.setOnClickListener(open);shell.setOnClickListener(open);
         LinearLayout header=horizontal();header.setGravity(Gravity.CENTER_VERTICAL);
         View deviceIcon=new OrderIcon391(device.equals("Ноутбук")?1:device.equals("ПК")||device.equals("Моноблок")?2:3);
-        deviceIcon.setBackground(shape(studioSecondary423(),10));deviceIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        deviceIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         LinearLayout labels=vertical();labels.setPadding(0,0,dp(6),0);
         TextView number=compactText437((pinned4316(o)?"📌 ":"")+orderNumber(o)+(source.isEmpty()||!studioCard4317("source")?"":" · "+source),12,false);number.setTextColor(MUTED);
         header.addView(number,new LinearLayout.LayoutParams(0,-2,1));labels.addView(compactText437(fault[0],15,true));if(active&&!fault[1].isEmpty()){TextView extra=compactText437(fault[1],12,false);extra.setTextColor(MUTED);labels.addView(extra);}
@@ -2796,29 +2830,28 @@ public class MainActivity extends Activity {
             LinearLayout client=expressInfo431(info,new NavIcon(2,BLUE),who+(addr.isEmpty()||addr.equalsIgnoreCase(who)?"":" · "+addr),13,false);((TextView)client.getChildAt(1)).setTextColor(MUTED);
         }
         ArrayList<String> phones=phoneNumbers(o.optString("phone"));
-        if(studioCard4317("phone")){LinearLayout phone=expressInfo431(info,new NavIcon(5,BLUE),phones.isEmpty()?"Телефон не указан":phones.get(0)+(phones.size()>1?"  +"+(phones.size()-1):""),14,true);
-        ((TextView)phone.getChildAt(1)).setTextColor(BLUE);
-        if(!phones.isEmpty()){
-            FrameLayout copy=new FrameLayout(this);copy.addView(new NavIcon(7,BLUE),new FrameLayout.LayoutParams(dp(19),dp(19),Gravity.CENTER));copy.setBackground(shape(studioInput4317(),9));copy.setContentDescription("Копировать номер телефона");copy.setFocusable(true);
-            copy.setOnClickListener(v->expressRun431(account,epoch,id,key,selection,(i,current)->copyPhone430(current.optString("phone"))));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(40),dp(40));cp.leftMargin=dp(3);phone.addView(copy,cp);
-            FrameLayout call=new FrameLayout(this);call.addView(new NavIcon(5,BLUE),new FrameLayout.LayoutParams(dp(20),dp(20),Gravity.CENTER));call.setBackground(shape(studioSecondary423(),9));call.setContentDescription("Позвонить клиенту");call.setFocusable(true);
-            call.setOnClickListener(v->expressRun431(account,epoch,id,key,selection,(i,current)->callClient(current.optString("phone"))));feedback47(call);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(dp(40),dp(40));ap.leftMargin=dp(4);phone.addView(call,ap);
+        boolean canRelay=studioCard4317("actions")&&relayAllowed4314(o,account,epoch);
+        if(studioCard4317("phone")){
+            LinearLayout identity=horizontal();identity.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams phoneIcon=new LinearLayout.LayoutParams(dp(20),dp(20));phoneIcon.rightMargin=dp(5);identity.addView(new NavIcon(5,BLUE),phoneIcon);
+            TextView phoneNumber=compactText437(phones.isEmpty()?"Телефон не указан":phones.get(0)+(phones.size()>1?"  +"+(phones.size()-1):""),14,true);phoneNumber.setTextColor(BLUE);phoneNumber.setSingleLine(false);identity.addView(phoneNumber,new LinearLayout.LayoutParams(0,-2,1));
+            LinearLayout phone=horizontal();phone.setGravity(Gravity.CENTER_VERTICAL);
+            if(!phones.isEmpty()){
+                FrameLayout copy=cleanAction4318(new NavIcon(7,BLUE),"Копировать номер телефона",()->expressRun431(account,epoch,id,key,selection,(i,current)->copyPhone430(current.optString("phone"))));phone.addView(copy,new LinearLayout.LayoutParams(dp(48),dp(48)));
+                FrameLayout call=cleanAction4318(new NavIcon(5,BLUE),"Позвонить клиенту",()->expressRun431(account,epoch,id,key,selection,(i,current)->callClient(current.optString("phone"))));phone.addView(call,new LinearLayout.LayoutParams(dp(48),dp(48)));
+            }
+            if(canRelay){FrameLayout share=cleanAction4318(new RelayIcon4314(2,BLUE),"Передать заявку",()->expressRun431(account,epoch,id,key,selection,(i,current)->openRelay4314(account,epoch,id,key)));phone.addView(share,new LinearLayout.LayoutParams(dp(48),dp(48)));}
+            info.addView(new CleanPhone4318(identity,phoneNumber,phone),new LinearLayout.LayoutParams(-1,-2));
         }
-        }
-        LinearLayout meta=horizontal();meta.setPadding(0,0,0,0);meta.setGravity(Gravity.CENTER_VERTICAL);LinearLayout service=vertical(),executor=vertical();boolean canMeta=cloudOwner48&&can48("ordersEdit");
-        TextView type433=compactText437(MagicExpress431.present(o.optString("type"),"Не указано")+(canMeta?" ▾":""),13,true);service.addView(type433);
-        TextView executor433=compactText437((cloudOwner48?assignedLabel495(o):"Я сам")+(canMeta?" ▾":""),13,true);executor.addView(executor433);
-        if(canMeta){type433.setTextColor(BLUE);executor433.setTextColor(BLUE);service.setMinimumHeight(dp(34));executor.setMinimumHeight(dp(34));service.setGravity(Gravity.CENTER_VERTICAL);executor.setGravity(Gravity.CENTER_VERTICAL);service.setFocusable(true);executor.setFocusable(true);service.setContentDescription("Изменить вид обслуживания: "+o.optString("type"));executor.setContentDescription("Изменить исполнителя: "+assignedLabel495(o));
+        LinearLayout meta=horizontal();meta.setGravity(Gravity.CENTER_VERTICAL);boolean canMeta=cloudOwner48&&can48("ordersEdit");
+        LinearLayout service=cleanPill4318(MagicExpress431.present(o.optString("type"),"Не указано"),canMeta),executor=cleanPill4318(cloudOwner48?assignedLabel495(o):"Я сам",canMeta);
+        if(canMeta){service.setFocusable(true);executor.setFocusable(true);service.setContentDescription("Изменить вид обслуживания: "+o.optString("type"));executor.setContentDescription("Изменить исполнителя: "+assignedLabel495(o));
             service.setOnClickListener(v->expressRun431(account,epoch,id,key,selection,(i,current)->chooseType433(account,epoch,id,key,current)));
             executor.setOnClickListener(v->expressRun431(account,epoch,id,key,selection,(i,current)->chooseMaster493(id,true)));feedback47(service);feedback47(executor);}
-        for(LinearLayout pill:new LinearLayout[]{service,executor}){pill.setBackground(shape(studioSecondary423(),MagicDesign.CHIP_RADIUS));pill.setPadding(dp(9),dp(4),dp(9),dp(4));pill.setGravity(Gravity.CENTER_VERTICAL);}
-        meta.addView(service,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(0,-2,1);ep.leftMargin=dp(6);meta.addView(executor,ep);
-        if(studioCard4317("actions")&&relayAllowed4314(o,account,epoch)){
-            FrameLayout share=new FrameLayout(this);share.setBackground(shape(studioSecondary423(),MagicDesign.INPUT_RADIUS));share.addView(new RelayIcon4314(2,BLUE),new FrameLayout.LayoutParams(dp(21),dp(21),Gravity.CENTER));share.setContentDescription("Передать заявку");share.setFocusable(true);
-            share.setOnClickListener(v->expressRun431(account,epoch,id,key,selection,(i,current)->openRelay4314(account,epoch,id,key)));feedback47(share);
-            LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(40),dp(40));sp.leftMargin=dp(5);meta.addView(share,sp);
-        }
-        LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,-2);mp.topMargin=dp(4);mp.bottomMargin=dp(4);c.addView(meta,mp);
+        meta.addView(service,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(0,-2,1);ep.leftMargin=dp(4);meta.addView(executor,ep);
+        // Hiding the phone in Design Studio must not hide the independent Relay action.
+        if(!studioCard4317("phone")&&canRelay){FrameLayout share=cleanAction4318(new RelayIcon4314(2,BLUE),"Передать заявку",()->expressRun431(account,epoch,id,key,selection,(i,current)->openRelay4314(account,epoch,id,key)));meta.addView(share,new LinearLayout.LayoutParams(dp(48),dp(48)));}
+        LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,-2);mp.topMargin=0;mp.bottomMargin=0;c.addView(meta,mp);
         long stale=staleDays(o);if(stale>=3){TextView warn=text("Без изменений: "+stale+" дн.",12,false);warn.setTextColor(attentionColor44(stale));c.addView(warn);}
         double net=balanceRight497("reward")?balanceValue497(o,"reward"):Double.NaN,gross=balanceRight497("price")?balanceValue497(o,"price"):Double.NaN;
         boolean showNet=MagicExpress431.showAmount(net),showGross=MagicExpress431.showAmount(gross);
