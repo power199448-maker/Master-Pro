@@ -9,7 +9,7 @@ import java.util.concurrent.*;
 
 /** Explicit, short-lived LAN file exchange. No access to orders, accounts or app files. */
 final class MagicDrop4320 implements Closeable {
-    static final long MAX_FILE=64L*1024*1024, MAX_TOTAL=256L*1024*1024, TTL=20*60*1000L;
+    static final long MAX_FILE=1024L*1024*1024, MAX_TOTAL=2L*1024*1024*1024, DISK_MARGIN=128L*1024*1024, TTL=20*60*1000L;
     static final int MAX_ITEMS=32, MAX_TEXT=16384;
     static final class Item {
         final String id,name,text; final boolean incoming; final long size; final File file;
@@ -48,22 +48,31 @@ final class MagicDrop4320 implements Closeable {
     private synchronized boolean authenticate(InetAddress ip,String cookie){if(!connected()||!peer.equals(ip)||cookie==null)return false;for(String p:cookie.split(";"))if(equal(p.trim(),"md="+token))return true;return false;}
     private synchronized int pair(InetAddress ip,String value){if(!alive()||peer!=null||failures>=5)return 403;if(!equal(code,value)){failures++;return 403;}peer=ip;return 200;}
     private synchronized void reserve(long n) throws IOException {if(!connected()||n<0||n>MAX_FILE||items.size()+reserved>=MAX_ITEMS||bytes+reservedBytes+n>MAX_TOTAL)throw new IOException("Лимит сеанса или подключение закрыто");reserved++;reservedBytes+=n;}
+    private synchronized long reserveFile(long length)throws IOException{
+        if(length<-1||length>MAX_FILE)throw new IOException("Файл больше 1 ГиБ");
+        long free=Math.max(0,dir.getUsableSpace()-DISK_MARGIN-reservedBytes);
+        long remaining=Math.max(0,MAX_TOTAL-bytes-reservedBytes);
+        long available=Math.min(MAX_FILE,Math.min(free,remaining));
+        long capacity=length<0?available:length;
+        if(capacity>available)throw new IOException("Недостаточно места или превышен лимит сеанса");
+        reserve(capacity);return capacity;
+    }
     private synchronized void release(long n){reserved--;reservedBytes-=n;}
     void addText(String value,boolean incoming)throws IOException{byte[] raw=value.getBytes(StandardCharsets.UTF_8);if(raw.length==0||raw.length>MAX_TEXT)throw new IOException("Текст: до 16 КБ");reserve(raw.length);try{synchronized(this){if(!connected())throw new IOException("Сеанс закрыт");items.add(new Item(hex(16),"Текст",value,incoming,raw.length,null));bytes+=raw.length;}}finally{release(raw.length);}}
     /** Known length for browser uploads, -1 for Android document providers of unknown size. */
     void addFile(String name,InputStream in,long length,boolean incoming)throws IOException{
-        long capacity=length<0?MAX_FILE:length;reserve(capacity);File tmp=null;boolean kept=false;
-        try{tmp=File.createTempFile("transfer-",".tmp",dir);long n=0;byte[] b=new byte[32768];try(OutputStream out=new FileOutputStream(tmp)){
-            while(length<0||n<length){if(!alive())throw new IOException("Сеанс закрыт");int r=in.read(b,0,(int)Math.min(b.length,length<0?b.length:length-n));if(r<0){if(length>=0)throw new EOFException();break;}if(r==0)continue;n+=r;if(n>MAX_FILE)throw new IOException("Файл больше 64 МиБ");out.write(b,0,r);}}
+        long capacity=reserveFile(length);File tmp=null;boolean kept=false;
+        try{tmp=File.createTempFile("transfer-",".tmp",dir);long n=0;byte[] b=new byte[65536];try(OutputStream out=new FileOutputStream(tmp)){
+            while(length<0||n<length){if(!alive())throw new IOException("Сеанс закрыт");int r=in.read(b,0,(int)Math.min(b.length,length<0?b.length:length-n));if(r<0){if(length>=0)throw new EOFException();break;}if(r==0)continue;n+=r;if(n>capacity)throw new IOException("Превышен размер файла, лимит сеанса или свободное место");out.write(b,0,r);}}
             synchronized(this){if(!connected())throw new IOException("Сеанс закрыт");items.add(new Item(hex(16),cleanName(name),null,incoming,n,tmp));bytes+=n;kept=true;}
         }finally{if(!kept&&tmp!=null)tmp.delete();release(capacity);if(closed)dir.delete();}
     }
     private synchronized String listing(){StringBuilder b=new StringBuilder("[");for(Item i:items){if(b.length()>1)b.append(',');b.append("{\"id\":").append(json(i.id)).append(",\"name\":").append(json(i.name)).append(",\"incoming\":").append(i.incoming).append(",\"size\":").append(i.size).append(",\"text\":").append(i.text==null?"null":json(i.text)).append('}');}return b.append(']').toString();}
-    private void loop(){while(alive()){try(Socket s=server.accept()){active=s;if(!alive())break;if(!sameNetwork(address,s.getInetAddress(),prefix))continue;s.setSoTimeout(5000);ScheduledFuture<?> limit=watchdog.schedule(()->closeSocket(s),90,TimeUnit.SECONDS);try{serve(s);}catch(IOException|RuntimeException ignored){}finally{limit.cancel(false);active=null;}}catch(IOException|RejectedExecutionException e){break;}}close();}
+    private void loop(){while(alive()){try(Socket s=server.accept()){active=s;if(!alive())break;if(!sameNetwork(address,s.getInetAddress(),prefix))continue;s.setSoTimeout(5000);ScheduledFuture<?> limit=watchdog.schedule(()->closeSocket(s),90,TimeUnit.SECONDS);try{serve(s,limit);}catch(IOException|RuntimeException ignored){}finally{limit.cancel(false);active=null;}}catch(IOException|RejectedExecutionException e){break;}}close();}
     private static void closeSocket(Socket s){if(s!=null)try{s.close();}catch(IOException ignored){}}
     private static String line(InputStream in,int max)throws IOException{ByteArrayOutputStream b=new ByteArrayOutputStream();while(b.size()<max){int c=in.read();if(c<0)throw new EOFException();if(c=='\r'){if(in.read()!='\n')throw new IOException("line");return new String(b.toByteArray(),StandardCharsets.US_ASCII);}if(c<32||c>126)throw new IOException("header");b.write(c);}throw new IOException("header limit");}
     private static byte[] body(InputStream in,long n,int max)throws IOException{if(n<0||n>max)throw new IOException("body limit");byte[] b=new byte[(int)n];new DataInputStream(in).readFully(b);return b;}
-    private void serve(Socket s)throws IOException{
+    private void serve(Socket s,ScheduledFuture<?> limit)throws IOException{
         InputStream in=new BufferedInputStream(s.getInputStream());OutputStream out=new BufferedOutputStream(s.getOutputStream());String[] req=line(in,2048).split(" ");if(req.length!=3||!req[2].equals("HTTP/1.1"))return;
         Map<String,String> h=new HashMap<>();int total=0;for(int k=0;k<48;k++){String l=line(in,4096);total+=l.length();if(total>16384)return;if(l.isEmpty())break;if(k==47)return;int j=l.indexOf(':');if(j<=0)return;String key=l.substring(0,j).toLowerCase(Locale.ROOT);if(h.put(key,l.substring(j+1).trim())!=null)return;}
         String host=url().substring(7),origin=h.get("origin");if(!host.equals(h.get("host"))||(origin!=null&&!url().equals(origin))||"cross-site".equals(h.get("sec-fetch-site"))||h.containsKey("transfer-encoding")){reply(out,403,"text/plain","Forbidden",null);return;}
@@ -76,8 +85,8 @@ final class MagicDrop4320 implements Closeable {
         if(!authenticate(s.getInetAddress(),h.get("cookie"))){reply(out,403,"text/plain","Нет подключения",null);return;}
         if(get&&path.equals("/list")){reply(out,200,"application/json; charset=utf-8",listing(),null);return;}
         if(post&&path.equals("/text")){try{addText(new String(body(in,n,MAX_TEXT),StandardCharsets.UTF_8),true);reply(out,200,"text/plain","OK",null);}catch(IOException e){reply(out,400,"text/plain","Не принято: лимит или сеанс закрыт",null);}return;}
-        if(post&&path.startsWith("/upload?name=")){try{if(n<0||n>MAX_FILE)throw new IOException();addFile(URLDecoder.decode(path.substring(13),"UTF-8"),in,n,true);reply(out,200,"text/plain","OK",null);}catch(IOException|IllegalArgumentException e){reply(out,400,"text/plain","Файл не принят: лимит или сеанс закрыт",null);}return;}
-        if(get&&path.matches("/download/[a-f0-9]{32}")){Item i=find(path.substring(10));if(i!=null&&!i.incoming&&i.file!=null){String encoded=URLEncoder.encode(i.name,"UTF-8").replace("+","%20");headers(out,200,"application/octet-stream",i.size,"Content-Disposition: attachment; filename=\"download.bin\"; filename*=UTF-8''"+encoded+"\r\n");try(InputStream f=new FileInputStream(i.file)){byte[] b=new byte[32768];int r;while(alive()&&(r=f.read(b))!=-1)out.write(b,0,r);}out.flush();return;}}
+        if(post&&path.startsWith("/upload?name=")){try{if(n<0||n>MAX_FILE)throw new IOException();limit.cancel(false);addFile(URLDecoder.decode(path.substring(13),"UTF-8"),in,n,true);reply(out,200,"text/plain","OK",null);}catch(IOException|IllegalArgumentException e){reply(out,400,"text/plain","Файл не принят: лимит или сеанс закрыт",null);}return;}
+        if(get&&path.matches("/download/[a-f0-9]{32}")){Item i=find(path.substring(10));if(i!=null&&!i.incoming&&i.file!=null){limit.cancel(false);String encoded=URLEncoder.encode(i.name,"UTF-8").replace("+","%20");headers(out,200,"application/octet-stream",i.size,"Content-Disposition: attachment; filename=\"download.bin\"; filename*=UTF-8''"+encoded+"\r\n");try(InputStream f=new FileInputStream(i.file)){byte[] b=new byte[65536];int r;while(alive()&&(r=f.read(b))!=-1)out.write(b,0,r);}out.flush();return;}}
         reply(out,404,"text/plain","Not found",null);
     }
     private static void headers(OutputStream out,int status,String type,long length,String extra)throws IOException{String reason=status==200?"OK":status==403?"Forbidden":status==404?"Not Found":"Bad Request";String h="HTTP/1.1 "+status+" "+reason+"\r\nContent-Type: "+type+"\r\nContent-Length: "+length+"\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\r\n"+(extra==null?"":extra)+"\r\n";out.write(h.getBytes(StandardCharsets.US_ASCII));}
