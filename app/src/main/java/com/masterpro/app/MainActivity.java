@@ -2436,7 +2436,6 @@ public class MainActivity extends Activity {
     }
     private void dashboard() {
         recentDay392=formatDate(new Date(),"dd.MM.yyyy"); dailyAverage476=null;
-        if(cloudAllowed48&&localReady48&&!blocked36){LinearLayout drop=card(content);drop.setPadding(dp(12),dp(2),dp(12),dp(2));studioRow4317(drop,"Magic Drop","Обмен с ПК",this::openDrop4320);}
         if(homeVisible(1)&&(cloudOwner48||balanceRight497("reward")||balanceRight497("price")||balanceRight497("cost"))){
             Totals42 t=monthTotals468(); LinearLayout hero=vertical();hero.setPadding(dp(12),dp(8),dp(12),dp(12));content.addView(hero);
             LinearLayout banner=vertical();GradientDrawable pearl461=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{surface,Studio423.blend(surface,studioPalette4317.soft,55),studioPalette4317.soft});if(android.os.Build.VERSION.SDK_INT>=29)pearl461.setColors(new int[]{surface,Studio423.blend(surface,studioPalette4317.soft,55),studioPalette4317.soft},new float[]{0f,0.55f,1f});pearl461.setCornerRadius(dp(32));banner.setBackground(pearl461);banner.setPadding(dp(12),dp(24),dp(12),dp(24));LinearLayout.LayoutParams bannerParams=new LinearLayout.LayoutParams(-1,-2);bannerParams.setMargins(-dp(12),0,-dp(12),dp(12));hero.addView(banner,bannerParams);
@@ -5518,7 +5517,7 @@ public class MainActivity extends Activity {
     
     private File dailyExport;
     private String settings39 = "";
-    private void openSettings39(String name) { if(name.equals(settings39))return;
+    private void openSettings39(String name) { if(name.equals("Magic Drop")){openDrop4320();return;} if(name.equals(settings39))return;
         if(name.equals("Резервное копирование")&&!can48("backupExport")&&!can48("backupImport")){toast("Резервное копирование запрещено лицензией");return;}
         if(name.equals("Корзина")&&!can48("ordersDelete")){toast("Корзина закрыта владельцем");return;}
         if(name.equals("Корзина"))trashClientTab4172=false;
@@ -5530,7 +5529,7 @@ public class MainActivity extends Activity {
         LinearLayout row=horizontal(); row.setPadding(0,dp(10),0,dp(10)); row.setMinimumHeight(dp(48));
         android.util.TypedValue ripple=new android.util.TypedValue(); if(getTheme().resolveAttribute(android.R.attr.selectableItemBackground,ripple,true)) row.setBackgroundResource(ripple.resourceId);
         View icon=new SettingsIcon39(kind);icon.setBackground(shape(darkMode?0xff293e60:kind==3?0xfffff2dc:kind==4?0xffe7f3eb:0xffe5ecfa,8)); row.addView(icon,new LinearLayout.LayoutParams(dp(30),dp(30)));
-        LinearLayout labels=vertical(); labels.setPadding(dp(12),0,dp(8),0); labels.addView(text(name,16,true)); if(name.equals("Резервное копирование")){long last=lastBackup44();long age=System.currentTimeMillis()-last;TextView status=text(last==0?"Резервная копия отсутствует":formatDate(new Date(last),"dd.MM.yyyy HH:mm"),13,true);status.setTextColor(last==0||age>=7*86400000L?attentionColor44(7):age>=86400000L?attentionColor44(3):GREEN);labels.addView(status);if(last>0)labels.addView(muted("Последняя успешная копия",12));}else if(name.equals("Корзина")||name.equals("Оформление")) labels.addView(muted(description,12)); row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout labels=vertical(); labels.setPadding(dp(12),0,dp(8),0); labels.addView(text(name,16,true)); if(name.equals("Резервное копирование")){long last=lastBackup44();long age=System.currentTimeMillis()-last;TextView status=text(last==0?"Резервная копия отсутствует":formatDate(new Date(last),"dd.MM.yyyy HH:mm"),13,true);status.setTextColor(last==0||age>=7*86400000L?attentionColor44(7):age>=86400000L?attentionColor44(3):GREEN);labels.addView(status);if(last>0)labels.addView(muted("Последняя успешная копия",12));}else if(name.equals("Корзина")||name.equals("Оформление")||name.equals("Magic Drop")) labels.addView(muted(description,12)); row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
         TextView arrow=muted("›",26); row.addView(arrow); row.setContentDescription(name+". "+description); row.setFocusable(true); row.setOnClickListener(v->openSettings39(name)); group.addView(row);
     }
     private LinearLayout settingsGroup39(String name){ TextView label=muted(name,13); label.setPadding(dp(4),dp(10),0,dp(3)); content.addView(label); return card(content); }
@@ -7121,7 +7120,7 @@ public class MainActivity extends Activity {
         if(settings39.isEmpty()){
             LinearLayout brand=horizontal(); brand.setBackground(shape(studioPrimary4317(),16)); brand.setPadding(dp(12),dp(12),dp(12),dp(12));
             ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.masterpro_brand_mark); logo.setBackground(shape(0xfff4f7fc,14)); brand.addView(logo,new LinearLayout.LayoutParams(dp(48),dp(48)));
-            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия "+version434()+" Magic Design Studio",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
+            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия "+version434()+" Magic Drop Design",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
             LinearLayout accountGroup=settingsGroup39("Google Cloud");settingsRow39(accountGroup,4,"Учётная запись","Google · "+(cloudOwner48?"Владелец":"Мастер"));
             if(cloudOwner48)settingsRow39(accountGroup,4,"Управление доступом","Мастера, лицензии и блокировка");
             if(cloudOwner48){settingsRow39(accountGroup,4,"Облачное хранилище","Оценка и очистка переписки");settingsRow39(accountGroup,4,"Диагностика системы","Состояние сервисов и технический отчёт");}
@@ -7129,6 +7128,7 @@ public class MainActivity extends Activity {
             LinearLayout g=settingsGroup39("Персонализация");
             settingsRow39(g,0,"Оформление","Тема и главный экран");
             g=settingsGroup39("Управление"); settingsRow39(g,3,"Напоминания","Уведомления о заказах"); if(can48("clientsView"))settingsRow39(g,3,"Определитель клиентов","Magic Call Intelligence · только своя база"); settingsRow39(g,3,"Распознавание речи","Magic Voice Intelligence · Whisper"); if(can48("ordersDelete"))settingsRow39(g,8,"Корзина","Заказы: "+trashOrders403().size()+" · Клиенты: "+clientCount411(true)); g=settingsGroup39("Данные и безопасность"); if(can48("backupExport")||can48("backupImport"))settingsRow39(g,4,"Резервное копирование","Создание и восстановление копий"); settingsRow39(g,5,"Безопасность","Защита и сохранность данных");
+            if(cloudAllowed48&&localReady48&&!blocked36){g=settingsGroup39("Рабочие инструменты");settingsRow39(g,9,"Magic Drop","Обмен файлами и текстом с ПК");}
             g=settingsGroup39("Информация"); settingsRow39(g,7,"О приложении","Версия и информация о программе"); return;
         }
         if(settings39.startsWith("tf496/")){tfPage();return;}
@@ -7278,6 +7278,7 @@ public class MainActivity extends Activity {
             case 4: c.drawOval(3,2,21,8,pen);line(c,3,5,3,19);line(c,21,5,21,19);c.drawArc(3,9,21,15,0,180,false,pen);c.drawArc(3,16,21,22,0,180,false,pen);break;
             case 5: p.moveTo(12,2);p.lineTo(21,6);p.lineTo(21,12);p.quadTo(21,18,12,22);p.quadTo(3,18,3,12);p.lineTo(3,6);p.close();c.drawPath(p,pen);line(c,8,12,11,15);line(c,11,15,17,9);break;
             case 6: c.drawRoundRect(4,2,20,22,2,2,pen);for(int y=7;y<=17;y+=5)line(c,8,y,16,y);break;
+            case 9: c.drawRoundRect(2,3,22,16,2,2,pen);line(c,12,16,12,21);line(c,7,21,17,21);line(c,6,8,17,8);line(c,14,5,17,8);line(c,17,8,14,11);break;
             case 8: line(c,3,6,21,6);line(c,9,3,15,3);line(c,5,6,6,22);line(c,19,6,18,22);line(c,6,22,18,22);line(c,10,10,10,18);line(c,14,10,14,18);break;
             default: c.drawCircle(12,12,10,pen);line(c,12,11,12,17);c.drawCircle(12,7,0.7f,pen);break;
             } c.restore();

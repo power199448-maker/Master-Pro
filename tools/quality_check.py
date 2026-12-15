@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 182" in config and "versionName '4.32.1'" in config
+assert "versionCode 183" in config and "versionName '4.32.2'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -267,8 +267,16 @@ assert 'ACTION_OPEN_DOCUMENT' in drop_ui and 'ACTION_CREATE_DOCUMENT' in drop_ui
 assert 'if(!picking)stop()' in drop_ui and 'generation++' in drop_ui
 assert 'FirebaseFirestore' not in drop+drop_ui and 'Runtime.getRuntime' not in drop+drop_ui
 assert 'innerHTML' not in webjs and 'textContent=i.text' in webjs
-assert 'this::openDrop4320' in main and 'MagicDropActivity4320.class' in main
+assert 'if(name.equals("Magic Drop")){openDrop4320();return;}' in main and 'MagicDropActivity4320.class' in main
 print('Magic Drop structural checks passed: explicit LAN session, scoped cache, single pairing, bounded transfer, non-exported screen, literal browser text.')
 
 assert "reserveFile(length)" in drop and "getUsableSpace()" in drop and "limit.cancel(false);addFile" in drop
 assert "1024*1024*1024" in webjs and "до 1 ГиБ" in drop_ui
+
+# Magic Drop Design: no dashboard entry, direct settings route, conditional controls, same API.
+assert 'settingsRow39(g,9,"Magic Drop","Обмен файлами и текстом с ПК")' in main
+assert 'studioRow4317(drop,"Magic Drop"' not in main
+assert 'startButton.setVisibility(s==null?View.VISIBLE:View.GONE)' in drop_ui
+assert 'code.setVisibility(s!=null&&!connected&&!locked?View.VISIBLE:View.GONE)' in drop_ui
+assert 'sizeLabel(total)' in drop_ui
+print('Magic Drop Design checks passed: settings entry, compact conditional controls and human-readable sizes.')
