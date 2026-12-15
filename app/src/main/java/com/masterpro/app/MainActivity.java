@@ -2972,7 +2972,7 @@ public class MainActivity extends Activity {
     private void homeRefusal393(int index){
         JSONObject old=orders.optJSONObject(index);if(old==null)return;LinearLayout panel=vertical();panel.setPadding(dp(16),dp(8),dp(16),dp(8));
         Spinner reason=spinner(panel,"Причина отказа",new String[]{"Не устроила стоимость","Ремонт нецелесообразен","Клиент передумал","Нет необходимых запчастей","Купил новую технику","Обратился к другому мастеру","Другая причина"},old.optString("refusalReason"));
-        EditText comment=new EditText(this);styleInput(comment);comment.setHint("Комментарий");panel.addView(comment);voiceButton43(panel,comment);EditText paid=new EditText(this);styleInput(paid);paid.setHint("Оплачено, ₽");paid.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);panel.addView(paid);
+        EditText comment=new EditText(this);styleInput(comment);comment.setHint("Комментарий");panel.addView(comment);voiceButton43(panel,comment);adaptiveOrderText4311(comment);EditText paid=new EditText(this);styleInput(paid);paid.setHint("Оплачено, ₽");paid.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);panel.addView(paid);
         ScrollView scroll=new ScrollView(this);scroll.addView(panel);AlertDialog dialog=dialog4().setTitle("Отказ от ремонта").setView(scroll).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",null).create();dialog.setOnShowListener(d->dialog.getButton(-1).setOnClickListener(v->{try{double amount=number(paid);JSONObject changed=new JSONObject(old.toString());recordStatus(changed,"Отказ от ремонта");changed.put("refusalReason",reason.getSelectedItem().toString());changed.put("refusalComment",comment.getText().toString());changed.put("refusalPaid",amount);changed.put("updatedAt",System.currentTimeMillis());orders.put(index,changed);try{save();}catch(Exception e){orders.put(index,old);throw e;}dialog.dismiss();render();toast("Статус обновлён");}catch(Exception e){toast("Не удалось сохранить. Проверь сумму");}}));dialog.show();
     }
 
@@ -3545,11 +3545,31 @@ public class MainActivity extends Activity {
         e.setTextSize(14);e.setPadding(dp(8),dp(5),dp(8),dp(5));e.setMinHeight(dp(44));e.setMinimumHeight(dp(44));
         e.setIncludeFontPadding(false);
     }
+    // Magic Adaptive Text: native wrap-content measurement, no manual height or text watcher.
+    // The surrounding order ScrollView handles vertical scrolling; the field fits its own text.
+    private void adaptiveOrderText4311(EditText e){
+        e.setSingleLine(false);
+        e.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES|InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        e.setHorizontallyScrolling(false);
+        e.setEllipsize(null);
+        e.setGravity(Gravity.TOP|Gravity.START);
+        e.setMinLines(2);
+        e.setMaxLines(Integer.MAX_VALUE);
+        e.setVerticalScrollBarEnabled(false);
+        e.setHorizontalScrollBarEnabled(false);
+        ViewGroup.LayoutParams lp=e.getLayoutParams();
+        lp.height=ViewGroup.LayoutParams.WRAP_CONTENT;
+        e.setLayoutParams(lp);
+        if(e.getParent() instanceof LinearLayout){
+            LinearLayout row=(LinearLayout)e.getParent();
+            if(row.getOrientation()==LinearLayout.HORIZONTAL)row.setGravity(Gravity.TOP);
+        }
+    }
     private EditText orderField4221(LinearLayout parent,String label,String value,boolean multiline){
         // Each field has a separate container, so legacy dividers cannot add vertical space.
         LinearLayout field=vertical();parent.addView(field,new LinearLayout.LayoutParams(-1,-2));
         EditText e=field453(field,label,value);compactLabel4221((TextView)field.getChildAt(0));compactInput4221(e);
-        if(multiline){e.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES|InputType.TYPE_TEXT_FLAG_MULTI_LINE);e.setMinLines(1);e.setMaxLines(2);e.setGravity(Gravity.TOP|Gravity.START);}
+        if(multiline)adaptiveOrderText4311(e);
         else e.setSingleLine(true);
         if(e.getParent()!=field && e.getParent() instanceof LinearLayout){
             LinearLayout line=(LinearLayout)e.getParent();View mic=line.getChildAt(1);
@@ -3790,6 +3810,7 @@ public class MainActivity extends Activity {
         LinearLayout refusalCard = section455(form, "Отказ от ремонта",5);
         Spinner refusalReason = spinner453(refusalCard, "Причина отказа", new String[]{"Не устроила стоимость", "Ремонт нецелесообразен", "Клиент передумал", "Нет необходимых запчастей", "Купил новую технику", "Обратился к другому мастеру", "Другая причина"}, old.optString("refusalReason"));
         EditText refusalComment = field453(refusalCard,"Комментарий",old.optString("refusalComment"));
+        adaptiveOrderText4311(refusalComment);
         EditText refusalPaid = field453(refusalCard,"Оплата диагностики / выезда, ₽",old.optString("refusalPaid","0"));
         refusalPaid.setInputType(8194);
         status.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){ public void onNothingSelected(android.widget.AdapterView<?> p) {} public void onItemSelected(android.widget.AdapterView<?> p, View v,int pos,long id){ refusalCard.setVisibility("Отказ от ремонта".equals(formStatuses[pos]) ? View.VISIBLE : View.GONE); if(draftCapture!=null)draftCapture.run(); }});

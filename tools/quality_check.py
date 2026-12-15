@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 171" in config and "versionName '4.31.0'" in config
+assert "versionCode 172" in config and "versionName '4.31.1'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -154,3 +154,18 @@ assert 'balanceRight497("price")' in client and 'balanceLabel497(net,"reward")' 
 assert 'expressIndex431(account,session,id,orderKey)' in client and 'key.equals(clientKey(fresh))' in client
 assert 'cloudOwner48&&can48("ordersCreate")' in client and 'editOrder(-1,seed)' in main
 print('Client Experience structural checks passed: permissions, current order identity, lazy history, contact selection and repeat order.')
+
+# Adaptive Text: both order entry paths use native multiline wrap-content measurement.
+adaptive = main.split('private void adaptiveOrderText4311(EditText e){',1)[1].split('private EditText orderField4221',1)[0]
+for snippet in ('e.setSingleLine(false)', 'InputType.TYPE_TEXT_FLAG_MULTI_LINE', 'e.setHorizontallyScrolling(false)', 'e.setEllipsize(null)', 'e.setMinLines(2)', 'e.setMaxLines(Integer.MAX_VALUE)', 'e.setVerticalScrollBarEnabled(false)', 'lp.height=ViewGroup.LayoutParams.WRAP_CONTENT', 'row.setGravity(Gravity.TOP)'):
+    assert snippet in adaptive, snippet
+order_field = main.split('private EditText orderField4221(',1)[1].split('private Spinner orderSpinner4221',1)[0]
+assert 'if(multiline)adaptiveOrderText4311(e);' in order_field
+assert 'else e.setSingleLine(true);' in order_field and 'setMaxLines(2)' not in order_field
+assert 'orderField4221(orderCard,"Неисправность",old.optString("problem"),true)' in main
+assert 'orderField4221(extraCard,"Список проделанных работ",old.optString("notes"),true)' in main
+assert 'orderField4221(notesCard,"Список проделанных работ",old.optString("notes"),true)' in main
+assert 'adaptiveOrderText4311(refusalComment)' in main and 'adaptiveOrderText4311(comment)' in main
+assert 'scroll.setClipToPadding(false);scroll.addView(form)' in main
+assert 'target.setText(replace||old.isEmpty()?spoken:' in main
+print('Adaptive Text structural checks passed: unbounded visual lines, native measurement, top-aligned microphone, both order paths and comments.')
