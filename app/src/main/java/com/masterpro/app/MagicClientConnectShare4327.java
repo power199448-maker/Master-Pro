@@ -29,7 +29,7 @@ public final class MagicClientConnectShare4327 extends Activity {
                 }
             }
             MagicClientConnect4327.Link link=MagicClientConnect4327.extract(shared);
-            if(link==null){Toast.makeText(this,"Нужна одна ссылка на профиль Авито, Telegram или MAX",Toast.LENGTH_LONG).show();return;}
+            if(link==null){Toast.makeText(this,"Нужна одна ссылка на профиль Авито",Toast.LENGTH_LONG).show();return;}
             Intent dest=new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
             dest.putExtra(MagicClientConnect4327.EXTRA,link.url);startActivity(dest);
         }catch(Exception e){Toast.makeText(this,"Не удалось принять ссылку",Toast.LENGTH_SHORT).show();}finally{finish();}

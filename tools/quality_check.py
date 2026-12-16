@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 189" in config and "versionName '4.32.8'" in config
+assert "versionCode 191" in config and "versionName '4.33.0'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -198,7 +198,7 @@ for snippet in ('MagicRelay4314.allowed(cloudOwner48,expressSessionValid433(acco
     assert snippet in relay, snippet
 for forbidden in ('virtual4312(', 'assignedName493', '"notes"', '"price"', '"expense"', 'AlertDialog', 'dialog4()', 'Intent.EXTRA_STREAM'):
     assert forbidden not in relay, forbidden
-assert 'openRelay4314(relayAccount,relaySession,orderId,relayKey)' in main and 'openRelay4314(account,epoch,id,key)' in main
+assert 'openRelay4314(account,epoch,orderId,key)' in main and 'openRelay4314(account,epoch,id,key)' in main
 print('Relay Express structural checks passed: fresh owner/assignment, exact preview, explicit text-only sharing and shared style.')
 
 # Compact Relay: use one shared payload and localized service date.
@@ -345,3 +345,40 @@ print('Magic Client Connect: local links, explicit share/confirmation, account a
 assert 'Pattern.UNICODE_CHARACTER_CLASS' not in connect and '(?U)' not in connect
 assert 'getClipData()' in connectshare and 'getText()' in connectshare and 'coerceToText' not in connectshare
 print('Client Connect Fix: Android-compatible regex and bounded textual ClipData fallback.')
+
+# Avito-only client profile module. Legacy keys remain for cleanup only.
+section=main[main.index('private void connectCard4327('):main.index('private void clientDetails(')]
+assert 'SERVICES={"Авито"}' in connect and 'LEGACY_SERVICE_COUNT=3' in connect
+assert 't.me' not in connect and 'max.ru' not in connect and 'telegram.me' not in connect
+assert 'Профиль Авито' in section and 'connectOpen4327(account,epoch,key,0)' in section
+assert 'connectManage4327' not in main and 'Telegram' not in section and 'MAX' not in section.replace('MAX_INPUT','')
+assert 'Telegram' not in connectshare and 'MAX' not in connectshare.replace('MAX_INPUT','')
+print('Client Connect Avito only: single profile row, explicit share, legacy storage keys preserved.')
+
+# Magic Compact 4.33.0: operational panel; expandable secondary actions.
+detail = main.split('private void renderOrder451(){',1)[1].split('// Dedicated completion dialog.',1)[0]
+core, extra = detail.split('LinearLayout details=vertical();',1)
+assert core.count('card(body)') == 2
+assert 'expressRow475(visit,6,"Адрес",address,18,false,true)' in core
+assert 'expressRow475(visit,5,"Телефон",n,15,true,true)' in core
+assert 'expressRow475(visit,11,"Тип техники",device,16,false,false)' in core
+assert 'fault.setOnLongClickListener' in core and 'visit.addView(fault)' in core
+assert 'boolean canMeta=cloudOwner48&&can48("ordersEdit")' in core and 'chooseType433(account,epoch,orderId,key,current)' in core
+assert 'chooseMaster493(orderId)' in core and 'relayAllowed4314(o,account,epoch)' in core
+assert 'addClosure4243(visit,o,0,false)' in core and 'canFinish475(o)' in core and 'quickFinish475(orderId)' in core
+assert 'audioEligible4325(o)' in core and 'openAudio4325(account,epoch,orderId,key)' in core
+assert 'can48("clientsView")&&!clientDeleted411(clientKey(o))' in core and 'clientGroups().containsKey(client)' in core
+assert 'details.setVisibility(detailCompactExpanded4330?View.VISIBLE:View.GONE)' in extra
+assert 'detailCompactExpanded4330=false;detailCompactAccount4330=account;detailCompactOrder4330=key;' in core
+assert 'detailCompactExpanded4330=false;push466();originPage451=page' in main
+assert 'expressIndex431(account,epoch,orderId,key)<0' in extra
+assert 'balanceRight497("reward")||balanceRight497("price")||balanceRight497("cost")' in extra
+assert 'commissionApplied4271' in extra and 'tfOrderCard(details,o)' in extra
+assert 'copy35(current)' in extra and 'duplicateOrder(i)' in extra and 'showHistory410(current)' in extra and 'reminder35(current)' in extra
+assert 'Проделанные работы' in extra and 'Причина отказа' in extra and 'MagicSmartReminder.manualTime' in extra
+assert 'reportAvailable175(o)' in extra and 'showLegacyPhotos432(orderId)' in extra
+assert 'save()' not in detail and 'orders.put(' not in detail
+compact_action=main.split('private void compactDetailAction4330(',1)[1].split('private boolean canFinish475(',1)[0]
+assert 'setMinimumHeight(dp(48))' in compact_action and 'title.setSingleLine(false)' in compact_action
+assert 'new LinearLayout.LayoutParams(0,-2,1)' in compact_action
+print('Magic Compact detail: main panel, retained actions and permissions, expandable account/order-scoped details, flexible 48dp controls.')

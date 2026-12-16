@@ -7,17 +7,17 @@ public final class ClientConnect4327Test {
   good("https://www.avito.ru/user/abc123/profile?src=sharing",0,"https://www.avito.ru/user/abc123/profile");
   good("https://m.avito.ru/user/abc/profile/",0,"https://www.avito.ru/user/abc/profile");
   good("avito.ru/user/abc/profile",0,"https://www.avito.ru/user/abc/profile");
-  good("@example_user",1,"https://t.me/example_user");
-  good("t.me/example_user",1,"https://t.me/example_user");
-  good("https://telegram.me/example_user/",1,"https://t.me/example_user");
-  good("https://t.me/+79990000000",1,"https://t.me/+79990000000");
-  good("https://max.ru/u/Abc_123-xyz",2,"https://max.ru/u/Abc_123-xyz");
-  good("max.ru/u/ABC",2,"https://max.ru/u/ABC");
+  bad("@example_user");
+  bad("t.me/example_user");
+  bad("https://telegram.me/example_user/");
+  bad("https://t.me/+79990000000");
+  bad("https://max.ru/u/Abc_123-xyz");
+  bad("max.ru/u/ABC");
   for(String invalid:new String[]{null,""," ","http://t.me/user","javascript:alert(1)","intent://t.me/user","https://t.me.evil.test/user","https://t.me@evil.test/user","https://evil.test@t.me/user","https://t.me:443/user","https://t.me/user#foo","https://t.me/../user","https://t.me/%75ser","https://t.me/joinchat/abc","https://t.me/+invite","https://t.me/share?url=x","https://avito.ru/profile/messenger","https://avito.ru/user/abc","https://avito.ru/user/abc/profile/extra","https://max.ru/join/abc","https://max.ru/12345","https://max.ru/u/","https://max.ru/u/%2fabc","https://max.ru.evil.test/u/abc","https://t.me/"+"x".repeat(9000)})bad(invalid);
   ok(MagicClientConnect4327.extract("Профиль клиента: https://www.avito.ru/user/abc/profile?src=sharing\nАвито").service==0);
-  ok(MagicClientConnect4327.extract("Ссылка: https://max.ru/u/Abc.").url.equals("https://max.ru/u/Abc"));
+  ok(MagicClientConnect4327.extract("Ссылка: https://max.ru/u/Abc.")==null);
   ok(MagicClientConnect4327.extract("https://t.me/a https://t.me/b")==null);
-  ok(MagicClientConnect4327.extract("https://t.me/a https://t.me/a").url.equals("https://t.me/a"));
+  ok(MagicClientConnect4327.extract("https://t.me/a https://t.me/a")==null);
   ok(MagicClientConnect4327.extract("Обычный текст")==null);
   String k=MagicClientConnect4327.key("owner","phone:123",0);ok(k.length()==64);ok(k.equals(MagicClientConnect4327.key("owner","phone:123",0)));ok(!k.equals(MagicClientConnect4327.key("other","phone:123",0)));ok(!k.equals(MagicClientConnect4327.key("owner","phone:124",0)));ok(!k.equals(MagicClientConnect4327.key("owner","phone:123",1)));ok(!MagicClientConnect4327.key("ab","c",0).equals(MagicClientConnect4327.key("a","bc",0)));
   try{MagicClientConnect4327.key("","client",0);throw new AssertionError();}catch(IllegalArgumentException e){ok(true);}
@@ -30,8 +30,16 @@ public final class ClientConnect4327Test {
   }
   ok(MagicClientConnect4327.extract("https://t.me/a\u0085https://t.me/b")==null);
   ok(MagicClientConnect4327.extract("https://t.me/a\u202fhttps://t.me/b")==null);
-  ok(MagicClientConnect4327.extract("https://t.me/a\u00a0https://t.me/a").url.equals("https://t.me/a"));
+  ok(MagicClientConnect4327.extract("https://t.me/a\u00a0https://t.me/a")==null);
   ok(MagicClientConnect4327.extract("Авито\n"+profile+"?src=sharing\n").url.equals(profile));
+  ok(MagicClientConnect4327.SERVICES.length==1&&MagicClientConnect4327.SERVICES[0].equals("Авито"));
+  ok(MagicClientConnect4327.extract(profile+" https://t.me/example").url.equals(profile));
+  ok(MagicClientConnect4327.extract(profile+" https://max.ru/u/abc").url.equals(profile));
+  ok(MagicClientConnect4327.extract(profile+" https://avito.ru/user/other/profile")==null);
+  ok(MagicClientConnect4327.extract(profile+" "+profile+"?src=sharing").url.equals(profile));
+  bad("https://avito.ru.evil.test/user/abc/profile");bad("https://evil.test@avito.ru/user/abc/profile");bad("http://avito.ru/user/abc/profile");bad("https://avito.ru:443/user/abc/profile");bad("https://avito.ru/user/abc/profile#x");
+  ok(k.equals("d364d65667e13ed4133a43e1e89b369ecda130c83f5bdc79a3a0a637208111b9"));
+  ok(MagicClientConnect4327.key("owner","phone:123",2).length()==64);
   System.out.println("Magic Client Connect: "+n+" checks passed");
  }
 }
