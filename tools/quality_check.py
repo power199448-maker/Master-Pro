@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 188" in config and "versionName '4.32.7'" in config
+assert "versionCode 189" in config and "versionName '4.32.8'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -340,3 +340,8 @@ assert 'getRawUserInfo()' in connect and 'getPort()' in connect and 'https' in c
 assert 'ACTION_SEND' in connectshare and 'getCharSequenceExtra' in connectshare and 'startActivity(dest)' in connectshare
 assert 'Firebase' not in connect+connectshare and 'getSharedPreferences' not in connectshare
 print('Magic Client Connect: local links, explicit share/confirmation, account access checks.')
+
+# Android's Pattern rejects UNICODE_CHARACTER_CLASS (flag 256); forbid it in profile parser.
+assert 'Pattern.UNICODE_CHARACTER_CLASS' not in connect and '(?U)' not in connect
+assert 'getClipData()' in connectshare and 'getText()' in connectshare and 'coerceToText' not in connectshare
+print('Client Connect Fix: Android-compatible regex and bounded textual ClipData fallback.')

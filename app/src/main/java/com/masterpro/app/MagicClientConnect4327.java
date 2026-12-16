@@ -12,7 +12,9 @@ final class MagicClientConnect4327 {
     static final String EXTRA="clientConnect4327Url";
     static final String[] SERVICES={"Авито","Telegram","MAX"};
     static final int MAX_INPUT=8192;
-    private static final Pattern LINK=Pattern.compile("(?i)https://[^\\s<>\"'\\p{Z}]+",Pattern.UNICODE_CHARACTER_CLASS);
+    // Android already uses Unicode character classes; the JVM-only flag throws on Android 14/15.
+    // Explicit Unicode separators also keep desktop Java tests consistent with Android.
+    private static final Pattern LINK=Pattern.compile("(?i)https://[^\\s<>\"'\\p{Z}\\x{0085}]+");
     static final class Link {
         final int service; final String url;
         Link(int service,String url){this.service=service;this.url=url;}

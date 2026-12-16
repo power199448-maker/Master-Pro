@@ -22,6 +22,16 @@ public final class ClientConnect4327Test {
   String k=MagicClientConnect4327.key("owner","phone:123",0);ok(k.length()==64);ok(k.equals(MagicClientConnect4327.key("owner","phone:123",0)));ok(!k.equals(MagicClientConnect4327.key("other","phone:123",0)));ok(!k.equals(MagicClientConnect4327.key("owner","phone:124",0)));ok(!k.equals(MagicClientConnect4327.key("owner","phone:123",1)));ok(!MagicClientConnect4327.key("ab","c",0).equals(MagicClientConnect4327.key("a","bc",0)));
   try{MagicClientConnect4327.key("","client",0);throw new AssertionError();}catch(IllegalArgumentException e){ok(true);}
   try{MagicClientConnect4327.key("a","b",3);throw new AssertionError();}catch(IllegalArgumentException e){ok(true);}
+  // Share format from Avito: tracking query, arbitrary caption and Unicode separators.
+  String profile="https://www.avito.ru/user/0123456789abcdef0123456789abcdef/profile";
+  for(String sep:new String[]{" ","\n","\t","\u00a0","\u202f","\u2003","\u0085","\u2028","\u2029"}){
+   MagicClientConnect4327.Link l=MagicClientConnect4327.extract("Профиль:"+sep+profile+"?src=sharing"+sep+"Авито");
+   ok(l!=null&&l.service==0&&l.url.equals(profile));
+  }
+  ok(MagicClientConnect4327.extract("https://t.me/a\u0085https://t.me/b")==null);
+  ok(MagicClientConnect4327.extract("https://t.me/a\u202fhttps://t.me/b")==null);
+  ok(MagicClientConnect4327.extract("https://t.me/a\u00a0https://t.me/a").url.equals("https://t.me/a"));
+  ok(MagicClientConnect4327.extract("Авито\n"+profile+"?src=sharing\n").url.equals(profile));
   System.out.println("Magic Client Connect: "+n+" checks passed");
  }
 }
