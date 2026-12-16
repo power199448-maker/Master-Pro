@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 192" in config and "versionName '4.33.1'" in config
+assert "versionCode 193" in config and "versionName '4.33.2'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -391,7 +391,16 @@ assert 'if(!cloudOwner48||!cloudAllowed48||!localReady48||blocked36||!MagicPerso
 assert 'if(cloudOwner48)settingsRow39(g,9,"Личное пространство"' in main
 for name in ('.MagicPersonalActivity4331','.MagicPersonalReminder4331'):
     assert any(e.get(ns+'name')==name and e.get(ns+'exported')=='false' for e in a)
-assert 'FLAG_SECURE' in personal and 'createConfirmDeviceCredentialIntent' in personal
+assert 'addFlags(WindowManager.LayoutParams.FLAG_SECURE)' not in personal
+assert personal.count('clearFlags(WindowManager.LayoutParams.FLAG_SECURE)') == 3
+assert 'createConfirmDeviceCredentialIntent' in personal and 'lockedScreen();' in personal
+assert 'MagicDesignStudio4317.padding(density,n)' in personal and 'Studio423.font(font,size)' in personal
+assert 'cardShape()' in personal and 'menuRow(sections' in personal and 'tile(' not in personal
+assert 'class PersonalIcon extends View' in personal and 'RippleDrawable' in personal
+for token in ('soft','input','border','green','radius','density','font','outlined'):
+    assert f'.putExtra("{token}",' in main[main.index('startActivity(new Intent(this,MagicPersonalActivity4331.class)'):main.index('private void openDrop4320()')]
+    assert f'getIntExtra("{token}",' in personal or f'getBooleanExtra("{token}",' in personal
+print('Personal Space design: theme tokens, compact grouped rows, screenshot flags cleared on Activity and dialogs.')
 assert 'setAudioSource(MediaRecorder.AudioSource.MIC)' in personal and 'if(recorder!=null)finishRecording(false)' in personal
 assert 'FirebaseFirestore' not in personal and 'Firebase' not in personal_store.replace('No order or Firebase dependencies','')
 assert 'ATOMIC_MOVE' in personal_store and 'TOTAL_LIMIT' in personal_store and 'Workspace not empty' in personal_store

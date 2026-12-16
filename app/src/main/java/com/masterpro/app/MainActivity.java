@@ -2422,7 +2422,7 @@ public class MainActivity extends Activity {
     }
     private void openPersonal4331(){
         if(!cloudOwner48||!cloudAllowed48||!localReady48||blocked36||!MagicPersonalReminder4331.owner(this,uid48))return;
-        startActivity(new Intent(this,MagicPersonalActivity4331.class).putExtra("uid",uid48).putExtra("bg",BG).putExtra("surface",surface).putExtra("fg",DARK).putExtra("muted",MUTED).putExtra("accent",BLUE).putExtra("primary",studioPrimary4317()).putExtra("red",RED).putExtra("dark",darkMode));
+        startActivity(new Intent(this,MagicPersonalActivity4331.class).putExtra("uid",uid48).putExtra("bg",BG).putExtra("surface",surface).putExtra("fg",DARK).putExtra("muted",MUTED).putExtra("accent",BLUE).putExtra("primary",studioPrimary4317()).putExtra("red",RED).putExtra("dark",darkMode).putExtra("soft",studioSecondary423()).putExtra("input",studioInput4317()).putExtra("border",studioBorder4317()).putExtra("green",GREEN).putExtra("radius",MagicDesignStudio4317.radius(studioPalette4317,studioCorners4317)).putExtra("density",studioDensity423).putExtra("font",studioFont423).putExtra("outlined",studioPalette4317.outlined));
     }
     private void openDrop4320(){
         if(!cloudAllowed48||!localReady48||blocked36||auth48==null||auth48.getCurrentUser()==null||!uid48.equals(auth48.getCurrentUser().getUid())||(!cloudOwner48&&elapsed493()>=leaseDeadline493))return;
