@@ -27,6 +27,9 @@
             <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="*/*"/></intent-filter>
             <intent-filter><action android:name="android.intent.action.SEND_MULTIPLE"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="*/*"/></intent-filter>
         </activity>
+        <activity android:name=".MagicClientConnectShare4327" android:exported="true" android:label="Мастер PRO · Привязать клиента" android:excludeFromRecents="true">
+            <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
+        </activity>
         <activity android:name=".MagicDropActivity4320" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".MainActivity" android:theme="@style/MasterProBrandLaunch"
             android:exported="true" android:windowSoftInputMode="adjustResize">

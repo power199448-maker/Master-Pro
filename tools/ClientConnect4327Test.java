@@ -1,0 +1,27 @@
+package com.masterpro.app;
+public final class ClientConnect4327Test {
+ static int n;static void ok(boolean v){n++;if(!v)throw new AssertionError("Check "+n);}
+ static void good(String input,int service,String result){MagicClientConnect4327.Link l=MagicClientConnect4327.parse(input);ok(l!=null&&l.service==service&&l.url.equals(result));}
+ static void bad(String input){ok(MagicClientConnect4327.parse(input)==null);}
+ public static void main(String[] args){
+  good("https://www.avito.ru/user/abc123/profile?src=sharing",0,"https://www.avito.ru/user/abc123/profile");
+  good("https://m.avito.ru/user/abc/profile/",0,"https://www.avito.ru/user/abc/profile");
+  good("avito.ru/user/abc/profile",0,"https://www.avito.ru/user/abc/profile");
+  good("@example_user",1,"https://t.me/example_user");
+  good("t.me/example_user",1,"https://t.me/example_user");
+  good("https://telegram.me/example_user/",1,"https://t.me/example_user");
+  good("https://t.me/+79990000000",1,"https://t.me/+79990000000");
+  good("https://max.ru/u/Abc_123-xyz",2,"https://max.ru/u/Abc_123-xyz");
+  good("max.ru/u/ABC",2,"https://max.ru/u/ABC");
+  for(String invalid:new String[]{null,""," ","http://t.me/user","javascript:alert(1)","intent://t.me/user","https://t.me.evil.test/user","https://t.me@evil.test/user","https://evil.test@t.me/user","https://t.me:443/user","https://t.me/user#foo","https://t.me/../user","https://t.me/%75ser","https://t.me/joinchat/abc","https://t.me/+invite","https://t.me/share?url=x","https://avito.ru/profile/messenger","https://avito.ru/user/abc","https://avito.ru/user/abc/profile/extra","https://max.ru/join/abc","https://max.ru/12345","https://max.ru/u/","https://max.ru/u/%2fabc","https://max.ru.evil.test/u/abc","https://t.me/"+"x".repeat(9000)})bad(invalid);
+  ok(MagicClientConnect4327.extract("Профиль клиента: https://www.avito.ru/user/abc/profile?src=sharing\nАвито").service==0);
+  ok(MagicClientConnect4327.extract("Ссылка: https://max.ru/u/Abc.").url.equals("https://max.ru/u/Abc"));
+  ok(MagicClientConnect4327.extract("https://t.me/a https://t.me/b")==null);
+  ok(MagicClientConnect4327.extract("https://t.me/a https://t.me/a").url.equals("https://t.me/a"));
+  ok(MagicClientConnect4327.extract("Обычный текст")==null);
+  String k=MagicClientConnect4327.key("owner","phone:123",0);ok(k.length()==64);ok(k.equals(MagicClientConnect4327.key("owner","phone:123",0)));ok(!k.equals(MagicClientConnect4327.key("other","phone:123",0)));ok(!k.equals(MagicClientConnect4327.key("owner","phone:124",0)));ok(!k.equals(MagicClientConnect4327.key("owner","phone:123",1)));ok(!MagicClientConnect4327.key("ab","c",0).equals(MagicClientConnect4327.key("a","bc",0)));
+  try{MagicClientConnect4327.key("","client",0);throw new AssertionError();}catch(IllegalArgumentException e){ok(true);}
+  try{MagicClientConnect4327.key("a","b",3);throw new AssertionError();}catch(IllegalArgumentException e){ok(true);}
+  System.out.println("Magic Client Connect: "+n+" checks passed");
+ }
+}

@@ -13,14 +13,14 @@ assert a.get(ns + "usesCleartextTraffic") == "false"
 assert a.get(ns + "debuggable") != "true"
 for element in a:
     if element.tag in ("provider", "receiver", "service", "activity") and element.get(ns + "exported") == "true":
-        assert element.get(ns + "name") in (".MainActivity", ".MagicWidgetSettings", ".MagicDropShare4323") or element.get(ns + "permission") == "android.permission.BIND_JOB_SERVICE" or (element.get(ns + "name") == ".MagicCallScreening4319" and element.get(ns + "permission") == "android.permission.BIND_SCREENING_SERVICE"), element.attrib
+        assert element.get(ns + "name") in (".MainActivity", ".MagicWidgetSettings", ".MagicDropShare4323", ".MagicClientConnectShare4327") or element.get(ns + "permission") == "android.permission.BIND_JOB_SERVICE" or (element.get(ns + "name") == ".MagicCallScreening4319" and element.get(ns + "permission") == "android.permission.BIND_SCREENING_SERVICE"), element.attrib
 for path in root.rglob("*"):
     if path.is_file() and ".git" not in path.parts and "build" not in path.parts:
         assert path.suffix.lower() not in (".p12", ".jks", ".keystore", ".pem", ".key"), path
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 187" in config and "versionName '4.32.6'" in config
+assert "versionCode 188" in config and "versionName '4.32.7'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -327,3 +327,16 @@ assert 'recorder.start();since=SystemClock.elapsedRealtime();recordingTitle=Magi
 assert 'MagicOrderAudio4325.storedTitle(f)' in main and 'Время файла: ' in main
 assert 'titleFile(audio)' in store and 'MAX_TITLE_BYTES' in store and 'titleName(f.getName())' in store
 print('Local recorder titles: local start snapshot, legacy fallback, private metadata and cleanup.')
+
+# Local client profile links: explicit share, owner guard, no cloud data changes.
+assert a.find("activity[@"+ns+"name='.MagicClientConnectShare4327']").get(ns+'exported')=='true'
+assert 'connectCard4327(content,key)' in main and 'connectAccess4327(account,epoch,key)' in main
+assert 'magic_client_connect4327' in main and 'connectClose4327();closeAudio4325()' in main
+assert 'connectPrefs4327().edit().putString' in main and 'connectPrefs4327().edit().remove' in main
+assert 'Удалить привязку?' in main and 'Сохранить привязку' in main
+connect=(app/'src/main/java/com/masterpro/app/MagicClientConnect4327.java').read_text()
+connectshare=(app/'src/main/java/com/masterpro/app/MagicClientConnectShare4327.java').read_text()
+assert 'getRawUserInfo()' in connect and 'getPort()' in connect and 'https' in connect
+assert 'ACTION_SEND' in connectshare and 'getCharSequenceExtra' in connectshare and 'startActivity(dest)' in connectshare
+assert 'Firebase' not in connect+connectshare and 'getSharedPreferences' not in connectshare
+print('Magic Client Connect: local links, explicit share/confirmation, account access checks.')
