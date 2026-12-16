@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 191" in config and "versionName '4.33.0'" in config
+assert "versionCode 192" in config and "versionName '4.33.1'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -382,3 +382,18 @@ compact_action=main.split('private void compactDetailAction4330(',1)[1].split('p
 assert 'setMinimumHeight(dp(48))' in compact_action and 'title.setSingleLine(false)' in compact_action
 assert 'new LinearLayout.LayoutParams(0,-2,1)' in compact_action
 print('Magic Compact detail: main panel, retained actions and permissions, expandable account/order-scoped details, flexible 48dp controls.')
+
+# Personal Space: independently scoped, owner only; no data written to cloud or order store.
+personal = (app / 'src/main/java/com/masterpro/app/MagicPersonalActivity4331.java').read_text()
+personal_store = (app / 'src/main/java/com/masterpro/app/MagicPersonalStore4331.java').read_text()
+personal_alarm = (app / 'src/main/java/com/masterpro/app/MagicPersonalReminder4331.java').read_text()
+assert 'if(!cloudOwner48||!cloudAllowed48||!localReady48||blocked36||!MagicPersonalReminder4331.owner(this,uid48))return;' in main
+assert 'if(cloudOwner48)settingsRow39(g,9,"Личное пространство"' in main
+for name in ('.MagicPersonalActivity4331','.MagicPersonalReminder4331'):
+    assert any(e.get(ns+'name')==name and e.get(ns+'exported')=='false' for e in a)
+assert 'FLAG_SECURE' in personal and 'createConfirmDeviceCredentialIntent' in personal
+assert 'setAudioSource(MediaRecorder.AudioSource.MIC)' in personal and 'if(recorder!=null)finishRecording(false)' in personal
+assert 'FirebaseFirestore' not in personal and 'Firebase' not in personal_store.replace('No order or Firebase dependencies','')
+assert 'ATOMIC_MOVE' in personal_store and 'TOTAL_LIMIT' in personal_store and 'Workspace not empty' in personal_store
+assert 'ownerUid48' in personal_alarm and 'VISIBILITY_PRIVATE' in personal_alarm
+print('Magic Personal Space structural checks passed: owner, isolated storage, lock, foreground audio, archive validation and private reminders.')
