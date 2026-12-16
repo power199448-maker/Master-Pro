@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 193" in config and "versionName '4.33.2'" in config
+assert "versionCode 194" in config and "versionName '4.33.3'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -392,8 +392,21 @@ assert 'if(cloudOwner48)settingsRow39(g,9,"Личное пространство
 for name in ('.MagicPersonalActivity4331','.MagicPersonalReminder4331'):
     assert any(e.get(ns+'name')==name and e.get(ns+'exported')=='false' for e in a)
 assert 'addFlags(WindowManager.LayoutParams.FLAG_SECURE)' not in personal
-assert personal.count('clearFlags(WindowManager.LayoutParams.FLAG_SECURE)') == 3
-assert 'createConfirmDeviceCredentialIntent' in personal and 'lockedScreen();' in personal
+assert personal.count('clearFlags(WindowManager.LayoutParams.FLAG_SECURE)') == 4
+# No credential activity or screen replacement on ordinary pause/resume.
+for token in ('KeyguardManager', 'createConfirmDeviceCredentialIntent', 'BiometricPrompt', 'lockedScreen', 'unlocked', 'UNLOCK', 'PIN телефона'):
+    assert token not in personal, token
+assert 'return;}draw();MagicPersonalReminder4331.schedule(this,uid);}' in personal
+assert 'if(hasFocus)allowCapture();' in personal
+assert 'allowCapture();handler.removeCallbacks(guard)' in personal
+assert 'return owner()&&!isFinishing()&&!disposed&&!busy;' in personal
+pause = personal[personal.index('@Override protected void onPause()'):personal.index('@Override protected void onDestroy()')]
+assert 'draw()' not in pause and 'screen(' not in pause and 'editor=false' not in pause
+assert 'recordingInterrupted=true' in pause and 'if(recordingInterrupted){recordingInterrupted=false;draw();}' in personal
+assert 'if(req!=PICK&&req!=EXPORT&&req!=RESTORE)return;' in personal
+assert 'if(result!=RESULT_OK||data==null||data.getData()==null)return;' in personal
+assert 'android:exported="false"' in (app / 'src/main/AndroidManifest.xml').read_text()
+print('Personal Space open access: no extra credential gate, screenshot flags cleared on resume/focus and dialogs, ordinary pause preserves editor.')
 assert 'MagicDesignStudio4317.padding(density,n)' in personal and 'Studio423.font(font,size)' in personal
 assert 'cardShape()' in personal and 'menuRow(sections' in personal and 'tile(' not in personal
 assert 'class PersonalIcon extends View' in personal and 'RippleDrawable' in personal
@@ -401,8 +414,8 @@ for token in ('soft','input','border','green','radius','density','font','outline
     assert f'.putExtra("{token}",' in main[main.index('startActivity(new Intent(this,MagicPersonalActivity4331.class)'):main.index('private void openDrop4320()')]
     assert f'getIntExtra("{token}",' in personal or f'getBooleanExtra("{token}",' in personal
 print('Personal Space design: theme tokens, compact grouped rows, screenshot flags cleared on Activity and dialogs.')
-assert 'setAudioSource(MediaRecorder.AudioSource.MIC)' in personal and 'if(recorder!=null)finishRecording(false)' in personal
+assert 'setAudioSource(MediaRecorder.AudioSource.MIC)' in personal and 'if(recorder!=null){finishRecording(false)' in personal
 assert 'FirebaseFirestore' not in personal and 'Firebase' not in personal_store.replace('No order or Firebase dependencies','')
 assert 'ATOMIC_MOVE' in personal_store and 'TOTAL_LIMIT' in personal_store and 'Workspace not empty' in personal_store
 assert 'ownerUid48' in personal_alarm and 'VISIBILITY_PRIVATE' in personal_alarm
-print('Magic Personal Space structural checks passed: owner, isolated storage, lock, foreground audio, archive validation and private reminders.')
+print('Magic Personal Space structural checks passed: owner, isolated storage, direct access, foreground audio, archive validation and private reminders.')
