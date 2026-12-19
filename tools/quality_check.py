@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 198" in config and "versionName '4.33.7'" in config
+assert "versionCode 199" in config and "versionName '4.33.8'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -145,7 +145,7 @@ print('Turbo Build structural checks passed: pinned toolchain, ABI compatibility
 
 # Compact client cards: unchanged identity, permission checks, lazy history and existing editor.
 client = main.split('private void clientCard4310(',1)[1].split('private void clientStat465(',1)[0]
-assert 'rows.add(parent->clientCard4310(parent,key))' in main
+assert 'new KeyedRow4338("client:"+key,parent->clientCard4310(parent,key))' in main
 assert 'clientPhones430(clientLive4310(key))' in main and 'expressSessionValid433(account,session)&&can48("clientsView")' in main
 assert '!deleted401(o)&&key.equals(clientKey(o))' in main
 assert 'if(selection)return;' in client and 'toggleClient411(key,false)' in client
@@ -469,3 +469,17 @@ for old in ('showGross','gross','Общий доход','balanceRight497("price"
 assert 'if(kind.equals("cost"))return o.optDouble("expense",0)' in main
 assert 'kind.equals("price")?"tfViewPrice496":"tfViewCost496"' in main
 print('Magic Expense: list expense display, existing cost permission, no gross display or accounting changes.')
+
+# Navigation / Smart Changes: identity-based restoration, server-only revision comparison, local acknowledgement.
+assert 'new KeyedRow4338("order:"+navOrderId466(index)' in main
+assert 'new KeyedRow4338("order:"+navOrderId466(i)' in main
+assert 'new KeyedRow4338("client:"+key' in main
+assert 'restoreAnchor4338(list41,anchor)' in main and 'restoreAnchor4338(target,saved)' in main
+assert 'list41.isAttachedToWindow()&&!restoring4338.contains(list41)' in main
+assert 'rememberChatList4338();stopChatRoom411()' in main
+assert 'orderScroll=0' not in main and 'private int orderScroll;' not in main
+assert 'putString(CHANGE_KEY4338,nextChanges.toString())' in main
+assert 'addChanges4338(c,o,false)' in main and 'addChanges4338(visit,o,true)' in main
+assert 'snap.getMetadata().isFromCache()||snap.getMetadata().hasPendingWrites()' in main
+assert 'revision!=current.optLong("teamRevision494",-1)' in main
+print('Magic Navigation: stable order/client anchors, tab restoration, server-only change snapshots, local acknowledgement.')
