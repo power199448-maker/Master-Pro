@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 199" in config and "versionName '4.33.8'" in config
+assert "versionCode 200" in config and "versionName '4.33.9'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -483,3 +483,21 @@ assert 'addChanges4338(c,o,false)' in main and 'addChanges4338(visit,o,true)' in
 assert 'snap.getMetadata().isFromCache()||snap.getMetadata().hasPendingWrites()' in main
 assert 'revision!=current.optLong("teamRevision494",-1)' in main
 print('Magic Navigation: stable order/client anchors, tab restoration, server-only change snapshots, local acknowledgement.')
+
+# Live Sync / Turbo Build 2.0: full rendering fallback, unified list adapter, cache retained before signing.
+assert 'patchLiveRows4339(originalOrders,null,null,' in main and 'patchLiveRows4339(originalOrders4339,previousChanges,nextChanges,' in main
+assert 'MagicLiveSync4339.rowOnly(fields,staleDays(old)==staleDays(now),sameMoney)' in main
+assert 'MagicLiveSync4339.sameOrderSequence(oldIds,newIds)' in main
+assert 'adapter.current4339(before)' in main and 'adapter.getView(pos,target.getChildAt(child),target)' in main
+assert 'adapter.replace4339(rows);adapter.notifyDataSetChanged()' in main
+assert 'else target.setAdapter(new SearchRows464(rows))' in main
+assert 'originalLedger4339.equals(prefs().getString(TF2,"{}"))' in main and 'originalQueue4339.equals(queue.toString())' in main
+for retired in ('schedule473','warmHandler473','warm473','pending473'):
+    assert retired not in main
+for workflow_path in ('build.yml','magic-auto-build.yml'):
+    w=(root/'.github/workflows'/workflow_path).read_text()
+    assert 'actions/cache/restore@v4' in w and 'actions/cache/save@v4' in w
+    assert w.index('Prepare or reuse native engine') < w.index('Save validated native cache before APK build') < w.index('Restore signing key')
+    assert 'steps.native-restore.outputs.cache-primary-key' in w and '--no-watch-fs' in w
+    assert 'tools/build_profile4339.py' in w and 'apksigner' in w and 'assembleRelease' in w
+print('Live Sync / Turbo Build 2.0 structural checks passed: guarded row update, full-render fallback, exact native cache and signing checks.')

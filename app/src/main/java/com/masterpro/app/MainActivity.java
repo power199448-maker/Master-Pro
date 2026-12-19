@@ -283,7 +283,7 @@ public class MainActivity extends Activity {
     }
     // 4.7.3: prepare neighboring live views before a gesture; never render on MOVE.
     private boolean dragging471, settling471, suppressMotion471, preparing473;
-    private boolean commit472, paused473, pending473;
+    private boolean commit472, paused473;
     private int step471,width471,attemptedSwipe192;
     private float offset471;
     private MotionPreview192 overlay471;
@@ -352,7 +352,6 @@ public class MainActivity extends Activity {
         motionKey47=screenMotion47();motionTab47=page;motionBack47=false;direction421=0;
         beforeFrame196(root,()->{if(root==target.r){updateTop421();chatBadge411();}return true;});
     }
-    private final android.os.Handler warmHandler473=new android.os.Handler(android.os.Looper.getMainLooper());
     private class SwipePage473 {
         final String tab=page,key=renderedKey4,day=recentDay392;
         final PageStamp499 stamp=renderedStamp499;
@@ -372,10 +371,7 @@ public class MainActivity extends Activity {
             visible401.clear();visible401.addAll(ordersVisible);visibleClients411.clear();visibleClients411.addAll(clientsVisible);
         }
     }
-    private void invalidate473(){cancelSwipe192();ready473.clear();renderedStamp499=null;warmHandler473.removeCallbacks(warm473);}
-    // No speculative view construction on the UI thread after taps.
-    private void schedule473(){ }
-    private final Runnable warm473=()->{};
+    private void invalidate473(){cancelSwipe192();ready473.clear();renderedStamp499=null;}
     // Magic Motion 4.19.2: actual screen previews, independent of the detached page cache.
     // Prepare once, then promote the exact detached tree on a valid commit. No cloud listeners while detached.
     
@@ -432,7 +428,7 @@ public class MainActivity extends Activity {
             boolean old=suppressMotion471;suppressMotion471=true;handoffPage195=incoming;handoffChat195=chat;
             try{commitGesture194(origin,target,fromChat);}finally{handoffPage195=null;handoffChat195=null;suppressMotion471=old;}
         }
-        schedule473();
+        
     }
     // Magic Order Control: copy visible informational values without intercepting navigation.
     private View copyTarget499;
@@ -478,8 +474,6 @@ public class MainActivity extends Activity {
         copyObserve499(e);
         int action=e.getActionMasked();
         if(settling471){if(action!=MotionEvent.ACTION_DOWN)return true;if(settle471!=null)settle471.end();else completeSwipe471(commit472);}
-        if(action==MotionEvent.ACTION_DOWN){pending473=true;warmHandler473.removeCallbacks(warm473);}
-        if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){pending473=false;schedule473();}
         if(dragging471){
             copyTarget499=null;
             if(action==MotionEvent.ACTION_MOVE)moveSwipe471(e.getX()-downX421);
@@ -1273,10 +1267,10 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onResume() { super.onResume(); paused473=false;if(startupPending497)cloudHandler48.post(this::startCloud497);resumeChatSound493(); cloudHandler48.removeCallbacks(studioClock423); if("По расписанию".equals(studioTheme423()))cloudHandler48.postDelayed(studioClock423,1000); presenceForeground412=true; if(statusWatch420!=null){voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.post(statusTick420);} scheduleVisibleRead4218(); startPresence412();if(auth48!=null&&auth48.getCurrentUser()!=null){cloudHandler48.removeCallbacks(cloudWatch48);cloudWatch48.run();}if(!cloudAllowed48||!localReady48)return;checkUpdate416(false);schedule473(); if(blocked36)return; MagicSmartReminder.attach(this);queueWidgets490();openWidget490(getIntent());openReminder35(getIntent());openCall4319(getIntent());openConnect4327(getIntent());openPersonalNotice4331(getIntent());if("Определитель клиентов".equals(settings39)&&"Настройки".equals(page))render(); autoBackup(); dailyHandler.removeCallbacks(dailyRefresh); dailyRefresh.run(); if(cloudOwner48){cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);} }
+    protected void onResume() { super.onResume(); paused473=false;if(startupPending497)cloudHandler48.post(this::startCloud497);resumeChatSound493(); cloudHandler48.removeCallbacks(studioClock423); if("По расписанию".equals(studioTheme423()))cloudHandler48.postDelayed(studioClock423,1000); presenceForeground412=true; if(statusWatch420!=null){voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.post(statusTick420);} scheduleVisibleRead4218(); startPresence412();if(auth48!=null&&auth48.getCurrentUser()!=null){cloudHandler48.removeCallbacks(cloudWatch48);cloudWatch48.run();}if(!cloudAllowed48||!localReady48)return;checkUpdate416(false); if(blocked36)return; MagicSmartReminder.attach(this);queueWidgets490();openWidget490(getIntent());openReminder35(getIntent());openCall4319(getIntent());openConnect4327(getIntent());openPersonalNotice4331(getIntent());if("Определитель клиентов".equals(settings39)&&"Настройки".equals(page))render(); autoBackup(); dailyHandler.removeCallbacks(dailyRefresh); dailyRefresh.run(); if(cloudOwner48){cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);} }
 
     @Override
-    protected void onPause() { stopAudioPlayer4325(); MagicChatSound493.end();cloudHandler48.removeCallbacks(studioClock423); if(previewDialog420!=null)previewDialog420.dismiss();publishStatus420(""); finishVoice412(false); stopVoicePlayer412(); presenceForeground412=false; voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.removeCallbacks(typingEnd420); stopPresence412(); paused473=true;pending473=false;invalidate473();cloudHandler48.removeCallbacks(ownerPulse491);if(dragging471)finishSwipe471(false);if(settling471&&settle471!=null)settle471.end(); if(draftCapture!=null)draftCapture.run();if(finishCapture4336!=null)finishCapture4336.run(); dailyHandler.removeCallbacks(dailyRefresh); super.onPause(); }
+    protected void onPause() { stopAudioPlayer4325(); MagicChatSound493.end();cloudHandler48.removeCallbacks(studioClock423); if(previewDialog420!=null)previewDialog420.dismiss();publishStatus420(""); finishVoice412(false); stopVoicePlayer412(); presenceForeground412=false; voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.removeCallbacks(typingEnd420); stopPresence412(); paused473=true;invalidate473();cloudHandler48.removeCallbacks(ownerPulse491);if(dragging471)finishSwipe471(false);if(settling471&&settle471!=null)settle471.end(); if(draftCapture!=null)draftCapture.run();if(finishCapture4336!=null)finishCapture4336.run(); dailyHandler.removeCallbacks(dailyRefresh); super.onPause(); }
 
     // Only discard regenerable caches. Never recycle a bitmap still used by a View.
     @Override public void onTrimMemory(int level){super.onTrimMemory(level);if(level>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW){avatarCache195.evictAll();avatarCacheAt195.clear();thumbnailCache4150.evictAll();waveCache420.evictAll();}}
@@ -1284,7 +1278,7 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy(){
         connectClose4327();
         closeAudio4325();
-        cancelSwipe192();stopListeners48();MagicChatSound493.release();waveExecutor420.shutdownNow();cloudHandler48.removeCallbacksAndMessages(null);dailyHandler.removeCallbacksAndMessages(null);warmHandler473.removeCallbacksAndMessages(null);handler41.removeCallbacksAndMessages(null);undoHandler.removeCallbacksAndMessages(null);voiceHandler412.removeCallbacksAndMessages(null);super.onDestroy();
+        cancelSwipe192();stopListeners48();MagicChatSound493.release();waveExecutor420.shutdownNow();cloudHandler48.removeCallbacksAndMessages(null);dailyHandler.removeCallbacksAndMessages(null);handler41.removeCallbacksAndMessages(null);undoHandler.removeCallbacksAndMessages(null);voiceHandler412.removeCallbacksAndMessages(null);super.onDestroy();
     }
 
     @Override
@@ -2221,7 +2215,7 @@ public class MainActivity extends Activity {
         }
         installTop421(body402);
         addNavigation();
-        if(!preparing473){syncMini4212();renderedStamp499=main421()?new PageStamp499():null;showUndo();enterMotion47(screenMotion47(),header,body402);schedule473();}
+        if(!preparing473){syncMini4212();renderedStamp499=main421()?new PageStamp499():null;showUndo();enterMotion47(screenMotion47(),header,body402);}
         final int y=scroll4.getOrDefault(renderedKey4,0); if(!preparing473&&mainScroll==scroll)restoreScroll196(scroll,y);
     }
 
@@ -2998,12 +2992,66 @@ public class MainActivity extends Activity {
     private ListView list41;
     private class SearchRows464 extends BaseAdapter {
         ArrayList<java.util.function.Consumer<LinearLayout>> rows;
-        SearchRows464(ArrayList<java.util.function.Consumer<LinearLayout>> rows){this.rows=rows;}
+        JSONArray boundOrders;String account,scope,day,zone,query,filterKey,sortKey,workerKey;
+        int balanceVersion,accessEpoch,actionEpoch;boolean owner;Map<String,Boolean> rights;
+        boolean reuse4339;int generation4339;
+        SearchRows464(ArrayList<java.util.function.Consumer<LinearLayout>> rows){replace4339(rows);}
+        void replace4339(ArrayList<java.util.function.Consumer<LinearLayout>> next){rows=next;reuse4339=false;generation4339++;capture4339();}
+        void capture4339(){boundOrders=orders;account=uid48;scope=scopedPrefs48;owner=cloudOwner48;rights=new HashMap<>(cloudRights48);day=formatDate(new Date(),"dd.MM.yyyy");zone=TimeZone.getDefault().getID();query=searchQuery;filterKey=filter;sortKey=sort34;workerKey=workerFilter495;balanceVersion=balanceVersion499;accessEpoch=accessEpoch493;actionEpoch=expressSession433;}
+        boolean current4339(JSONArray before){return boundOrders==before&&account.equals(uid48)&&scope.equals(scopedPrefs48)&&owner==cloudOwner48&&rights.equals(cloudRights48)&&day.equals(formatDate(new Date(),"dd.MM.yyyy"))&&zone.equals(TimeZone.getDefault().getID())&&query.equals(searchQuery)&&filterKey.equals(filter)&&sortKey.equals(sort34)&&workerKey.equals(workerFilter495)&&balanceVersion==balanceVersion499&&accessEpoch==accessEpoch493&&actionEpoch==expressSession433;}
         public int getCount(){return rows.size();}
         public Object getItem(int p){return rows.get(p);}
         public long getItemId(int p){return p;}
         public boolean isEnabled(int p){return false;}
-        public View getView(int p,View recycled,android.view.ViewGroup parent){LinearLayout row=recycled instanceof LinearLayout?(LinearLayout)recycled:vertical();row.removeAllViews();rows.get(p).accept(row);return row;}
+        public View getView(int p,View recycled,android.view.ViewGroup parent){
+            LinearLayout row=recycled instanceof LinearLayout?(LinearLayout)recycled:vertical();
+            java.util.function.Consumer<LinearLayout> binding=rows.get(p);
+            if(reuse4339&&row.getTag()==binding&&binding instanceof KeyedRow4338&&((KeyedRow4338)binding).key.startsWith("order:"))return row;
+            row.removeAllViews();binding.accept(row);row.setTag(binding);return row;
+        }
+    }
+    // A text-only remote edit can keep the screen, header, filters and all unaffected views alive.
+    // Structural, financial, access or membership changes still use the existing full render path.
+    private boolean patchLiveRows4339(JSONArray before,JSONObject previousChanges,JSONObject nextChanges,boolean otherStateUnchanged){
+        try{return updateLiveRows4339(before,previousChanges,nextChanges,otherStateUnchanged);}
+        catch(RuntimeException e){android.util.Log.w("MagicLiveSync","Partial UI update failed; rebuilding screen");return false;}
+    }
+    private boolean updateLiveRows4339(JSONArray before,JSONObject previousChanges,JSONObject nextChanges,boolean otherStateUnchanged){
+        if(!otherStateUnchanged||!cloudAllowed48||!localReady48||blocked36||(!cloudOwner48&&elapsed493()>=leaseDeadline493)||!MagicLiveSync4339.eligible(main421(),page.equals("Заказы"),page.equals("Главная"),page.equals("Заказы")&&!searchQuery.trim().isEmpty(),selecting401()||selectingClients411(),editing||paused473||preparing473||dragging471||settling471||searchTask41!=null||chatOpen411()||undoOrder!=null,renderedKey4.equals(viewKey4()))||list41==null||!list41.isAttachedToWindow()||root==null||!root.isAttachedToWindow()||restoring4338.contains(list41))return false;
+        final ListView target=list41;ListAdapter actual=target.getAdapter();
+        if(actual instanceof HeaderViewListAdapter)actual=((HeaderViewListAdapter)actual).getWrappedAdapter();
+        if(!(actual instanceof SearchRows464))return false;SearchRows464 adapter=(SearchRows464)actual;
+        if(!adapter.current4339(before)||before.length()!=orders.length())return false;
+        ArrayList<Long> oldIds=new ArrayList<>(),newIds=new ArrayList<>();Set<String> changed=new HashSet<>();
+        for(int i=0;i<orders.length();i++){
+            JSONObject old=before.optJSONObject(i),now=orders.optJSONObject(i);if(old==null||now==null)return false;
+            long oldId=old.optLong("id",-1),newId=now.optLong("id",-1);oldIds.add(oldId);newIds.add(newId);
+            if(oldId!=newId)return false;
+            boolean same=old.toString().equals(now.toString());
+            if(!same){Set<String> fields=new HashSet<>();Set<String> keys=new HashSet<>();Iterator<String> it=old.keys();while(it.hasNext())keys.add(it.next());it=now.keys();while(it.hasNext())keys.add(it.next());
+                for(String key:keys){Object a=old.opt(key),b=now.opt(key);if(a==null||b==null?a!=b:!a.getClass().equals(b.getClass())||!a.toString().equals(b.toString()))fields.add(key);}
+                boolean sameMoney=true;for(String kind:new String[]{"reward","price","cost"})if(balanceRight497(kind)&&Double.compare(balanceValue497(old,kind),balanceValue497(now,kind))!=0){sameMoney=false;break;}
+                if(!MagicLiveSync4339.rowOnly(fields,staleDays(old)==staleDays(now),sameMoney))return false;
+            }
+            JSONObject was=previousChanges==null?null:previousChanges.optJSONObject(old.optString("cloudId49")),fresh=nextChanges==null?null:nextChanges.optJSONObject(now.optString("cloudId49"));
+            if(!same||!Objects.equals(was==null?null:was.toString(),fresh==null?null:fresh.toString()))changed.add("order:"+newId);
+        }
+        if(!MagicLiveSync4339.sameOrderSequence(oldIds,newIds))return false;
+        // No selection, membership, or header changes. Every existing row keeps its adapter index.
+        final int headers=target.getHeaderViewsCount(),first=target.getFirstVisiblePosition();
+        for(int child=0;child<target.getChildCount();child++){
+            int pos=first+child-headers;if(pos<0||pos>=adapter.rows.size())continue;
+            Object item=adapter.rows.get(pos);if(item instanceof KeyedRow4338&&MagicLiveSync4339.touches(((KeyedRow4338)item).key,changed)&&!(target.getChildAt(child) instanceof LinearLayout))return false;
+        }
+        for(int i=0;i<adapter.rows.size();i++){Object item=adapter.rows.get(i);if(item instanceof KeyedRow4338){KeyedRow4338 row=(KeyedRow4338)item;if(MagicLiveSync4339.touches(row.key,changed))adapter.rows.set(i,new KeyedRow4338(row.key,row.action));}}
+        adapter.capture4339();adapter.reuse4339=true;final int generation=++adapter.generation4339;
+        for(int child=0;child<target.getChildCount();child++){
+            int pos=first+child-headers;if(pos<0||pos>=adapter.rows.size())continue;
+            Object item=adapter.rows.get(pos);if(item instanceof KeyedRow4338&&MagicLiveSync4339.touches(((KeyedRow4338)item).key,changed))adapter.getView(pos,target.getChildAt(child),target);
+        }
+        // ListView remeasures changed heights; unchanged bindings can be reused for this layout only.
+        target.requestLayout();beforeFrame196(target,()->{if(adapter.generation4339==generation)adapter.reuse4339=false;return true;});cloudHandler48.postDelayed(()->{if(adapter.generation4339==generation)adapter.reuse4339=false;},250);
+        renderedStamp499=new PageStamp499();refreshConfirm4336();updateTop421();return true;
     }
     private final Map<String,MagicNavigation4338.Anchor> positions41=new HashMap<>();
     private static final class KeyedRow4338 implements java.util.function.Consumer<LinearLayout>{
@@ -3048,13 +3096,9 @@ public class MainActivity extends Activity {
         final ListView target=list41;
         if(searchScreen){
             if(target.getAdapter() instanceof SearchRows464){
-                SearchRows464 adapter=(SearchRows464)target.getAdapter();adapter.rows=rows;adapter.notifyDataSetChanged();target.setSelection(0);
+                SearchRows464 adapter=(SearchRows464)target.getAdapter();adapter.replace4339(rows);adapter.notifyDataSetChanged();target.setSelection(0);
             }else target.setAdapter(new SearchRows464(rows));
-        }else target.setAdapter(new BaseAdapter(){
-            public int getCount(){return rows.size();}public Object getItem(int p){return rows.get(p);}public long getItemId(int p){return p;}
-            public boolean isEnabled(int p){return false;}
-            public View getView(int p,View recycled,android.view.ViewGroup parent){LinearLayout row=recycled instanceof LinearLayout?(LinearLayout)recycled:vertical();row.removeAllViews();rows.get(p).accept(row);return row;}
-        });
+        }else target.setAdapter(new SearchRows464(rows));
         target.setPadding(dp(12),0,dp(12),dp(page.equals("Главная")?144:(selecting401()||selectingClients411())?88:12));
         MagicNavigation4338.Anchor saved=fresh?positions41.get(renderedKey4):null;
         if(saved!=null&&!preparing473)restoreAnchor4338(target,saved);
@@ -6276,6 +6320,7 @@ public class MainActivity extends Activity {
         applyingCloud491=true;
         JSONArray originalOrders=orders,originalExpenses=expenses;
         JSONObject originalClients=deletedClients411;
+        String originalLedger4339=prefs().getString(TF2,"{}");
         long originalNextId=nextId;
         int originalNavIndex=detailOrder451;
         Map<String,Long> previousVersions=new HashMap<>(versionsCloud491);
@@ -6336,7 +6381,7 @@ public class MainActivity extends Activity {
             pendingCloud491.clear();pendingCloud491.putAll(previousPending);bases435.clear();
             ownerSyncReady491=false;ownerSyncConflict491=true;
         }finally{applyingCloud491=false;refreshSyncLabel491();}
-        if(changed&&ownerSyncReady491&&!editing&&!paused473){render();openReminder35(getIntent());}
+        if(changed&&ownerSyncReady491&&!editing&&!paused473){if(!patchLiveRows4339(originalOrders,null,null,originalExpenses.toString().equals(expenses.toString())&&originalClients.toString().equals(deletedClients411.toString())&&originalLedger4339.equals(prefs().getString(TF2,"{}"))))render();openReminder35(getIntent());}
     }
     private DocumentReference docForKey491(String key){
         DocumentReference base=db48.collection("ownerData").document(uid48);
@@ -6765,6 +6810,7 @@ public class MainActivity extends Activity {
         if(!cloudAllowed48||cloudOwner48||!localReady48||deferredTeam493==null||elapsed493()>=leaseDeadline493||blocked36)return;
         if(dragging471||settling471){return;}
         try{
+            JSONArray originalOrders4339=orders;boolean hadSelection4339=selecting401();String originalQueue4339=prefs().getString(TEAM_QUEUE494,"{}");
             JSONObject previousChanges=changes4338(),nextChanges=new JSONObject();JSONArray incoming=new JSONArray();HashSet<Long> ids=new HashSet<>();HashSet<String> assignedIds=new HashSet<>();long max=0;JSONObject queue=teamQueue494();
             for(DocumentSnapshot doc:deferredTeam493.getDocuments()){
                 JSONObject o=new JSONObject();for(String k:new String[]{"cloudId49","name","phone","address","type","device","problem","date","status","notes"}){String v=doc.getString(k);o.put(k,v==null?"":v);}
@@ -6803,7 +6849,7 @@ public class MainActivity extends Activity {
             invalidate473();groups4=null;detailOrder451=openedId.isEmpty()?-1:teamIndex494(openedId);balanceNext497=0;selected401.clear();
             if(keepEditor181)return;
             if(!openedId.isEmpty()&&detailOrder451<0){if(!pop466())render();if(!returnChat4141.isEmpty()&&history466.size()<=returnDepth4141)restoreChat4141();}
-            else render();
+            else if(!patchLiveRows4339(originalOrders4339,previousChanges,nextChanges,!hadSelection4339&&originalQueue4339.equals(queue.toString())))render();
             openReminder35(getIntent());
         }catch(Exception e){log36("team493",e);deferredTeam493=null;clearLease493(uid48);retryGate493=true;showCloudGate48("Ошибка базы мастера","Не удалось безопасно обновить назначенные заявки. Повтори проверку.");scheduleAccess493();}
     }
