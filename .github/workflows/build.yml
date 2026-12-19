@@ -87,7 +87,23 @@ jobs:
           if [ "$(awk '/MemTotal/ {print $2}' /proc/meminfo)" -lt 10000000 ] && [ "$workers" -gt 2 ]; then workers=2; fi
           echo "Gradle workers: $workers"
           start=$(date +%s)
-          gradle assembleRelease --no-daemon --no-watch-fs --console=plain --build-cache --parallel --max-workers="$workers" --profile
+          log="$RUNNER_TEMP/mp-gradle-build.log"
+          args=(assembleRelease --no-daemon --no-watch-fs --console=plain --build-cache --profile)
+          if gradle "${args[@]}" --parallel --max-workers="$workers" 2>&1 | tee "$log"; then
+            :
+          elif grep -Eiq '(status code 429|HTTP[^[:alnum:]]*429|429 Too Many Requests)' "$log"; then
+            echo "::warning::Repository rate limit (HTTP 429). One retry after 90 seconds; preserving dependency cache."
+            sleep 90
+            if [ "$workers" -gt 2 ]; then workers=2; fi
+            if ! gradle "${args[@]}" --no-parallel --max-workers="$workers" 2>&1 | tee "$log"; then
+              if grep -Eiq '(status code 429|HTTP[^[:alnum:]]*429|429 Too Many Requests)' "$log"; then
+                echo "::error::Repository still rate-limited. Retry a new workflow later; do not clear caches."
+              fi
+              exit 1
+            fi
+          else
+            exit 1
+          fi
           echo "- Gradle assembleRelease: $(($(date +%s)-start))s ($workers workers)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Verify signed release APK
