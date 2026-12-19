@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout project
@@ -20,11 +20,23 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Check Android SDK
+      - name: Resolve Android SDK tools
         run: |
-          echo "$ANDROID_HOME"
-          ls "$ANDROID_HOME/platforms"
-          ls "$ANDROID_HOME/build-tools"
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          test -d "$sdk" || { echo "::error::Android SDK directory not found: $sdk"; exit 1; }
+          manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$manager" ]; then
+            manager=$(find "$sdk/cmdline-tools" -maxdepth 3 -name sdkmanager -type f -executable 2>/dev/null | sort -V | tail -n 1 || true)
+          fi
+          if [ -z "$manager" ] || [ ! -x "$manager" ]; then
+            echo "::error::Android SDK command-line tools missing in $sdk"; exit 1
+          fi
+          printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$sdk" "$sdk" >> "$GITHUB_ENV"
+          printf '%s\n' "$(dirname "$manager")" >> "$GITHUB_PATH"
+          echo "Android SDK: $sdk"
+          echo "SDK manager: $manager"
+          "$manager" --version
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
