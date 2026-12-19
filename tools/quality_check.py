@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 195" in config and "versionName '4.33.4'" in config
+assert "versionCode 196" in config and "versionName '4.33.5'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -431,3 +431,14 @@ assert 'sep4334.topMargin=dp(2);sep4334.bottomMargin=dp(2)' in express
 assert 'titleRow.addView(mic,new LinearLayout.LayoutParams(dp(48),dp(48)))' in express
 assert express.index('c.addView(meta,mp)') < express.index('if(active){String when=date==null?')
 print('Magic Address structural checks passed: address, phone, name, repair, service, dates; full fault, 48dp actions, compact vertical padding.')
+
+# Daily home net: reuse the exact monthly accounting and reward visibility.
+assert main.count('balanceLabel497(todayNet4335(),"reward")') == 2
+assert 'muted("Заработано сегодня",13)' in main
+assert 'return totals42(MagicFinance.dayRange(System.currentTimeMillis(),java.time.ZoneId.systemDefault()),null,Calendar.DAY_OF_YEAR,true).profit();' in main
+assert 'dailyProfit444.setText(balanceLabel497(t.profit(),"reward"))' in main
+assert 'dailyAverage476=text(balanceLabel497(t.averageNet174(),"reward"),20,true)' in main
+assert 'dailyHandler.removeCallbacks(dailyRefresh); dailyRefresh.run();' in main
+assert 'if (!formatDate(new Date(), "dd.MM.yyyy").equals(recentDay392)) render();' in main
+assert 'dailyAmount=text(balanceLabel497(t.revenue,"price")' not in main
+print('Home today net: initial and refresh binding, local day, existing accounting and permissions, monthly and average unchanged.')

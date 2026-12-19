@@ -701,7 +701,7 @@ public class MainActivity extends Activity {
             }
             if (!dragging471 && !settling471 && !editing && detailOrder451<0 && "Главная".equals(page) && !warrantyScreen) {
                 if (!formatDate(new Date(), "dd.MM.yyyy").equals(recentDay392)) render();
-                else if(dailyAmount!=null){Totals42 t=monthTotals468();dailyAmount.setText(balanceLabel497(t.revenue,"price"));dailyProfit444.setText(balanceLabel497(t.profit(),"reward"));dailyProfit444.setTextColor(t.profit()<0?RED:(darkMode?0xff6dd99a:GREEN));if(dailyAverage476!=null)dailyAverage476.setText(balanceLabel497(t.averageNet174(),"reward"));}
+                else if(dailyAmount!=null){Totals42 t=monthTotals468();dailyAmount.setText(balanceLabel497(todayNet4335(),"reward"));dailyProfit444.setText(balanceLabel497(t.profit(),"reward"));dailyProfit444.setTextColor(t.profit()<0?RED:(darkMode?0xff6dd99a:GREEN));if(dailyAverage476!=null)dailyAverage476.setText(balanceLabel497(t.averageNet174(),"reward"));}
             }
             if(!dragging471&&!settling471&&!editing&&detailOrder451<0&&!expenseScreen42&&"Финансы".equals(page)&&!java.time.LocalDate.now().toString().equals(financeRenderedDay479))render();
             Calendar next = Calendar.getInstance();
@@ -2404,6 +2404,10 @@ public class MainActivity extends Activity {
     private Totals42 monthTotals468(){
         return totals42(monthRange468(),null,Calendar.DAY_OF_YEAR,true);
     }
+    // Same net-income accounting as the monthly hero, limited to the device's current day.
+    private double todayNet4335(){
+        return totals42(MagicFinance.dayRange(System.currentTimeMillis(),java.time.ZoneId.systemDefault()),null,Calendar.DAY_OF_YEAR,true).profit();
+    }
     private boolean monthOrder468(JSONObject o,long[] r){
         return o!=null&&!deleted401(o)&&matches42(effectiveDate441(o),r);
     }
@@ -2435,7 +2439,7 @@ public class MainActivity extends Activity {
             LinearLayout banner=vertical();GradientDrawable pearl461=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{surface,Studio423.blend(surface,studioPalette4317.soft,55),studioPalette4317.soft});if(android.os.Build.VERSION.SDK_INT>=29)pearl461.setColors(new int[]{surface,Studio423.blend(surface,studioPalette4317.soft,55),studioPalette4317.soft},new float[]{0f,0.55f,1f});pearl461.setCornerRadius(dp(32));banner.setBackground(pearl461);banner.setPadding(dp(12),dp(24),dp(12),dp(24));LinearLayout.LayoutParams bannerParams=new LinearLayout.LayoutParams(-1,-2);bannerParams.setMargins(-dp(12),0,-dp(12),dp(12));hero.addView(banner,bannerParams);
             TextView profitLabel459=muted("Чистый доход за месяц",14);profitLabel459.setGravity(Gravity.CENTER);profitLabel459.setTextColor(darkMode?0xffc7c7cc:0xff636366);banner.addView(profitLabel459,new LinearLayout.LayoutParams(-1,-2));dailyProfit444=text(balanceLabel497(t.profit(),"reward"),50,true);dailyProfit444.setGravity(Gravity.CENTER);dailyProfit444.setTextColor(t.profit()<0?RED:(darkMode?0xff6dd99a:GREEN));dailyProfit444.setMaxLines(2);dailyProfit444.setAutoSizeTextTypeUniformWithConfiguration(16,50,1,android.util.TypedValue.COMPLEX_UNIT_SP);banner.addView(dailyProfit444,new LinearLayout.LayoutParams(-1,dp(76)));
             LinearLayout columns=horizontal(),left=vertical(),right=vertical();columns.addView(left,new LinearLayout.LayoutParams(0,-2,1));columns.addView(right,new LinearLayout.LayoutParams(0,-2,1));hero.addView(columns);
-            TextView revenueLabel459=muted("Общий доход",13);revenueLabel459.setGravity(Gravity.LEFT);left.addView(revenueLabel459,new LinearLayout.LayoutParams(-1,-2));dailyAmount=text(balanceLabel497(t.revenue,"price"),20,true);dailyAmount.setGravity(Gravity.LEFT);left.addView(dailyAmount,new LinearLayout.LayoutParams(-1,-2));TextView averageLabel476=muted("Средний чек",13);averageLabel476.setGravity(Gravity.RIGHT);right.addView(averageLabel476,new LinearLayout.LayoutParams(-1,-2));dailyAverage476=text(balanceLabel497(t.averageNet174(),"reward"),20,true);dailyAverage476.setGravity(Gravity.RIGHT);right.addView(dailyAverage476,new LinearLayout.LayoutParams(-1,-2));right.setMinimumHeight(dp(48));
+            TextView revenueLabel459=muted("Заработано сегодня",13);revenueLabel459.setGravity(Gravity.LEFT);left.addView(revenueLabel459,new LinearLayout.LayoutParams(-1,-2));dailyAmount=text(balanceLabel497(todayNet4335(),"reward"),20,true);dailyAmount.setGravity(Gravity.LEFT);left.addView(dailyAmount,new LinearLayout.LayoutParams(-1,-2));TextView averageLabel476=muted("Средний чек",13);averageLabel476.setGravity(Gravity.RIGHT);right.addView(averageLabel476,new LinearLayout.LayoutParams(-1,-2));dailyAverage476=text(balanceLabel497(t.averageNet174(),"reward"),20,true);dailyAverage476.setGravity(Gravity.RIGHT);right.addView(dailyAverage476,new LinearLayout.LayoutParams(-1,-2));right.setMinimumHeight(dp(48));
             hero.setOnClickListener(v->{push466();page="Финансы";expenseScreen42=false;detail443=false;financeMonth173=Integer.MIN_VALUE;tfScope=0;financeSection173=0;period="Месяц";savePeriod();render();});
         }
         if(homeVisible(2)){LinearLayout stats=card(content);stats.setPadding(dp(12),dp(2),dp(12),dp(2));homeStat457(stats,"Активные заказы",monthCount468(true),4,"Активные");line454(stats);homeStat457(stats,"Всего заявок за месяц",monthCount468(false),9,"Все заказы");}
