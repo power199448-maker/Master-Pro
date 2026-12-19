@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 200" in config and "versionName '4.33.9'" in config
+assert "versionCode 201" in config and "versionName '4.34.0'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -501,3 +501,15 @@ for workflow_path in ('build.yml','magic-auto-build.yml'):
     assert 'steps.native-restore.outputs.cache-primary-key' in w and '--no-watch-fs' in w
     assert 'tools/build_profile4339.py' in w and 'apksigner' in w and 'assembleRelease' in w
 print('Live Sync / Turbo Build 2.0 structural checks passed: guarded row update, full-render fallback, exact native cache and signing checks.')
+
+# Performance Ultra: cache keyed by actual text, filter before expensive client metrics, read-only ledger.
+assert 'searchCache4340.normalized(searchable).contains(normalized464)' in main
+assert 'searchCache4340.matchesWords(searchable,words)' in main
+client_fill=main.split('private void fillClients(',1)[1].split('private boolean clientSearchMatch4340',1)[0]
+assert client_fill.index('sorted44.removeIf') < client_fill.index('clientLive4310(key)') < client_fill.index('sorted44.sort')
+assert 'default: revenues44.put(key,clientRevenue(live))' in client_fill
+assert 'JSONObject tfRows=cloudOwner48?netLedger499().optJSONObject("rows"):null;' in main
+assert 'credentialsManager4340().getCredentialAsync' in main and 'credentialsManager4340().clearCredentialStateAsync' in main
+assert 'db48=FirebaseFirestore.getInstance();credentials48=' not in main
+assert 'clearPerformanceCaches4340();clearChatPrefs498()' in main
+print('Performance Ultra integration: lazy credential manager, exact-content bounded cache, selective client sorting, read-only ledger and scoped cache release.')

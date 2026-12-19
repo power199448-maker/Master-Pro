@@ -534,7 +534,7 @@ public class MainActivity extends Activity {
     private String renderedKey4 = "";
     private String viewKey4(){return page+"|"+(page.equals("Клиенты")?selectedClient:"")+"|"+warrantyScreen+"|"+(page.equals("Настройки")?settings39:"")+(page.equals("Финансы")&&expenseScreen42?(detail443?"|detail443":"|expenses42"):"");}
     private void rememberScroll4(){if(!editing && mainScroll!=null && mainScroll.isAttachedToWindow() && mainScroll.getHeight()>0 && !restoring4338.contains(mainScroll) && !renderedKey4.isEmpty())scroll4.put(renderedKey4,mainScroll.getScrollY());}
-    private String search4(String value){return MagicSearch.normalize(value);}
+    private final MagicSearchCache4340 searchCache4340=new MagicSearchCache4340(4096,2*1024*1024);
     private String prettyPhone4(String value){String raw=value.trim(); if(!raw.matches("[+0-9() .-]+"))return raw; String n=normalizePhone(raw); if(n.length()==10 && !raw.startsWith("+"))n="7"+n; if(n.length()==11 && n.startsWith("7"))return "+7 ("+n.substring(1,4)+") "+n.substring(4,7)+"-"+n.substring(7,9)+"-"+n.substring(9);return raw;}
     
     private String prettyPhones4(String value){ArrayList<String> out=new ArrayList<>();for(String n:phoneNumbers(value))out.add(prettyPhone4(n));return android.text.TextUtils.join("; ",out);}
@@ -876,7 +876,7 @@ public class MainActivity extends Activity {
     private String profile48(String uid){return "masterpro_user_"+sha48(uid).substring(0,32);}
     private File backupDir48(){return new File(getFilesDir(),cloudOwner48?"daily-backups":"daily-backups/"+teamScope493(uid48));}
     private void stopListeners48(){
-        clearChatPrefs498();stopAvatars187();
+        clearPerformanceCaches4340();clearChatPrefs498();stopAvatars187();
         stopPresence412();
         stopMessenger411();
         accessEpoch493++;expressSession433++;checking493=false;stopTeam493();
@@ -904,7 +904,7 @@ public class MainActivity extends Activity {
     }
     private void setupCloud48(){
         try{
-            auth48=FirebaseAuth.getInstance();db48=FirebaseFirestore.getInstance();credentials48=CredentialManager.create(this);
+            auth48=FirebaseAuth.getInstance();db48=FirebaseFirestore.getInstance();
             signedUser48=auth48.getCurrentUser();
             if(signedUser48==null)showCloudGate48("Добро пожаловать","Войди через Google, чтобы проверить право доступа к Мастер PRO.");
             else {
@@ -922,7 +922,7 @@ public class MainActivity extends Activity {
             GetGoogleIdOption option=new GetGoogleIdOption.Builder().setFilterByAuthorizedAccounts(false)
                 .setServerClientId(getString(R.string.default_web_client_id)).build();
             GetCredentialRequest req=new GetCredentialRequest.Builder().addCredentialOption(option).build();
-            credentials48.getCredentialAsync(this,req,new CancellationSignal(),getMainExecutor(),new CredentialManagerCallback<GetCredentialResponse,GetCredentialException>(){
+            credentialsManager4340().getCredentialAsync(this,req,new CancellationSignal(),getMainExecutor(),new CredentialManagerCallback<GetCredentialResponse,GetCredentialException>(){
                 @Override public void onResult(GetCredentialResponse result){
                     Credential c=result.getCredential();
                     if(!(c instanceof CustomCredential)||!GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(c.getType())){cloudBusy48=false;showCloudGate48("Ошибка входа","Google не вернул токен авторизации.");return;}
@@ -938,9 +938,10 @@ public class MainActivity extends Activity {
             });
         }catch(Exception e){cloudBusy48=false;showCloudGate48("Ошибка входа","Не удалось открыть список аккаунтов Google.");}
     }
+    private CredentialManager credentialsManager4340(){if(credentials48==null)credentials48=CredentialManager.create(this);return credentials48;}
     private void logout48(){
         clearSession48();if(auth48!=null)auth48.signOut();
-        if(credentials48!=null)try{credentials48.clearCredentialStateAsync(new ClearCredentialStateRequest(),new CancellationSignal(),getMainExecutor(),new CredentialManagerCallback<Void,ClearCredentialException>(){
+        try{credentialsManager4340().clearCredentialStateAsync(new ClearCredentialStateRequest(),new CancellationSignal(),getMainExecutor(),new CredentialManagerCallback<Void,ClearCredentialException>(){
             @Override public void onResult(Void v){}
             @Override public void onError(ClearCredentialException e){}
         });}catch(Exception ignored){}
@@ -1273,8 +1274,10 @@ public class MainActivity extends Activity {
     protected void onPause() { stopAudioPlayer4325(); MagicChatSound493.end();cloudHandler48.removeCallbacks(studioClock423); if(previewDialog420!=null)previewDialog420.dismiss();publishStatus420(""); finishVoice412(false); stopVoicePlayer412(); presenceForeground412=false; voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.removeCallbacks(typingEnd420); stopPresence412(); paused473=true;invalidate473();cloudHandler48.removeCallbacks(ownerPulse491);if(dragging471)finishSwipe471(false);if(settling471&&settle471!=null)settle471.end(); if(draftCapture!=null)draftCapture.run();if(finishCapture4336!=null)finishCapture4336.run(); dailyHandler.removeCallbacks(dailyRefresh); super.onPause(); }
 
     // Only discard regenerable caches. Never recycle a bitmap still used by a View.
-    @Override public void onTrimMemory(int level){super.onTrimMemory(level);if(level>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW){avatarCache195.evictAll();avatarCacheAt195.clear();thumbnailCache4150.evictAll();waveCache420.evictAll();}}
-    @Override public void onLowMemory(){super.onLowMemory();avatarCache195.evictAll();avatarCacheAt195.clear();thumbnailCache4150.evictAll();waveCache420.evictAll();}
+    private synchronized void clearPerformanceCaches4340(){searchCache4340.clear();netLedger499=null;netLedgerRaw499=null;netLedgerScope499=null;}
+    private void trimCaches4340(){clearPerformanceCaches4340();avatarCache195.evictAll();avatarCacheAt195.clear();thumbnailCache4150.evictAll();waveCache420.evictAll();}
+    @Override public void onTrimMemory(int level){super.onTrimMemory(level);if(level>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)trimCaches4340();}
+    @Override public void onLowMemory(){super.onLowMemory();trimCaches4340();}
     @Override protected void onDestroy(){
         connectClose4327();
         closeAudio4325();
@@ -3109,7 +3112,7 @@ public class MainActivity extends Activity {
         String q = searchQuery.trim()
             .toLowerCase(Locale.ROOT);
 
-        final String normalized464=search4(q), phoneQuery180=MagicSearch.phoneQuery(q);
+        final String normalized464=MagicSearch.normalize(q), phoneQuery180=MagicSearch.phoneQuery(q);
         ArrayList<Integer> indices=new ArrayList<>();
         for (int i=orders.length()-1;i>=0;i--) {
             JSONObject o = orders.optJSONObject(i);
@@ -3135,7 +3138,7 @@ public class MainActivity extends Activity {
                 o.optString("problem") + " " +
                 o.optString("notes");
 
-            matchesSearch = search4(searchable).contains(normalized464) ||
+            matchesSearch = searchCache4340.normalized(searchable).contains(normalized464) ||
                 MagicSearch.matchesPhoneDigits(o.optString("phone"),phoneQuery180);
             }
 
@@ -4441,9 +4444,18 @@ public class MainActivity extends Activity {
 
         final String[] words180=MagicSearch.words(q);final String phoneQuery180=MagicSearch.phoneQuery(q);
         ArrayList<Map.Entry<String,ArrayList<Integer>>> sorted44=new ArrayList<>(clientGroups().entrySet());
-        final int mode44=clientSort44();final java.text.Collator collator44=java.text.Collator.getInstance(new Locale("ru","RU"));
+        sorted44.removeIf(e->clientDeleted411(e.getKey())||!clientSearchMatch4340(e.getValue(),q,words180,phoneQuery180));
+        final int mode44=clientSort44();final java.text.Collator collator44=mode44/2==0?java.text.Collator.getInstance(new Locale("ru","RU")):null;
         Map<String,Integer> counts44=new HashMap<>();Map<String,Long> dates44=new HashMap<>();Map<String,Double> revenues44=new HashMap<>();Map<String,String> names44=new HashMap<>();
-        for(Map.Entry<String,ArrayList<Integer>> e:sorted44){ArrayList<Integer> live=clientLive4310(e.getKey());dates44.put(e.getKey(),clientDate44(live));revenues44.put(e.getKey(),clientRevenue(live));counts44.put(e.getKey(),live.size());JSONObject o=orders.optJSONObject(live.isEmpty()?e.getValue().get(0):live.get(0));names44.put(e.getKey(),o==null?"":o.optString("name"));}
+        for(Map.Entry<String,ArrayList<Integer>> e:sorted44){
+            String key=e.getKey();ArrayList<Integer> live=clientLive4310(key);
+            switch(mode44/2){
+                case 0: JSONObject o=orders.optJSONObject(live.isEmpty()?e.getValue().get(0):live.get(0));names44.put(key,o==null?"":o.optString("name"));break;
+                case 1: dates44.put(key,clientDate44(live));break;
+                case 2: counts44.put(key,live.size());break;
+                default: revenues44.put(key,clientRevenue(live));break;
+            }
+        }
         sorted44.sort((a,b)->{String x=a.getKey(),y=b.getKey();int c;switch(mode44/2){case 0:c=collator44.compare(names44.get(x),names44.get(y));break;case 1:c=Long.compare(dates44.get(y),dates44.get(x));break;case 2:c=Integer.compare(counts44.get(y),counts44.get(x));break;default:c=Double.compare(revenues44.get(y),revenues44.get(x));}if(mode44%2==1)c=-c;return c==0?x.compareTo(y):c;});
         for (Map.Entry<String, ArrayList<Integer>> entry : sorted44) {
 
@@ -4455,29 +4467,6 @@ public class MainActivity extends Activity {
 
             if (o == null) continue;
 
-            boolean matches = q.isEmpty();
-
-            if(!matches)for (int index : ids) {
-
-                JSONObject item = orders.optJSONObject(index);
-
-                if (item == null) continue;
-
-                String searchable =
-                    item.optString("name") + " " +
-                    item.optString("phone") + " " +
-                    item.optString("address");
-
-                if (MagicSearch.matchesWords(searchable,words180) ||
-                    MagicSearch.matchesPhoneDigits(item.optString("phone"),phoneQuery180)) {
-
-                    matches = true;
-                    break;
-                }
-            }
-
-            if (!matches) continue;
-
             visibleClients411.add(key);
             rows.add(new KeyedRow4338("client:"+key,parent->clientCard4310(parent,key)));
         }
@@ -4485,6 +4474,13 @@ public class MainActivity extends Activity {
         rows41(list,rows,"Клиенты не найдены");
     }
 
+    private boolean clientSearchMatch4340(ArrayList<Integer> ids,String q,String[] words,String phoneQuery){
+        if(q.isEmpty())return true;
+        for(int index:ids){JSONObject item=orders.optJSONObject(index);if(item==null)continue;
+            String searchable=item.optString("name")+" "+item.optString("phone")+" "+item.optString("address");
+            if(searchCache4340.matchesWords(searchable,words)||MagicSearch.matchesPhoneDigits(item.optString("phone"),phoneQuery))return true;
+        }return false;
+    }
     // Crystal client cards: use existing client identity and permissions, never snapshot indices in actions.
     private ArrayList<Integer> clientLive4310(String key){
         ArrayList<Integer> live=new ArrayList<>(),group=clientGroups().get(key);
@@ -4975,7 +4971,7 @@ public class MainActivity extends Activity {
     private boolean completed458(JSONObject o){return o!=null&&"Выполнен".equals(o.optString("status"));}
     private Totals42 totals42(long[] r, TreeMap<Long,double[]> buckets,int unit,boolean completedOnly){
         Totals42 t=new Totals42();t.worker=!cloudOwner48;boolean scoped=cloudOwner48&&"Финансы".equals(page)&&(!expenseScreen42||detail443&&!homeDetail458)&&!completedOnly;
-        JSONObject tfRows=cloudOwner48?tfState().optJSONObject("rows"):null;
+        JSONObject tfRows=cloudOwner48?netLedger499().optJSONObject("rows"):null;
         for(int i=0;i<orders.length();i++){
             JSONObject o=orders.optJSONObject(i);if(o==null||deleted401(o))continue;
             Date d=effectiveDate441(o);if(d==null)t.undated++;
@@ -7749,8 +7745,8 @@ public class MainActivity extends Activity {
         if(!cloudOwner48||!cloudAllowed48||!ownerSyncReady491||ownerSyncConflict491||ownerSyncBusy491||resolving435||teamApplyBusy494||!pendingCloud491.isEmpty()||!hasInternet48()||elapsed493()<tfNextPublish496)return;
         tfNextPublish496=elapsed493()+30000;
         tfSyncLedger496();
-        if(!sha48(tfState().toString()).equals(prefs().getString("tfCloudHash496","")))return;
-        JSONObject state=tfState();Set<String> masters=new HashSet<>(profiles495.keySet());
+        JSONObject state=netLedger499();if(!sha48(state.toString()).equals(prefs().getString("tfCloudHash496","")))return;
+        Set<String> masters=new HashSet<>(profiles495.keySet());
         JSONObject terms=state.optJSONObject("terms");if(terms!=null){Iterator<String> it=terms.keys();while(it.hasNext())masters.add(it.next());}
         JSONObject frozen=state.optJSONObject("frozen");if(frozen!=null){Iterator<String> it=frozen.keys();while(it.hasNext()){JSONObject x=frozen.optJSONObject(it.next());if(x!=null&&!x.optString("master").isEmpty())masters.add(x.optString("master"));}}
         for(String m:masters)tfPublish496(m,true);
