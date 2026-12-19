@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 203" in config and "versionName '4.34.2'" in config
+assert "versionCode 204" in config and "versionName '4.34.3'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -109,7 +109,7 @@ assert 'info.setBackground' not in express and 'titleRow.addView(deviceIcon' in 
 assert 'stripe.setBackground' not in express
 print('Smart Cards structural checks passed: visible phone, compact status layout, guarded expansion, finance permissions.')
 # Two independent dates; never rewrite the closure using a scheduled date edit.
-assert 'if(!active)compactDates437(c,date,o.optLong("completedAt",0))' in express
+assert 'if(!active)compactDates437(c,date,o.optLong("completedAt",0),compactWork)' in express
 assert 'if(active){String when=date==null?' in express
 assert 'header.addView(chip,chipLp)' in express
 assert 'String dateValue = old.optString("date");' in main
@@ -232,7 +232,7 @@ print('Design Studio structural checks passed: five presets, scoped display, bra
 
 # Clean Actions: visual geometry, adaptive width, no loss of independent Relay or guarded callbacks.
 clean=main.split('// Magic Clean Actions:',1)[1].split('private void expressList431(',1)[0]
-for token in ('dp(32),dp(32),Gravity.CENTER','dp(18),dp(18),Gravity.CENTER','hit.setContentDescription(label)','hit.setOnClickListener','number.getPaint().measureText','actions.getChildCount()*dp(48)','available<required+actionWidth','a.width=stack?LayoutParams.MATCH_PARENT:0','b.gravity=stack?Gravity.END:Gravity.CENTER_VERTICAL','pill.setMinimumHeight(dp(editable?48:34))','label.setSingleLine(false)','TextView arrow=compactText437("▾"'):
+for token in ('dp(compactWork?28:32),dp(compactWork?28:32),Gravity.CENTER','dp(compactWork?16:18),dp(compactWork?16:18),Gravity.CENTER','hit.setContentDescription(label)','hit.setOnClickListener','number.getPaint().measureText','actions.getChildCount()*dp(48)','available<required+actionWidth','a.width=stack?LayoutParams.MATCH_PARENT:0','b.gravity=stack?Gravity.END:Gravity.CENTER_VERTICAL','pill.setMinimumHeight(dp(compactWork?(editable?44:30):(editable?48:34)))','label.setSingleLine(false)','TextView arrow=compactText437("▾"'):
     assert token in clean,token
 for token in ('phone.addView(copy,new LinearLayout.LayoutParams(dp(48),dp(48)))','phone.addView(call,new LinearLayout.LayoutParams(dp(48),dp(48)))','phone.addView(share,new LinearLayout.LayoutParams(dp(48),dp(48)))','info.addView(new CleanPhone4318(identity,phoneNumber,phone)','if(!studioCard4317("phone")&&canRelay)','meta.addView(share,new LinearLayout.LayoutParams(dp(48),dp(48)))','mp.topMargin=0;mp.bottomMargin=0'):
     assert token in express,token
@@ -426,8 +426,8 @@ assert express.count('MagicExpress431.present(o.optString("address")') == 1
 assert express.count('MagicExpress431.present(o.optString("name")') == 1
 assert 'MagicExpress431.present(problem,"Неисправность не указана")' in express
 assert 'problemLabel.setSingleLine(false);problemLabel.setLineSpacing(0f,1f)' in express
-assert 'shell.setPadding(dp(studioPad423(10)),dp(studioPad423(6)),dp(studioPad423(10)),dp(studioPad423(6)))' in express
-assert 'sep4334.topMargin=dp(2);sep4334.bottomMargin=dp(2)' in express
+assert 'shell.setPadding(dp(studioPad423(compactWork?8:10)),dp(studioPad423(compactWork?4:6)),dp(studioPad423(compactWork?8:10)),dp(studioPad423(compactWork?4:6)))' in express
+assert 'sep4334.topMargin=dp(compactWork?1:2);sep4334.bottomMargin=dp(compactWork?1:2)' in express
 assert 'titleRow.addView(mic,new LinearLayout.LayoutParams(dp(48),dp(48)))' in express
 assert express.index('c.addView(meta,mp)') < express.index('if(active){String when=date==null?')
 print('Magic Address structural checks passed: address, phone, name, repair, service, dates; full fault, 48dp actions, compact vertical padding.')
@@ -535,3 +535,16 @@ assert 'filterIcon.setOnClickListener(v->filterDialog391())' in main
 assert 'list41.setTag(controls)' in main
 assert 'if(cloudOwner48){String name="*".equals(workerFilter495)' in main
 print('Compact Work filters: complete status options, role-gated executor, view-specific motion and preserved anchor restoration.')
+
+# 4.34.3: Work-only density, no global font/scale changes or reduced quick-action hit boxes.
+assert 'final boolean compactWork=selection' in express
+assert 'expressList431(parent,index,false)' in main and 'expressList431(parent,index,"Заказы".equals(page)&&!warrantyScreen)' in main
+assert 'studioPad423(compactWork?8:10)' in express and 'studioPad423(compactWork?4:6)' in express
+assert 'compactWork?15:16,true' in express and 'compactWork?13:14,true' in express
+assert 'dp(compactWork?28:32)' in main and 'phone.addView(copy,new LinearLayout.LayoutParams(dp(48),dp(48)))' in express
+assert 'titleRow.addView(mic,new LinearLayout.LayoutParams(dp(48),dp(48)))' in express
+assert 't.setMinimumHeight(dp(44))' in main and 'search.setTextSize(studioText423(13))' in main
+assert 'workToggle4342.setMaxWidth(dp(138));workHead.addView(workToggle4342,new LinearLayout.LayoutParams(-2,-2))' in main
+assert 'compactDates437(c,date,o.optLong("completedAt",0),compactWork)' in express
+assert 'return cleanPill4318(value,editable,false)' in main and 'return cleanAction4318(glyph,label,run,false)' in main
+print('Work compact scale: scoped density, unchanged 48dp quick actions, wrapping labels, existing theme and navigation.')
