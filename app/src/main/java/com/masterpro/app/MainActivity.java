@@ -876,6 +876,7 @@ public class MainActivity extends Activity {
     private String profile48(String uid){return "masterpro_user_"+sha48(uid).substring(0,32);}
     private File backupDir48(){return new File(getFilesDir(),cloudOwner48?"daily-backups":"daily-backups/"+teamScope493(uid48));}
     private void stopListeners48(){
+        ownerRecovery4341.reset();teamRecovery4341.reset();updateVerified4341=0;updateStatus4341="Не проверено";
         clearPerformanceCaches4340();clearChatPrefs498();stopAvatars187();
         stopPresence412();
         stopMessenger411();
@@ -6100,12 +6101,20 @@ public class MainActivity extends Activity {
     private final Map<String,Long> versionsCloud491=new HashMap<>();
     private final Set<String> conflicts435=new HashSet<>();
     // A failed record must not monopolize the owner queue. Cooldowns are transient, not data.
+    private final MagicRecovery4341 ownerRecovery4341=new MagicRecovery4341(),teamRecovery4341=new MagicRecovery4341();
+    private int ownerEpoch4341;
+    private String recoveryCode4341(Exception error){return error instanceof FirebaseFirestoreException?((FirebaseFirestoreException)error).getCode().name():"UNKNOWN";}
+    private void ownerReadFailed4341(Exception error){
+        ownerRecovery4341.fail(recoveryCode4341(error),elapsed493());ownerSyncReady491=false;
+        ownerSyncMessage491=ownerRecovery4341.manualOnly()?"Синхронизация приостановлена. Проверьте доступ и повторите вручную":"Связь с Firebase прервана. Повторим автоматически";
+        refreshSyncLabel491();
+    }
     private final Map<String,Long> retryAt4151=new HashMap<>();
     private final Map<String,Integer> retryCount4151=new HashMap<>();
     private void postpone4151(String key,String message){
         int n=Math.min(5,retryCount4151.getOrDefault(key,0)+1);
         retryCount4151.put(key,n);
-        retryAt4151.put(key,android.os.SystemClock.elapsedRealtime()+Math.min(300000L,15000L*(1L<<(n-1))));
+        retryAt4151.put(key,android.os.SystemClock.elapsedRealtime()+MagicRecovery4341.delay(n));
         ownerSyncMessage491=message;refreshSyncLabel491();
         cloudHandler48.post(()->sendPending491());
     }
@@ -6121,9 +6130,12 @@ public class MainActivity extends Activity {
         if(syncStatusLabel491!=null)syncStatusLabel491.setText("Состояние: "+ownerSyncMessage491+". Ожидают отправки: "+pendingCloud491.size());
     }
     private final Runnable ownerPulse491=new Runnable(){@Override public void run(){
-        if(!cloudOwner48||!cloudAllowed48||!localReady48||isFinishing())return;
+        if(!cloudOwner48||!cloudAllowed48||!localReady48||blocked36||isFinishing()||isDestroyed())return;
         if(!hasInternet48()){ownerSyncMessage491="Без интернета · изменения сохранены локально";refreshSyncLabel491();cloudHandler48.postDelayed(this,20000);return;}
-        if(ownerOrders491==null&&!ownerSyncStarting491&&!ownerSyncConflict491)startOwnerSync491();
+        if(ownerRecovery4341.pending()&&!ownerSyncConflict491&&ownerRecovery4341.ready(elapsed493(),true,ownerSyncBusy491||teamApplyBusy494||resolving435||applyingCloud491||ownerSyncStarting491)){
+            stopOwnerSync491();ownerRecovery4341.beginRetry();startOwnerSync491();
+        }
+        if(ownerOrders491==null&&!ownerSyncStarting491&&!ownerSyncConflict491&&!ownerRecovery4341.pending())startOwnerSync491();
         applyDeferred491();sendPending491();startOwnerTeam494();processOwnerTeam494();cloudHandler48.postDelayed(this,20000);
     }};
     private Map<String,String> currentLocal491(){
@@ -6200,7 +6212,7 @@ public class MainActivity extends Activity {
         }
     }
     private void stopOwnerSync491(){
-        stopConfirm4336();stopOwnerTeam494();
+        ownerEpoch4341++;stopConfirm4336();stopOwnerTeam494();
         if(ownerOrders491!=null){ownerOrders491.remove();ownerOrders491=null;}
         if(ownerExpenses491!=null){ownerExpenses491.remove();ownerExpenses491=null;}
         if(ownerClients491!=null){ownerClients491.remove();ownerClients491=null;}
@@ -6214,7 +6226,7 @@ public class MainActivity extends Activity {
     private QuerySnapshot deferredOrders491,deferredExpenses491;
     private DocumentSnapshot deferredClients491;
     private void startOwnerSync491(){
-        if(!cloudOwner48||!cloudAllowed48||!localReady48||ownerSyncConflict491||ownerSyncStarting491||ownerOrders491!=null||!hasInternet48())return;
+        if(!cloudOwner48||!cloudAllowed48||!localReady48||blocked36||ownerSyncConflict491||ownerRecovery4341.pending()||ownerSyncStarting491||ownerOrders491!=null||!hasInternet48())return;
         ownerSyncStarting491=true;
         final String account=uid48;
         if(!account.equals(syncOwnerUid491)){
@@ -6223,10 +6235,12 @@ public class MainActivity extends Activity {
             if(!loadQueue491()){ownerSyncStarting491=false;ownerSyncConflict491=true;return;}
         }
         if(!baselineReady491)baselineLocal491();
+        final int epoch=ownerEpoch4341;
         ownerState49().get(Source.SERVER).addOnCompleteListener(t->{
+            if(!cloudOwner48||!cloudAllowed48||!account.equals(uid48)||epoch!=ownerEpoch4341)return;
             ownerSyncStarting491=false;
-            if(!cloudOwner48||!cloudAllowed48||!account.equals(uid48))return;
-            DocumentSnapshot state=t.isSuccessful()?t.getResult():null;
+            if(!t.isSuccessful()){ownerReadFailed4341(t.getException());return;}
+            DocumentSnapshot state=t.getResult();
             if(state==null||!state.exists()||!"ready".equals(state.getString("phase"))){
                 ownerSyncMessage491="Перенос не подтверждён или нет соединения";refreshSyncLabel491();return;
             }
@@ -6236,21 +6250,24 @@ public class MainActivity extends Activity {
             refreshSyncLabel491();
             DocumentReference base=db48.collection("ownerData").document(account);
             startConfirm4336();ownerOrders491=base.collection("orders").addSnapshotListener(MetadataChanges.INCLUDE,(snap,error)->{
-                if(!cloudOwner48||!account.equals(uid48))return;
-                if(error!=null){ownerSyncMessage491="Ошибка получения заказов";refreshSyncLabel491();return;}
-                if(snap==null||snap.getMetadata().isFromCache())return;
+                if(!cloudOwner48||!cloudAllowed48||!account.equals(uid48)||epoch!=ownerEpoch4341)return;
+                if(error!=null){ownerReadFailed4341(error);return;}
+                if(ownerRecovery4341.pending())return;
+                if(snap==null||snap.getMetadata().isFromCache()||snap.getMetadata().hasPendingWrites())return;
                 NotificationWorker.observe(this,account,true,snap);deferredOrders491=snap;applyDeferred491();openNotice4972(getIntent());
             });
             ownerExpenses491=base.collection("expenses").addSnapshotListener(MetadataChanges.INCLUDE,(snap,error)->{
-                if(!cloudOwner48||!account.equals(uid48))return;
-                if(error!=null){ownerSyncMessage491="Ошибка получения расходов";refreshSyncLabel491();return;}
-                if(snap==null||snap.getMetadata().isFromCache())return;
+                if(!cloudOwner48||!cloudAllowed48||!account.equals(uid48)||epoch!=ownerEpoch4341)return;
+                if(error!=null){ownerReadFailed4341(error);return;}
+                if(ownerRecovery4341.pending())return;
+                if(snap==null||snap.getMetadata().isFromCache()||snap.getMetadata().hasPendingWrites())return;
                 deferredExpenses491=snap;applyDeferred491();
             });
             ownerClients491=base.collection("meta").document("deletedClients").addSnapshotListener(MetadataChanges.INCLUDE,(snap,error)->{
-                if(!cloudOwner48||!account.equals(uid48))return;
-                if(error!=null){ownerSyncMessage491="Ошибка получения карточек клиентов";refreshSyncLabel491();return;}
-                if(snap==null||snap.getMetadata().isFromCache())return;
+                if(!cloudOwner48||!cloudAllowed48||!account.equals(uid48)||epoch!=ownerEpoch4341)return;
+                if(error!=null){ownerReadFailed4341(error);return;}
+                if(ownerRecovery4341.pending())return;
+                if(snap==null||snap.getMetadata().isFromCache()||snap.getMetadata().hasPendingWrites())return;
                 deferredClients491=snap;applyDeferred491();
             });
             cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,20000);
@@ -6306,7 +6323,7 @@ public class MainActivity extends Activity {
         return out;
     }
     private void applyDeferred491(){
-        if(!cloudOwner48||!cloudAllowed48||!localReady48||editing||dragging471||settling471||applyingCloud491||ownerSyncConflict491||resolving435)return;
+        if(!cloudOwner48||!cloudAllowed48||!localReady48||blocked36||editing||dragging471||settling471||applyingCloud491||ownerSyncConflict491||ownerRecovery4341.pending()||resolving435)return;
         if(deferredOrders491==null&&deferredExpenses491==null&&deferredClients491==null)return;
         // Первый полный снимок всех коллекций нужен до любых отправок.
         if(!initialOrders491&&deferredOrders491==null)return;
@@ -6368,7 +6385,7 @@ public class MainActivity extends Activity {
             if(deferredClients491!=null){initialClients491=true;deferredClients491=null;}
             persistQueue491();refreshConfirm4336();
             if(initialOrders491&&initialExpenses491&&initialClients491&&!ownerSyncConflict491){
-                ownerSyncReady491=true;ownerSyncMessage491=conflicts435.isEmpty()?"Подключено к Firebase":"Есть конфликтующие записи";prefs().edit().putLong("syncConfirmed434",System.currentTimeMillis()).apply();
+                ownerRecovery4341.reset();ownerSyncReady491=true;ownerSyncMessage491=conflicts435.isEmpty()?"Подключено к Firebase":"Есть конфликтующие записи";prefs().edit().putLong("syncConfirmed434",System.currentTimeMillis()).apply();
                 cloudHandler48.post(()->{sendPending491();startOwnerTeam494();processOwnerTeam494();});
             }
         }catch(Exception e){log36("liveMerge491",e);ownerSyncMessage491="Конфликт данных. Локальная база сохранена";
@@ -6387,8 +6404,8 @@ public class MainActivity extends Activity {
     }
     private void sendPending491(){
         flushOrderChat4140();
-        if(!cloudOwner48||!cloudAllowed48||!ownerSyncReady491||ownerSyncBusy491||teamApplyBusy494||ownerSyncConflict491||resolving435||pendingCloud491.isEmpty()||!hasInternet48())return;
-        final String account=uid48;
+        if(!cloudOwner48||!cloudAllowed48||blocked36||!ownerSyncReady491||ownerSyncBusy491||teamApplyBusy494||ownerSyncConflict491||resolving435||pendingCloud491.isEmpty()||!hasInternet48())return;
+        final String account=uid48;final int epoch=ownerEpoch4341;
         retryAt4151.keySet().retainAll(pendingCloud491.keySet());retryCount4151.keySet().retainAll(pendingCloud491.keySet());
         long now=android.os.SystemClock.elapsedRealtime();
         String candidate=null;for(String k:pendingCloud491.keySet())if(!conflicts435.contains(k)&&retryAt4151.getOrDefault(k,0L)<=now){candidate=k;break;}if(candidate==null)return;
@@ -6448,8 +6465,8 @@ public class MainActivity extends Activity {
             }
             tx.set(ref,data);return rev+1;
         }).addOnCompleteListener(t->{
+            if(!cloudOwner48||!cloudAllowed48||!account.equals(uid48)||epoch!=ownerEpoch4341)return;
             ownerSyncBusy491=false;
-            if(!cloudOwner48||!account.equals(uid48))return;
             if(!t.isSuccessful()){
                 Exception e=t.getException();
                 if(e instanceof FirebaseFirestoreException&&((FirebaseFirestoreException)e).getCode()==FirebaseFirestoreException.Code.ABORTED){
@@ -6695,7 +6712,7 @@ public class MainActivity extends Activity {
     }
 
     private void pumpMaster494(){
-        if(!cloudAllowed48||cloudOwner48||!localReady48||blocked36||masterBusy494||paused473||checking493||lastCheckElapsed493==0||!hasInternet48()||elapsed493()>=leaseDeadline493||elapsed493()<nextTeamPoll494)return;
+        if(!cloudAllowed48||cloudOwner48||!localReady48||blocked36||masterBusy494||!confirmTeamReady4336||teamRecovery4341.pending()||paused473||checking493||lastCheckElapsed493==0||!hasInternet48()||elapsed493()>=leaseDeadline493||elapsed493()<nextTeamPoll494)return;
         try{
             JSONObject q=teamQueue494();ArrayList<String> keys=new ArrayList<>();Iterator<String> it=q.keys();while(it.hasNext()){String k=it.next();JSONObject p=q.getJSONObject(k);if(!"rejected".equals(p.optString("state"))&&!"accepted".equals(p.optString("state")))keys.add(k);}
             if(keys.isEmpty())return;Collections.sort(keys);String selected=keys.get(0);for(String k:keys)if(k.compareTo(pollCursor494)>0){selected=k;break;}pollCursor494=selected;
@@ -6737,7 +6754,8 @@ public class MainActivity extends Activity {
         final String account=uid48;final int epoch=ownerTeamEpoch494;
         ownerTeamListener494=db48.collection("teamEdits").whereEqualTo("state","pending").limit(20).addSnapshotListener(MetadataChanges.INCLUDE,(snap,error)->{
             if(!cloudOwner48||!cloudAllowed48||!account.equals(uid48)||epoch!=ownerTeamEpoch494)return;
-            if(error!=null){stopOwnerTeam494();ownerSyncMessage491="Не удалось получить правки мастеров";refreshSyncLabel491();return;}
+            if(error!=null){ownerReadFailed4341(error);return;}
+            if(ownerRecovery4341.pending())return;
             if(snap==null||snap.getMetadata().isFromCache()||snap.getMetadata().hasPendingWrites())return;
             ownerTeamPending494.clear();for(DocumentSnapshot doc:snap.getDocuments())ownerTeamPending494.put(doc.getId(),doc);processOwnerTeam494();
         });
@@ -6779,11 +6797,17 @@ public class MainActivity extends Activity {
     }
 
     private void startTeam493(){
-        if(!cloudAllowed48||cloudOwner48||teamListener493!=null||!localReady48)return;
+        if(!cloudAllowed48||cloudOwner48||!localReady48||blocked36||!hasInternet48())return;
+        if(teamRecovery4341.pending()){
+            if(!teamRecovery4341.ready(elapsed493(),true,masterBusy494))return;
+            stopTeam493();teamRecovery4341.beginRetry();
+        }
+        if(teamListener493!=null)return;
         final String account=uid48;final int epoch=teamEpoch494;
         startConfirm4336();teamListener493=db48.collection("teamOrders").document(account).collection("orders").addSnapshotListener(MetadataChanges.INCLUDE,(snap,error)->{
             if(!masterCurrent494(account,epoch))return;
-            if(error!=null){if(denied493(error))reject493("Нет доступа","Сервер закрыл доступ к назначенным заявкам.");else stopTeam493();return;}
+            if(error!=null){if(denied493(error))reject493("Нет доступа","Сервер закрыл доступ к назначенным заявкам.");else teamRecovery4341.fail(recoveryCode4341(error),elapsed493());return;}
+            if(teamRecovery4341.pending())return;
             if(snap==null||snap.getMetadata().isFromCache()||snap.getMetadata().hasPendingWrites())return;
             NotificationWorker.observe(this,account,false,snap);deferredTeam493=snap;applyTeam493();openNotice4972(getIntent());
         });
@@ -6803,7 +6827,7 @@ public class MainActivity extends Activity {
         parent.addView(panel,new LinearLayout.LayoutParams(-1,-2));
     }
     private void applyTeam493(){
-        if(!cloudAllowed48||cloudOwner48||!localReady48||deferredTeam493==null||elapsed493()>=leaseDeadline493||blocked36)return;
+        if(!cloudAllowed48||cloudOwner48||!localReady48||teamRecovery4341.pending()||deferredTeam493==null||elapsed493()>=leaseDeadline493||blocked36)return;
         if(dragging471||settling471){return;}
         try{
             JSONArray originalOrders4339=orders;boolean hadSelection4339=selecting401();String originalQueue4339=prefs().getString(TEAM_QUEUE494,"{}");
@@ -6828,7 +6852,7 @@ public class MainActivity extends Activity {
             }
             // Revocation must also discard local pending edits for the withdrawn assignment.
             ArrayList<String> removed=new ArrayList<>();Iterator<String> pending=queue.keys();while(pending.hasNext()){String id=pending.next();if(!assignedIds.contains(id))removed.add(id);}for(String id:removed)queue.remove(id);
-            validateBackup(incoming);deferredTeam493=null;
+            validateBackup(incoming);deferredTeam493=null;teamRecovery4341.reset();
             if(incoming.toString().equals(orders.toString())&&queue.toString().equals(prefs().getString(TEAM_QUEUE494,"{}"))&&nextChanges.toString().equals(previousChanges.toString())){confirmTeamReady4336=true;confirmReceived4336();return;}
             // Commit the replacement snapshot first. Missing orders are revoked, not archived.
             if(!prefs().edit().putString("orders",incoming.toString()).putString(CHANGE_KEY4338,nextChanges.toString()).putString(TEAM_QUEUE494,queue.toString()).putString("expenses","[]").putString("deletedClients411","{}").putLong("nextId",max+1).commit())throw new IOException("Не удалось сохранить назначенные заявки");
@@ -6858,36 +6882,38 @@ public class MainActivity extends Activity {
     private boolean updateBusy416,updateChecking416,cleanupBusy417;
     private long cleanupAt417; private String cleanupAccount417=""; private String cleanupState417="Не проверено";
     private MagicUpdate416.Meta testMeta417;
-    private long updateLastCheck416;
+    private long updateLastCheck416,updateVerified4341;
+    private String updateStatus4341="Не проверено";
+    private void updateFailure4341(String message,boolean manual){updateStatus4341=message;if(manual){toast(message);if("О приложении".equals(settings39)&&"Настройки".equals(page)&&!editing&&!paused473)render();}}
     private String updateAccount416="",updatePrompt416="",updateReported416="";
     private MagicUpdate416.Meta updateMeta416;
     private File updateReady416;
-    private String updateReadyAccount416="";
+    private String updateReadyAccount416="",updateReadyId4341="";
     private AlertDialog updateDialog416;
     private boolean updateAlive416(String account){return cloudAllowed48&&localReady48&&!isDestroyed()&&!isFinishing()&&account.equals(uid48);}
     private MagicUpdate416 updater416(){return new MagicUpdate416(this,db48);}
     private void checkUpdate416(boolean manual){
         if(!cloudAllowed48||!localReady48||blocked36||db48==null||paused473||updateChecking416||updateBusy416||cleanupBusy417)return;
-        if(!hasInternet48()){if(manual)toast("Нет интернета. Работа доступна без обновления.");return;}
+        if(!hasInternet48()){if(manual)updateFailure4341("Нет интернета. Работа доступна без обновления.",true);return;}
         String account=uid48;long now=android.os.SystemClock.elapsedRealtime();
-        if(!account.equals(updateAccount416)){updateAccount416=account;updatePrompt416="";updateMeta416=null;testMeta417=null;updateLastCheck416=0;}
+        if(!account.equals(updateAccount416)){updateAccount416=account;updatePrompt416="";updateMeta416=null;testMeta417=null;updateLastCheck416=0;updateVerified4341=0;updateStatus4341="Не проверено";}
         if(!manual&&updateLastCheck416!=0&&now-updateLastCheck416<60000)return;
-        updateLastCheck416=now;updateChecking416=true;
+        updateLastCheck416=now;updateChecking416=true;updateStatus4341="Проверяем…";
         MagicUpdate416 u=updater416();if(!account.equals(updateReported416)){updateReported416=account;u.report(account).addOnSuccessListener(v->{if(updateAlive416(account)&&!version434().equals(prefs().getString("reportedVersion417",""))){prefs().edit().putString("reportedVersion417",version434()).apply();updateHistory417("Установленная версия подтверждена: "+version434());}}).addOnFailureListener(e->{if(account.equals(updateReported416))updateReported416="";});}
-        u.pointer().get(Source.SERVER).addOnCompleteListener(t->{if(!updateAlive416(account)||paused473){updateChecking416=false;return;}if(!t.isSuccessful()){updateChecking416=false;updateLastCheck416=0;if(manual)toast("Не удалось проверить обновления");return;}
-            try{MagicUpdate416.Meta publicMeta=MagicUpdate416.Meta.read(t.getResult());if(cloudOwner48){u.testPointer().get(Source.SERVER).addOnCompleteListener(x->{updateChecking416=false;if(!updateAlive416(account)||!cloudOwner48)return;if(!x.isSuccessful()){if(manual)toast("Не удалось проверить тестовую публикацию");return;}try{testMeta417=MagicUpdate416.Meta.read(x.getResult());finishCheck417(account,u,testMeta417!=null?testMeta417:publicMeta,manual);if(updateMeta416==null||updateMeta416.code<=u.installedCode())autoClean417(false);}catch(Exception e){if(manual)toast("Некорректные данные обновления");}});}else{updateChecking416=false;testMeta417=null;finishCheck417(account,u,publicMeta,manual);}}catch(Exception e){updateChecking416=false;if(manual)toast("Некорректные данные обновления");}});
+        u.pointer().get(Source.SERVER).addOnCompleteListener(t->{if(!updateAlive416(account)||paused473){updateChecking416=false;return;}if(!t.isSuccessful()){updateChecking416=false;updateFailure4341("Не удалось проверить обновления",manual);return;}
+            try{MagicUpdate416.Meta publicMeta=MagicUpdate416.Meta.read(t.getResult());if(cloudOwner48){u.testPointer().get(Source.SERVER).addOnCompleteListener(x->{updateChecking416=false;if(!updateAlive416(account)||!cloudOwner48)return;if(!x.isSuccessful()){updateFailure4341("Не удалось проверить тестовую публикацию",manual);return;}try{testMeta417=MagicUpdate416.Meta.read(x.getResult());finishCheck417(account,u,testMeta417!=null?testMeta417:publicMeta,manual);if(updateMeta416==null||updateMeta416.code<=u.installedCode())autoClean417(false);}catch(Exception e){updateFailure4341("Некорректные данные обновления",manual);}});}else{updateChecking416=false;testMeta417=null;finishCheck417(account,u,publicMeta,manual);}}catch(Exception e){updateChecking416=false;updateFailure4341("Некорректные данные обновления",manual);}});
     }
-    private void finishCheck417(String account,MagicUpdate416 u,MagicUpdate416.Meta m,boolean manual){updateMeta416=m;if(manual&&"О приложении".equals(settings39))render();if(m==null||m.code<=u.installedCode()){if(manual)toast("Установлена актуальная версия");return;}if(manual||!m.id.equals(updatePrompt416)){if(editing&&!manual){updateLastCheck416=0;return;}showUpdate416(account,m);}}
+    private void finishCheck417(String account,MagicUpdate416 u,MagicUpdate416.Meta m,boolean manual){updateMeta416=m;updateVerified4341=System.currentTimeMillis();updateStatus4341=m==null?"Нет опубликованного обновления":m.code<=u.installedCode()?"Установлена актуальная версия":"Доступно обновление";if("О приложении".equals(settings39)&&"Настройки".equals(page)&&!editing&&!paused473)render();if(m==null||m.code<=u.installedCode()){if(manual)toast(updateStatus4341);return;}if(manual||!m.id.equals(updatePrompt416)){if(editing&&!manual){updateLastCheck416=0;return;}showUpdate416(account,m);}}
     private void autoClean417(boolean manual){if(!cloudOwner48||!cloudAllowed48||updateBusy416||cleanupBusy417||!hasInternet48())return;String account=uid48;long now=android.os.SystemClock.elapsedRealtime();if(!manual&&account.equals(cleanupAccount417)&&cleanupAt417!=0&&(cleanupState417.startsWith("Очистка завершена")||now-cleanupAt417<900000))return;cleanupAccount417=account;cleanupAt417=now;cleanupBusy417=true;MagicUpdate416 u=updater416();new Thread(()->{String result;try{int n=u.sweep(account);result="Очистка завершена · удалено: "+n;}catch(Exception e){result="Очистка не подтверждена · повтор при подключении";}final String status=result;runOnUiThread(()->{cleanupBusy417=false;if(!ownerAlive413(account))return;cleanupState417=status;if(manual)toast(status);if("О приложении".equals(settings39)||"Диагностика системы".equals(settings39))render();});},"mp-update-clean").start();}
     private void updateHistory417(String event){String old=prefs().getString("updateHistory417","");String next=formatDate(new Date(),"dd.MM.yyyy HH:mm")+" · "+event+"\n"+old;prefs().edit().putString("updateHistory417",next.substring(0,Math.min(next.length(),16000))).apply();}
-    private void updateSection416(){LinearLayout c=card(content);c.addView(text("Обновления приложения",18,true));row434(c,7,"Установленная версия",version434(),BLUE);MagicUpdate416.Meta m=updateMeta416;row434(c,7,"Опубликованная версия",m==null?"Не проверена / отсутствует":m.version+(testMeta417!=null?" · тест":""),DARK);c.addView(secondary("Проверить обновления",()->checkUpdate416(true)));if(m!=null&&m.code>updater416().installedCode())c.addView(button("Обновить приложение",()->showUpdate416(uid48,m)));if(cloudOwner48){if(m!=null)row434(c,7,"Размер активного APK",storageSize432(m.size),BLUE);c.addView(muted(cleanupState417,12));c.addView(button("Загрузить обновление (ZIP / APK)",()->pickUpdate416()));c.addView(secondary("Очистить устаревшие APK",()->autoClean417(true)));c.addView(secondary("Версии команды",()->teamVersions416()));c.addView(secondary("Журнал обновлений на устройстве",()->dialog4().setTitle("Журнал обновлений").setMessage(prefs().getString("updateHistory417","Нет событий")).setPositiveButton("Закрыть",null).show()));if(testMeta417!=null&&testMeta417.code==updater416().installedCode())c.addView(button("Открыть обновление мастерам",()->runUpdate416("Публикация для команды",(u,a,p)->{u.promote(a);return null;},f->{updateHistory417("Тестовая версия открыта команде");cleanupAt417=0;checkUpdate416(true);})));if(m!=null)c.addView(secondary("Отменить публикацию",()->dialog4().setTitle("Снять обновление?").setMessage("Установленные версии не изменятся.").setNegativeButton("Отмена",null).setPositiveButton("Снять",(d,w)->runUpdate416("Снятие обновления",(u,a,p)->{u.withdraw(a,m);return null;},f->{updateMeta416=null;testMeta417=null;updateHistory417("Публикация снята");cleanupAt417=0;checkUpdate416(true);})).show()));}}
+    private void updateSection416(){LinearLayout c=card(content);c.addView(text("Обновления приложения",18,true));row434(c,7,"Установленная версия",version434(),BLUE);c.addView(muted(updateStatus4341+(updateVerified4341>0?" · Последняя успешная проверка: "+formatDate(new Date(updateVerified4341),"dd.MM HH:mm"):""),12));MagicUpdate416.Meta m=updateMeta416;row434(c,7,"Опубликованная версия",m==null?"Не проверена / отсутствует":m.version+(testMeta417!=null?" · тест":""),DARK);c.addView(secondary("Проверить обновления",()->checkUpdate416(true)));if(updateReady416!=null&&updateReady416.isFile()&&uid48.equals(updateReadyAccount416)&&m!=null&&m.id.equals(updateReadyId4341))c.addView(secondary("Продолжить установку загруженного APK",()->installUpdate416()));if(m!=null&&m.code>updater416().installedCode())c.addView(button("Обновить приложение",()->showUpdate416(uid48,m)));if(cloudOwner48){if(m!=null)row434(c,7,"Размер активного APK",storageSize432(m.size),BLUE);c.addView(muted(cleanupState417,12));c.addView(button("Загрузить обновление (ZIP / APK)",()->pickUpdate416()));c.addView(secondary("Очистить устаревшие APK",()->autoClean417(true)));c.addView(secondary("Версии команды",()->teamVersions416()));c.addView(secondary("Журнал обновлений на устройстве",()->dialog4().setTitle("Журнал обновлений").setMessage(prefs().getString("updateHistory417","Нет событий")).setPositiveButton("Закрыть",null).show()));if(testMeta417!=null&&testMeta417.code==updater416().installedCode())c.addView(button("Открыть обновление мастерам",()->runUpdate416("Публикация для команды",(u,a,p)->{u.promote(a);return null;},f->{updateHistory417("Тестовая версия открыта команде");cleanupAt417=0;checkUpdate416(true);})));if(m!=null)c.addView(secondary("Отменить публикацию",()->dialog4().setTitle("Снять обновление?").setMessage("Установленные версии не изменятся.").setNegativeButton("Отмена",null).setPositiveButton("Снять",(d,w)->runUpdate416("Снятие обновления",(u,a,p)->{u.withdraw(a,m);return null;},f->{updateMeta416=null;testMeta417=null;updateHistory417("Публикация снята");cleanupAt417=0;checkUpdate416(true);})).show()));}}
     private void pickUpdate416(){if(!cloudOwner48)return;if(updateBusy416||cleanupBusy417){toast("Дождитесь завершения текущей операции");return;}Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");try{startActivityForResult(i,MagicUpdate416.PICK);}catch(Exception e){toast("Не удалось открыть выбор APK или ZIP");}}
     private interface UpdateJob416 {File run(MagicUpdate416 u,String account,MagicUpdate416.Progress p)throws Exception;}
     private interface UpdateDone416 {void run(File f);}
     private void runUpdate416(String title,UpdateJob416 job,UpdateDone416 done){if(updateBusy416||cleanupBusy417||!cloudAllowed48){toast("Дождитесь завершения текущей операции");return;}updateBusy416=true;String account=uid48;MagicUpdate416 u=updater416();LinearLayout panel=vertical();panel.setPadding(dp(24),dp(12),dp(24),dp(20));TextView percent=text("0%",18,true);panel.addView(percent);ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(100);panel.addView(bar,new LinearLayout.LayoutParams(-1,dp(16)));AlertDialog progress=dialog4().setTitle(title).setView(panel).setCancelable(false).create();progress.show();new Thread(()->{File f=null;Exception error=null;try{f=job.run(u,account,n->runOnUiThread(()->{if(!isDestroyed()){bar.setProgress(n);percent.setText(n+"%");}}));}catch(Exception e){error=e;}final File result=f;final Exception fail=error;runOnUiThread(()->{updateBusy416=false;if(!isDestroyed())progress.dismiss();if(!updateAlive416(account)){if(result!=null)result.delete();return;}if(fail!=null){log36("update416",fail);updatePrompt416="";toast("Операция не завершена. Проверьте сеть, APK и свободное место.");dialog4().setTitle("Обновление не выполнено").setMessage(fail.getMessage()==null?"Повторите попытку в разделе «О приложении».":fail.getMessage()).setPositiveButton("Закрыть",null).show();return;}done.run(result);});},"mp-update").start();}
     private void inspectUpdate416(Uri uri){if(!cloudOwner48)return;runUpdate416("Подготовка APK / ZIP",(u,a,p)->{File f=u.copy(uri);try{u.verify(f);p.set(100);return f;}catch(Exception e){f.delete();throw e;}},f->{try{android.content.pm.PackageInfo info=updater416().verify(f);LinearLayout panel=vertical();panel.setPadding(dp(20),dp(8),dp(20),dp(12));panel.addView(text("Версия "+info.versionName+" · "+MagicUpdate416.code(info),18,true));panel.addView(muted(String.format(Locale.ROOT,"%.1f МиБ · Подпись совпадает",f.length()/1048576.0),13));EditText notes=new EditText(this);styleInput(notes);notes.setHint("Что нового");notes.setFilters(new InputFilter[]{new InputFilter.LengthFilter(2000)});panel.addView(notes);Switch mandatory=new Switch(this);mandatory.setText("Обязательное обновление");mandatory.setTextColor(DARK);mandatory.setChecked(true);panel.addView(mandatory);Switch testing=new Switch(this);testing.setText("Сначала только владельцу");testing.setTextColor(DARK);panel.addView(testing);panel.addView(muted("Тестовая публикация заменяет текущую: мастера получат её только после открытия доступа.",12));AlertDialog d=dialog4().setTitle("Новое обновление").setView(panel).setNegativeButton("Отмена",(x,y)->f.delete()).setPositiveButton("Опубликовать",(x,y)->{if(!cloudOwner48){f.delete();return;}final String description=notes.getText().toString().trim();final boolean required=mandatory.isChecked(),trial=testing.isChecked();runUpdate416("Публикация APK",(u,a,p)->{try{u.publish(a,f,description,required,trial,p);return null;}finally{f.delete();}},unused->{updateHistory417("Опубликована версия "+info.versionName+(trial?" (тест)":""));cleanupAt417=0;toast("Обновление опубликовано");checkUpdate416(true);});}).create();d.setOnCancelListener(x->f.delete());d.show();}catch(Exception e){f.delete();toast("APK не прошёл проверку");}});}
     private void showUpdate416(String account,MagicUpdate416.Meta m){if(!updateAlive416(account)||updateBusy416||paused473||(updateDialog416!=null&&updateDialog416.isShowing()))return;updatePrompt416=m.id;LinearLayout panel=vertical();panel.setPadding(dp(24),dp(10),dp(24),dp(12));ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.masterpro_brand_mark);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(72),dp(72));lp.gravity=Gravity.CENTER;panel.addView(mark,lp);panel.addView(center456("Мастер PRO "+m.version,22,true));panel.addView(center456(version434()+" → "+m.version,14,false));panel.addView(muted(String.format(Locale.ROOT,"%.1f МиБ",m.size/1048576.0),13));panel.addView(text(m.notes.isEmpty()?"Новая версия приложения":m.notes,15,false));panel.addView(muted("Android попросит подтвердить установку. Данные сохраняются при обновлении поверх приложения.",13));AlertDialog.Builder b=dialog4().setTitle(m.required?"Требуется обновление":"Доступно обновление").setView(panel).setPositiveButton("Обновить",(d,w)->downloadUpdate416(account,m));if(!m.required)b.setNegativeButton("Позже",null);else b.setCancelable(false);updateDialog416=b.create();updateDialog416.show();}
-    private void downloadUpdate416(String account,MagicUpdate416.Meta m){if(!updateAlive416(account))return;runUpdate416("Загрузка обновления",(u,a,p)->u.download(a,m,p),f->{updateHistory417("APK загружен: "+m.version);if(updateReady416!=null)updateReady416.delete();updateReady416=f;updateReadyAccount416=account;installUpdate416();});}
+    private void downloadUpdate416(String account,MagicUpdate416.Meta m){if(!updateAlive416(account))return;runUpdate416("Загрузка обновления",(u,a,p)->u.download(a,m,p),f->{updateHistory417("APK загружен: "+m.version);if(updateReady416!=null)updateReady416.delete();updateReady416=f;updateReadyAccount416=account;updateReadyId4341=m.id;installUpdate416();});}
     private void installUpdate416(){if(updateReady416==null||!updateAlive416(updateReadyAccount416))return;try{if(!getPackageManager().canRequestPackageInstalls()){dialog4().setTitle("Разрешение установки").setMessage("Разрешите установку из Мастер PRO, затем подтвердите обновление.").setNegativeButton("Отмена",null).setPositiveButton("Открыть настройки",(d,w)->{try{startActivityForResult(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())),MagicUpdate416.PERMISSION);}catch(Exception e){toast("Откройте настройки установки вручную");}}).show();return;}updater416().install(updateReady416);}catch(Exception e){toast("Не удалось запустить установку APK");updatePrompt416="";}}
     private void teamVersions416(){if(!cloudOwner48)return;String account=uid48;db48.collection(MagicUpdate416.VERSIONS).get(Source.SERVER).addOnCompleteListener(t->{if(!updateAlive416(account)||!cloudOwner48)return;if(!t.isSuccessful()){toast("Не удалось получить версии команды");return;}LinearLayout panel=vertical();panel.setPadding(dp(20),dp(8),dp(20),dp(12));Map<String,DocumentSnapshot> map=new HashMap<>();for(DocumentSnapshot d:t.getResult())map.put(d.getId(),d);row434(panel,7,"Владелец",version434(),BLUE);for(DocumentSnapshot u:profiles495.values()){if(virtual4312(u))continue;DocumentSnapshot d=map.get(u.getId());String v=d==null?"Нет сведений":d.getString("version");Long code=d==null?null:d.getLong("code");if(code!=null&&updateMeta416!=null&&testMeta417==null&&code<updateMeta416.code)v+=" · обновить";if(d!=null&&d.getTimestamp("at")!=null)v+=" · "+formatDate(d.getTimestamp("at").toDate(),"dd.MM HH:mm");row434(panel,7,masterName495(u),v==null?"Нет сведений":v,DARK);}ScrollView sc=new ScrollView(this);sc.addView(panel);dialog4().setTitle("Версии приложений команды").setView(sc).setPositiveButton("Закрыть",null).show();});}
     private void about434(){LinearLayout h=card(content);pearl496(h);h.setGravity(Gravity.CENTER);ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.masterpro_brand_mark);h.addView(logo,new LinearLayout.LayoutParams(dp(88),dp(88)));h.addView(center456("Мастер PRO",28,true));h.addView(center456("Управление заказами и командой",14,false));h.addView(center456("Magic Compact Team · "+version434(),14,true));LinearLayout c=card(content);row434(c,7,"Версия приложения",version434(),BLUE);row434(c,7,"Номер сборки",build434(),DARK);row434(c,4,"Облачная платформа","Firebase Firestore",DARK);row434(c,0,"Платформа","Android "+android.os.Build.VERSION.RELEASE,DARK);row434(c,5,"Тариф проекта","Spark (настроен)",DARK);updateSection416();LinearLayout a=card(content);a.addView(secondary("История обновлений",()->dialog4().setTitle("История обновлений").setMessage("4.20.2 · Magic Media Design\n4.20.1 · Magic Live Wave\n4.20.0 · Magic Messenger Ultra\n4.19.7 · Magic Unified Swipe\n4.19.6 · Magic Frame Stability\n4.19.5 · Magic Smooth Motion\n4.19.4 · Magic Gesture Control\n4.19.3 · Magic Voice Feedback\n4.19.2 · Magic Interactive Motion\n4.19.1 · Magic Custom Navigation\n4.19.0 · Magic Motion\n4.18.9 · Magic Telegram Style\n4.18.8 · Magic Messenger Pro\n4.18.7 · Magic Profile\n4.18.6 · Magic Navigation\n4.18.5 · Magic Login Info\n4.18.4 · Magic Downloads Share\n4.18.3 · Magic Share Fix\n4.18.2 · Magic App Share\n4.18.1 · Magic Reliability\n4.18.0 · Magic Performance 2.0\n4.17.6 · Magic Deep Chat\n4.17.5 · Magic Client Report & Finance Consistency\n4.17.4 · Magic Finance Fix\n4.17.3 · Magic Finance Pro\n4.17.2 · Magic Smart Trash\n4.17.1 · Magic Update 2.0\n4.17.0 · Magic Diagnostics (в составе 4.17.1)\n4.16.3 · Magic Update Test\n4.16.2 · Magic Launch Polish\n4.16.1 · Magic ZIP Update\n4.16.0 · Magic Auto Update\n4.15.4 · Magic Welcome\n4.15.3 · Magic Security & Quality\n4.15.2 · Magic Security (в составе 4.15.3)\n4.15.1 · Magic Stability\n4.15.0 · Magic Performance\n4.14.6 · Magic Navigation Pro\n4.14.5 · Magic Design System\n4.14.4 · Magic Master Access\n4.14.3 · Magic Order Cards\n4.14.2 · Magic Unified Chat Style\n4.14.1 · Magic Chat Navigation\n4.14.0 · Magic Order Connect\n4.13.9 · Magic Identity 2\n4.13.6 · Magic Unified Launch\n4.13.5 · Magic Smart Sync\n4.13.4 · Magic System Center\n4.13.3 · Magic Identity\n4.13.2 · Magic Storage Pro\n4.13.1 · Magic Photo Zoom\n4.13.0 · Magic Attachments\n4.12.0 · Magic Voice\n4.11.5 · Magic Messenger UI Pro\n4.11.3 · Magic Messenger Notifications").setPositiveButton("Закрыть",null).show()));a.addView(secondary("Возможности приложения",()->dialog4().setTitle("Мастер PRO").setMessage("Заказы, клиенты, финансы, управление командой, рабочий мессенджер, голосовые сообщения, фото, документы и уведомления. Рабочая база хранится на устройстве и синхронизируется с Firestore при доступном соединении. Переписка хранится в облаке; резервные копии рабочих данных — отдельно на устройстве или в выбранном файле.").setPositiveButton("Закрыть",null).show()));}
@@ -6936,8 +6962,8 @@ public class MainActivity extends Activity {
     private void backupHistory434(){File[] fs=copies434();if(fs.length==0){toast("Копий пока нет");return;}String[] names=new String[fs.length];for(int i=0;i<fs.length;i++)names[i]=formatDate(new Date(fs[i].lastModified()),"dd.MM.yyyy HH:mm")+" · "+String.format(Locale.US,"%.1f КБ",fs[i].length()/1024.0)+"\n"+fs[i].getName();dialog4().setTitle("История резервных копий").setItems(names,(d,i)->{File f=fs[i];try{JSONObject b=readLocal36(f);checkCopy36(b);AlertDialog.Builder a=dialog4().setTitle("Копия проверена").setMessage(names[i]+"\nЗаказов: "+b.getJSONArray("orders").length()+"\nРасходов: "+(b.optJSONArray("expenses")==null?0:b.optJSONArray("expenses").length())).setNegativeButton("Закрыть",null);if(can48("backupImport"))a.setPositiveButton("Просмотр и восстановление",(x,w)->preview36(b));if(can48("backupExport"))a.setNeutralButton("Экспорт",(x,w)->{dailyExport=f;Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.addCategory(Intent.CATEGORY_OPENABLE);intent.setType("application/json");intent.putExtra(Intent.EXTRA_TITLE,f.getName());try{startActivityForResult(intent,203);}catch(Exception e){dailyExport=null;toast("Ошибка экспорта");}});a.show();}catch(Exception e){toast("Копия повреждена или несовместима");}}).show();}
     private String syncLastEvent434=""; private String syncLogAccount434="";
     private void syncLog434(){if(!cloudOwner48||!localReady48)return;String event=ownerSyncMessage491+" · очередь: "+pendingCloud491.size();if(event.equals(syncLastEvent434)&&uid48.equals(syncLogAccount434))return;syncLastEvent434=event;syncLogAccount434=uid48;String old=prefs().getString("syncLog434","");String next=formatDate(new Date(),"dd.MM HH:mm:ss")+" · "+event+"\n"+old;prefs().edit().putString("syncLog434",next.substring(0,Math.min(12000,next.length()))).apply();}
-    private void cloudSyncSettings49(){boolean online=hasInternet48();int waiting=pendingCloud491.size(),rejected=0;boolean queueOk=true;if(!cloudOwner48){waiting=0;try{JSONObject q=teamQueue494();Iterator<String> it=q.keys();while(it.hasNext()){String st=q.getJSONObject(it.next()).optString("state");if("rejected".equals(st))rejected++;else if(!"accepted".equals(st))waiting++;}}catch(Exception e){queueOk=false;}}String status=!online?"Нет интернета":cloudOwner48&&hasConflict435()?"Конфликт синхронизации":!queueOk?"Ошибка очереди":rejected>0?"Есть отклонённые правки":waiting>0?"Ожидают отправки":cloudOwner48&&ownerSyncReady491?"Очередь пуста":"Проверка подключения";LinearLayout h=hero434("Magic Cloud",status,(!online||hasConflict435()||rejected>0)?attentionColor44(3):BLUE);syncStatusLabel491=muted(cloudOwner48?ownerSyncMessage491+" · Ожидают отправки: "+pendingCloud491.size():"Назначенные заявки синхронизируются при подключении",13);h.addView(syncStatusLabel491);long last=prefs().getLong("syncConfirmed434",0);h.addView(center456(last==0?"Подтверждение сервера ещё не записано":"Последнее подтверждение: "+formatDate(new Date(last),"dd.MM HH:mm:ss"),12,false));LinearLayout c=card(content);row434(c,4,"Сеть",online?"Доступна":"Нет сети",online?GREEN:attentionColor44(3));TextView server=muted("Firestore: проверка…",13);c.addView(server);row434(c,4,"Локальная база",localReady48&&!blocked36?"Доступна":"Недоступна",localReady48&&!blocked36?GREEN:attentionColor44(7));row434(c,4,"Ожидают отправки",queueOk?String.valueOf(waiting):"Неизвестно",waiting>0?attentionColor44(3):DARK);row434(c,5,"Конфликты",cloudOwner48?(hasConflict435()?"Обнаружен":"Не обнаружен"):queueOk?String.valueOf(rejected):"Неизвестно",hasConflict435()||rejected>0?attentionColor44(3):DARK);LinearLayout data=card(content);data.addView(text("Локальные рабочие данные",17,true));row434(data,7,cloudOwner48?"Заказы":"Назначенные заявки",String.valueOf(orders.length()),DARK);if(cloudOwner48){row434(data,7,"Клиенты",String.valueOf(clientCount411(false)),DARK);row434(data,7,"Доп. расходы",String.valueOf(expenses.length()),DARK);}content.addView(button("Синхронизировать сейчас",()->retrySync434()));if(cloudOwner48&&hasConflict435())content.addView(secondary("Разрешить конфликт",()->checkConflict434()));content.addView(secondary("Журнал синхронизации",()->dialog4().setTitle("Журнал синхронизации").setMessage(prefs().getString("syncLog434","События ещё не записаны")).setPositiveButton("Закрыть",null).show()));content.addView(secondary("Диагностика уведомлений",()->dialog4().setTitle("Уведомления").setMessage(ChatPushService413.diagnostics(this,uid48)).setPositiveButton("Закрыть",null).show()));content.addView(secondary("Технические ошибки",()->journal36()));final String account=uid48;if(!online){server.setText("Firestore: не проверен без сети");return;}DocumentReference ref=cloudOwner48?ownerState49():db48.collection("users").document(account);ref.get(Source.SERVER).addOnCompleteListener(t->{if(!account.equals(uid48)||!server.isAttachedToWindow())return;server.setText(t.isSuccessful()?"Firestore: сервер ответил":"Firestore: нет подтверждения сервера");if(cloudOwner48&&t.isSuccessful()&&(!t.getResult().exists()||!"ready".equals(t.getResult().getString("phase")))){Button b=button("Первый перенос / продолжить перенос",()->confirmImport49());if(!prefs().getBoolean("cloudImported49",false))c.addView(b);}if(t.isSuccessful())prefs().edit().putLong("syncConfirmed434",System.currentTimeMillis()).apply();});syncLog434();}
-    private void retrySync434(){if(!hasInternet48()){toast("Нет интернета");return;}if(!cloudOwner48){nextTeamPoll494=0;pumpMaster494();render();return;}if(hasConflict435()){checkConflict434();return;}if(ownerSyncBusy491||teamApplyBusy494||ownerSyncStarting491){toast("Синхронизация уже выполняется");return;}retryAt4151.clear();retryCount4151.clear();stopOwnerSync491();startOwnerSync491();toast("Запрошена повторная синхронизация");render();}
+    private void cloudSyncSettings49(){boolean online=hasInternet48();int waiting=pendingCloud491.size(),rejected=0;boolean queueOk=true;if(!cloudOwner48){waiting=0;try{JSONObject q=teamQueue494();Iterator<String> it=q.keys();while(it.hasNext()){String st=q.getJSONObject(it.next()).optString("state");if("rejected".equals(st))rejected++;else if(!"accepted".equals(st))waiting++;}}catch(Exception e){queueOk=false;}}String status=!online?"Нет интернета":cloudOwner48&&hasConflict435()?"Конфликт синхронизации":!queueOk?"Ошибка очереди":rejected>0?"Есть отклонённые правки":waiting>0?"Ожидают отправки":cloudOwner48&&ownerSyncReady491?"Очередь пуста":"Проверка подключения";LinearLayout h=hero434("Magic Cloud",status,(!online||hasConflict435()||rejected>0)?attentionColor44(3):BLUE);syncStatusLabel491=muted(cloudOwner48?ownerSyncMessage491+" · Ожидают отправки: "+pendingCloud491.size():teamRecovery4341.pending()?(teamRecovery4341.manualOnly()?"Синхронизация приостановлена. Повторите вручную":"Связь прервана. Правки сохранены, повторим автоматически"):"Назначенные заявки синхронизируются при подключении",13);h.addView(syncStatusLabel491);long last=prefs().getLong("syncConfirmed434",0);h.addView(center456(last==0?"Подтверждение сервера ещё не записано":"Последнее подтверждение: "+formatDate(new Date(last),"dd.MM HH:mm:ss"),12,false));LinearLayout c=card(content);row434(c,4,"Сеть",online?"Доступна":"Нет сети",online?GREEN:attentionColor44(3));TextView server=muted("Firestore: проверка…",13);c.addView(server);row434(c,4,"Локальная база",localReady48&&!blocked36?"Доступна":"Недоступна",localReady48&&!blocked36?GREEN:attentionColor44(7));row434(c,4,"Ожидают отправки",queueOk?String.valueOf(waiting):"Неизвестно",waiting>0?attentionColor44(3):DARK);row434(c,5,"Конфликты",cloudOwner48?(hasConflict435()?"Обнаружен":"Не обнаружен"):queueOk?String.valueOf(rejected):"Неизвестно",hasConflict435()||rejected>0?attentionColor44(3):DARK);LinearLayout data=card(content);data.addView(text("Локальные рабочие данные",17,true));row434(data,7,cloudOwner48?"Заказы":"Назначенные заявки",String.valueOf(orders.length()),DARK);if(cloudOwner48){row434(data,7,"Клиенты",String.valueOf(clientCount411(false)),DARK);row434(data,7,"Доп. расходы",String.valueOf(expenses.length()),DARK);}content.addView(button("Синхронизировать сейчас",()->retrySync434()));if(cloudOwner48&&hasConflict435())content.addView(secondary("Разрешить конфликт",()->checkConflict434()));content.addView(secondary("Журнал синхронизации",()->dialog4().setTitle("Журнал синхронизации").setMessage(prefs().getString("syncLog434","События ещё не записаны")).setPositiveButton("Закрыть",null).show()));content.addView(secondary("Диагностика уведомлений",()->dialog4().setTitle("Уведомления").setMessage(ChatPushService413.diagnostics(this,uid48)).setPositiveButton("Закрыть",null).show()));content.addView(secondary("Технические ошибки",()->journal36()));final String account=uid48;if(!online){server.setText("Firestore: не проверен без сети");return;}DocumentReference ref=cloudOwner48?ownerState49():db48.collection("users").document(account);ref.get(Source.SERVER).addOnCompleteListener(t->{if(!account.equals(uid48)||!server.isAttachedToWindow())return;server.setText(t.isSuccessful()?"Firestore: сервер ответил":"Firestore: нет подтверждения сервера");if(cloudOwner48&&t.isSuccessful()&&(!t.getResult().exists()||!"ready".equals(t.getResult().getString("phase")))){Button b=button("Первый перенос / продолжить перенос",()->confirmImport49());if(!prefs().getBoolean("cloudImported49",false))c.addView(b);}if(t.isSuccessful())prefs().edit().putLong("syncConfirmed434",System.currentTimeMillis()).apply();});syncLog434();}
+    private void retrySync434(){if(!hasInternet48()){toast("Нет интернета");return;}if(!cloudOwner48){if(masterBusy494){toast("Синхронизация уже выполняется");return;}if(teamRecovery4341.pending()){stopTeam493();teamRecovery4341.reset();}nextTeamPoll494=0;startTeam493();pumpMaster494();render();return;}if(hasConflict435()){checkConflict434();return;}if(ownerSyncBusy491||teamApplyBusy494||ownerSyncStarting491||resolving435||applyingCloud491){toast("Синхронизация уже выполняется");return;}retryAt4151.clear();retryCount4151.clear();ownerRecovery4341.reset();stopOwnerSync491();startOwnerSync491();cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);toast("Запрошена повторная синхронизация");render();}
     private static boolean same435(Object a,Object b){
         if(a==b)return true;if(a==null||b==null)return false;
         if(a instanceof JSONObject&&b instanceof JSONObject){JSONObject x=(JSONObject)a,y=(JSONObject)b;if(x.length()!=y.length())return false;Iterator<String> it=x.keys();while(it.hasNext()){String k=it.next();if(!y.has(k)||!same435(x.opt(k),y.opt(k)))return false;}return true;}
@@ -6959,10 +6985,10 @@ public class MainActivity extends Activity {
         return out.toString();
     }
     private void autoResolve435(String key){
-        if(!bases435.containsKey(key)||resolving435||!cloudOwner48||ownerSyncConflict491)return;
+        if(!bases435.containsKey(key)||resolving435||!cloudOwner48||ownerSyncConflict491||ownerRecovery4341.pending())return;
         final String account=uid48,local=currentLocal491().get(key);final Long base=pendingCloud491.get(key);if(base==null)return;
         resolving435=true;docForKey491(key).get(Source.SERVER).addOnCompleteListener(task->{resolving435=false;
-            try{if(task.isSuccessful()&&account.equals(uid48)&&cloudOwner48&&!ownerSyncBusy491&&!editing&&Objects.equals(base,pendingCloud491.get(key))&&Objects.equals(local,currentLocal491().get(key))){DocumentSnapshot doc=task.getResult();String remote=remote435(key,doc),merged=autoMerge435(key,local,remote);if(merged!=null)resolve435(account,key,base,local,doc,merged,false);}}catch(Exception e){log36("autoMerge435",e);}finally{sendPending491();}
+            try{if(task.isSuccessful()&&account.equals(uid48)&&cloudOwner48&&!ownerSyncBusy491&&!ownerRecovery4341.pending()&&!editing&&Objects.equals(base,pendingCloud491.get(key))&&Objects.equals(local,currentLocal491().get(key))){DocumentSnapshot doc=task.getResult();String remote=remote435(key,doc),merged=autoMerge435(key,local,remote);if(merged!=null)resolve435(account,key,base,local,doc,merged,false);}}catch(Exception e){log36("autoMerge435",e);}finally{sendPending491();}
         });
     }
     private void checkConflict434(){

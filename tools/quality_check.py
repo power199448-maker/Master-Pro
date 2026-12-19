@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 201" in config and "versionName '4.34.0'" in config
+assert "versionCode 202" in config and "versionName '4.34.1'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -513,3 +513,14 @@ assert 'credentialsManager4340().getCredentialAsync' in main and 'credentialsMan
 assert 'db48=FirebaseFirestore.getInstance();credentials48=' not in main
 assert 'clearPerformanceCaches4340();clearChatPrefs498()' in main
 print('Performance Ultra integration: lazy credential manager, exact-content bounded cache, selective client sorting, read-only ledger and scoped cache release.')
+
+# Recovery: never reset persisted queue or rights to reconnect.
+assert 'ownerEpoch4341++;stopConfirm4336()' in main
+assert 'ownerSyncBusy491||teamApplyBusy494||resolving435||applyingCloud491||ownerSyncStarting491' in main
+assert 'stopOwnerSync491();ownerRecovery4341.beginRetry();startOwnerSync491();' in main
+assert 'ownerRecovery4341.reset();ownerSyncReady491=true;' in main
+assert 'teamRecovery4341.ready(elapsed493(),true,masterBusy494)' in main
+assert 'teamRecovery4341.pending()||deferredTeam493==null' in main
+assert 'updateVerified4341=System.currentTimeMillis()' in main
+assert 'Продолжить установку загруженного APK' in main
+print('Recovery integration: gated retry, owner listener epoch, persisted queue retained, update verification state.')
