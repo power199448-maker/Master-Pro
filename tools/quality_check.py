@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 196" in config and "versionName '4.33.5'" in config
+assert "versionCode 197" in config and "versionName '4.33.6'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -442,3 +442,18 @@ assert 'dailyHandler.removeCallbacks(dailyRefresh); dailyRefresh.run();' in main
 assert 'if (!formatDate(new Date(), "dd.MM.yyyy").equals(recentDay392)) render();' in main
 assert 'dailyAmount=text(balanceLabel497(t.revenue,"price")' not in main
 print('Home today net: initial and refresh binding, local day, existing accounting and permissions, monthly and average unchanged.')
+
+# Order Flow: local raw draft rows, explicit restore/discard, no premature deletion.
+assert 'rawPhones4336' in main and 'o.remove("rawPhones4336")' in main
+assert 'workEditor.rawRows4336()' in finish and 'workEditor.restore4336(' in finish
+assert 'draftPrefs.edit().putString(draftKey,value).commit()' in finish
+assert 'if(saveTeamForm496(' in finish and 'draftDisabled[0]=true;draftPrefs.edit().remove(draftKey).commit();dialog.dismiss();' in finish
+assert 'snapshot.equals(latest.toString())' in finish and 'MagicOrderFlow4336.compatible(' in finish
+assert 'if(finishCapture4336!=null)finishCapture4336.run();' in main
+assert 'addConfirm4336(c,o,false)' in main and 'addConfirm4336(visit,o,true)' in main
+assert 'sendConfirm4336(o,2,true)' in main and 'sendConfirm4336(latest,3,true)' in main
+assert 'confirmTeamReady4336=true;confirmReceived4336()' in main
+assert 'q.whereEqualTo("masterUid",account)' in main and 'snap.getMetadata().hasPendingWrites()' in main
+assert 'pendingCloud491.containsKey("o:"+id)?-1:' in main and 'data.put("updatedAt",FieldValue.serverTimestamp())' in main
+assert 'stopConfirm4336();teamEpoch494++' in main and 'stopConfirm4336();stopOwnerTeam494()' in main
+print('Order Flow structural checks passed: local drafts, revision/role-bound confirmations, scoped listeners and unchanged save guards.')

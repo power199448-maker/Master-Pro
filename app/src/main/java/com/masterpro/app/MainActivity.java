@@ -850,7 +850,7 @@ public class MainActivity extends Activity {
     private boolean current493(String uid,int epoch){return !isFinishing()&&!isDestroyed()&&epoch==accessEpoch493&&auth48!=null&&auth48.getCurrentUser()!=null&&uid.equals(uid48)&&uid.equals(auth48.getCurrentUser().getUid());}
     private boolean denied493(Exception e){return e instanceof FirebaseFirestoreException&&(((FirebaseFirestoreException)e).getCode()==FirebaseFirestoreException.Code.PERMISSION_DENIED||((FirebaseFirestoreException)e).getCode()==FirebaseFirestoreException.Code.UNAUTHENTICATED);}
     private Map<String,Boolean> rights493(DocumentSnapshot lic){Map<String,Boolean> out=new HashMap<>();Object raw=lic.get("permissions");if(raw instanceof Map){Map<?,?> r=(Map<?,?>)raw;for(String k:RIGHTS48)out.put(k,Boolean.TRUE.equals(r.containsKey(k)?r.get(k):(k.startsWith("edit")?r.get("ordersEdit"):false)));}return out;}
-    private void stopTeam493(){teamEpoch494++;masterBusy494=false;nextTeamPoll494=0;pollCursor494="";if(teamListener493!=null){teamListener493.remove();teamListener493=null;}deferredTeam493=null;balance497.clear();rewardPolicies498.clear();masterCommission4271=null;masterCommissionKnown4271=false;balanceNext497=0;balanceBusy497=false;}
+    private void stopTeam493(){stopConfirm4336();teamEpoch494++;masterBusy494=false;nextTeamPoll494=0;pollCursor494="";if(teamListener493!=null){teamListener493.remove();teamListener493=null;}deferredTeam493=null;balance497.clear();rewardPolicies498.clear();masterCommission4271=null;masterCommissionKnown4271=false;balanceNext497=0;balanceBusy497=false;}
     private void clearLease493(String uid){cloudPrefs48().edit().remove(leaseKey493(uid)).commit();}
     private void reject493(String title,String message){
         clearLease493(uid48);
@@ -1276,7 +1276,7 @@ public class MainActivity extends Activity {
     protected void onResume() { super.onResume(); paused473=false;if(startupPending497)cloudHandler48.post(this::startCloud497);resumeChatSound493(); cloudHandler48.removeCallbacks(studioClock423); if("По расписанию".equals(studioTheme423()))cloudHandler48.postDelayed(studioClock423,1000); presenceForeground412=true; if(statusWatch420!=null){voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.post(statusTick420);} scheduleVisibleRead4218(); startPresence412();if(auth48!=null&&auth48.getCurrentUser()!=null){cloudHandler48.removeCallbacks(cloudWatch48);cloudWatch48.run();}if(!cloudAllowed48||!localReady48)return;checkUpdate416(false);schedule473(); if(blocked36)return; MagicSmartReminder.attach(this);queueWidgets490();openWidget490(getIntent());openReminder35(getIntent());openCall4319(getIntent());openConnect4327(getIntent());openPersonalNotice4331(getIntent());if("Определитель клиентов".equals(settings39)&&"Настройки".equals(page))render(); autoBackup(); dailyHandler.removeCallbacks(dailyRefresh); dailyRefresh.run(); if(cloudOwner48){cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);} }
 
     @Override
-    protected void onPause() { stopAudioPlayer4325(); MagicChatSound493.end();cloudHandler48.removeCallbacks(studioClock423); if(previewDialog420!=null)previewDialog420.dismiss();publishStatus420(""); finishVoice412(false); stopVoicePlayer412(); presenceForeground412=false; voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.removeCallbacks(typingEnd420); stopPresence412(); paused473=true;pending473=false;invalidate473();cloudHandler48.removeCallbacks(ownerPulse491);if(dragging471)finishSwipe471(false);if(settling471&&settle471!=null)settle471.end(); if(draftCapture!=null)draftCapture.run(); dailyHandler.removeCallbacks(dailyRefresh); super.onPause(); }
+    protected void onPause() { stopAudioPlayer4325(); MagicChatSound493.end();cloudHandler48.removeCallbacks(studioClock423); if(previewDialog420!=null)previewDialog420.dismiss();publishStatus420(""); finishVoice412(false); stopVoicePlayer412(); presenceForeground412=false; voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.removeCallbacks(typingEnd420); stopPresence412(); paused473=true;pending473=false;invalidate473();cloudHandler48.removeCallbacks(ownerPulse491);if(dragging471)finishSwipe471(false);if(settling471&&settle471!=null)settle471.end(); if(draftCapture!=null)draftCapture.run();if(finishCapture4336!=null)finishCapture4336.run(); dailyHandler.removeCallbacks(dailyRefresh); super.onPause(); }
 
     // Only discard regenerable caches. Never recycle a bitmap still used by a View.
     @Override public void onTrimMemory(int level){super.onTrimMemory(level);if(level>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW){avatarCache195.evictAll();avatarCacheAt195.clear();thumbnailCache4150.evictAll();waveCache420.evictAll();}}
@@ -1641,7 +1641,59 @@ public class MainActivity extends Activity {
     private String originPage451="", originClient451="";
     private void openOrder451(int index){
         JSONObject o=orders.optJSONObject(index);if(o==null)return;if(deleted401(o)){archiveDialog401(o);return;}
-        detailCompactExpanded4330=false;push466();originPage451=page;originClient451=selectedClient;detailOrder451=index;render();
+        detailCompactExpanded4330=false;push466();originPage451=page;originClient451=selectedClient;detailOrder451=index;render();if(!cloudOwner48)sendConfirm4336(o,2,true);
+    }
+    // Magic Team Confirm: server-confirmed receipt, scoped to the current assignment revision.
+    private ListenerRegistration confirmListener4336;
+    private boolean confirmReady4336=false,confirmTeamReady4336=false;
+    private int confirmEpoch4336=0;
+    private final Map<String,DocumentSnapshot> confirms4336=new HashMap<>();
+    private final Map<String,Integer> confirmBusy4336=new HashMap<>();
+    private final Map<String,Integer> confirmSent4336=new HashMap<>();
+    private final ArrayList<ConfirmView4336> confirmViews4336=new ArrayList<>();
+    private final class ConfirmView4336 {
+        final java.lang.ref.WeakReference<TextView> view;final long id;final String account,key;final boolean detail;
+        ConfirmView4336(TextView v,JSONObject o,boolean detail){view=new java.lang.ref.WeakReference<>(v);this.id=o.optLong("id");this.detail=detail;account=uid48;key=orderKey432(o);}
+    }
+    private void stopConfirm4336(){confirmEpoch4336++;if(confirmListener4336!=null){confirmListener4336.remove();confirmListener4336=null;}confirmReady4336=false;confirmTeamReady4336=false;confirms4336.clear();confirmBusy4336.clear();confirmSent4336.clear();confirmViews4336.clear();}
+    private void startConfirm4336(){
+        if(confirmListener4336!=null||!cloudAllowed48||!localReady48||uid48.isEmpty())return;
+        final String account=uid48;final boolean owner=cloudOwner48;final int epoch=confirmEpoch4336;
+        Query q=db48.collection("teamConfirm4336");if(!owner)q=q.whereEqualTo("masterUid",account);
+        confirmListener4336=q.addSnapshotListener(MetadataChanges.INCLUDE,(snap,error)->{
+            if(epoch!=confirmEpoch4336||!account.equals(uid48)||!cloudAllowed48||owner!=cloudOwner48)return;
+            if(error!=null){confirmReady4336=false;refreshConfirm4336();return;}
+            if(snap==null||snap.getMetadata().isFromCache()||snap.getMetadata().hasPendingWrites())return;
+            confirms4336.clear();for(DocumentSnapshot doc:snap.getDocuments())confirms4336.put(doc.getId(),doc);confirmReady4336=true;
+            refreshConfirm4336();if(!owner)confirmReceived4336();
+        });
+    }
+    private String confirmMaster4336(JSONObject o){return cloudOwner48?o.optString("assignedUid493"):uid48;}
+    private String confirmOwner4336(JSONObject o){return cloudOwner48?uid48:o.optString("teamOwner494");}
+    private long confirmRevision4336(JSONObject o){String id=o.optString("cloudId49");if(cloudOwner48)return pendingCloud491.containsKey("o:"+id)?-1:versionsCloud491.getOrDefault("o:"+id,-1L);return o.optLong("teamRevision494",-1);}
+    private boolean confirmEligible4336(JSONObject o){if(o==null||deleted401(o)||!MagicOrderFlow4336.active(o.optString("status")))return false;String m=confirmMaster4336(o);return !m.isEmpty()&&!m.equals(confirmOwner4336(o))&&!m.startsWith("vm_");}
+    private String confirmKey4336(JSONObject o){return MagicOrderFlow4336.receiptId(confirmMaster4336(o),o.optString("cloudId49"));}
+    private int confirmStage4336(JSONObject o){
+        long rev=confirmRevision4336(o);if(rev<0||!confirmReady4336)return -1;DocumentSnapshot doc=confirms4336.get(confirmKey4336(o));int n=0;
+        if(doc!=null){Long r=doc.getLong("revision"),stage=doc.getLong("stage");n=MagicOrderFlow4336.stage(rev,r==null?-1:r,stage==null?0:stage.intValue(),confirmOwner4336(o).equals(doc.getString("ownerUid")),confirmMaster4336(o).equals(doc.getString("masterUid")));}
+        return cloudOwner48?n:Math.max(n,confirmSent4336.getOrDefault(confirmKey4336(o)+":"+rev,0));
+    }
+    private void addConfirm4336(LinearLayout parent,JSONObject o,boolean detail){
+        if(!confirmEligible4336(o))return;TextView t=compactText437("",12,false);t.setPadding(dp(4),dp(2),dp(4),dp(2));parent.addView(t);ConfirmView4336 binding=new ConfirmView4336(t,o,detail);confirmViews4336.add(binding);if(confirmViews4336.size()>512)confirmViews4336.removeIf(b->b.view.get()==null);updateConfirmView4336(binding,o);
+    }
+    private void updateConfirmView4336(ConfirmView4336 b,JSONObject o){
+        TextView t=b.view.get();if(t==null)return;if(!confirmEligible4336(o)||!b.key.equals(orderKey432(o))){t.setVisibility(View.GONE);return;}t.setVisibility(View.VISIBLE);int stage=confirmStage4336(o);long revision=confirmRevision4336(o);String key=confirmKey4336(o)+":"+revision;boolean busy=confirmBusy4336.getOrDefault(key,0)>=3;boolean canAccept=!cloudOwner48&&b.detail&&stage<3&&revision>=0;
+        t.setText(cloudOwner48?MagicOrderFlow4336.label(stage):stage==3?"Заявка принята вами":canAccept?(busy?"Подтверждение отправляется…":"Принять заявку ›"):stage==2?"Вы ознакомились":stage==1?"Заявка получена": "Подтверждение ещё не получено");
+        t.setTextColor(stage==3?GREEN:canAccept?BLUE:MUTED);t.setBackground(canAccept?shape(studioSecondary423(),MagicDesign.INPUT_RADIUS):null);t.setMinHeight(dp(canAccept?44:0));t.setGravity(Gravity.CENTER_VERTICAL);t.setEnabled(canAccept&&!busy);t.setOnClickListener(canAccept?v->{if(!b.account.equals(uid48))return;JSONObject latest=orders.optJSONObject(navOrderIndex466(b.id));if(latest!=null&&b.key.equals(orderKey432(latest)))sendConfirm4336(latest,3,true);}:null);
+    }
+    private void refreshConfirm4336(){if(confirmViews4336.isEmpty())return;Map<Long,JSONObject> current=new HashMap<>();for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(o!=null&&!deleted401(o))current.put(o.optLong("id"),o);}Iterator<ConfirmView4336> it=confirmViews4336.iterator();while(it.hasNext()){ConfirmView4336 b=it.next();TextView t=b.view.get();if(t==null||!b.account.equals(uid48)){it.remove();continue;}updateConfirmView4336(b,current.get(b.id));}}
+    private void confirmReceived4336(){if(cloudOwner48||!confirmTeamReady4336||!confirmReady4336||!cloudAllowed48||elapsed493()>=leaseDeadline493)return;for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(confirmEligible4336(o)&&confirmStage4336(o)==0)sendConfirm4336(o,1,false);}}
+    private void sendConfirm4336(JSONObject o,int stage,boolean explicit){
+        if(cloudOwner48||!cloudAllowed48||blocked36||!localReady48||elapsed493()>=leaseDeadline493||!confirmEligible4336(o)||!hasInternet48()) {if(explicit&&stage==3)toast("Для подтверждения нужен интернет и активная заявка");return;}
+        long rev=confirmRevision4336(o);String id=o.optString("cloudId49"),owner=confirmOwner4336(o),master=uid48;if(rev<0||id.isEmpty()||owner.isEmpty())return;
+        final String key=confirmKey4336(o),flight=key+":"+rev;int old=confirmStage4336(o);if(old>=stage||confirmSent4336.getOrDefault(flight,0)>=stage||confirmBusy4336.getOrDefault(flight,0)>=stage)return;
+        final int epoch=confirmEpoch4336;confirmBusy4336.put(flight,stage);refreshConfirm4336();Map<String,Object> data=new HashMap<>();data.put("ownerUid",owner);data.put("masterUid",master);data.put("orderId",id);data.put("revision",rev);data.put("stage",stage);data.put("updatedAt",FieldValue.serverTimestamp());
+        db48.collection("teamConfirm4336").document(key).set(data).addOnCompleteListener(t->{if(epoch!=confirmEpoch4336||!master.equals(uid48)||cloudOwner48||!cloudAllowed48)return;if(confirmBusy4336.getOrDefault(flight,0)==stage)confirmBusy4336.remove(flight);if(t.isSuccessful()){confirmSent4336.put(flight,Math.max(stage,confirmSent4336.getOrDefault(flight,0)));if(stage==3)toast("Заявка принята");}else if(explicit&&stage==3)toast("Подтверждение не отправлено. Проверь интернет и правила Firebase.");refreshConfirm4336();});
     }
     private void closeOrder451(){if(!returnChat4141.isEmpty()&&!returnNew4141&&history466.size()<=returnDepth4141+1){if(!pop466()){detailOrder451=-1;render();}if(restoreChat4141())return;}if(pop466())return;detailOrder451=-1;page=originPage451.isEmpty()?"Заказы":originPage451;selectedClient=originClient451;editing=false;render();}
     
@@ -1764,7 +1816,7 @@ public class MainActivity extends Activity {
         service.setContentDescription("Вид обслуживания: "+type);executor.setContentDescription("Исполнитель: "+assignee);
         if(!type.isEmpty())service.setOnLongClickListener(v->{copyValue499(type);return true;});executor.setOnLongClickListener(v->{copyValue499(assignee);return true;});
         if(canMeta){service.setFocusable(true);executor.setFocusable(true);service.setOnClickListener(v->expressRun431(account,epoch,orderId,key,false,(i,current)->chooseType433(account,epoch,orderId,key,current)));executor.setOnClickListener(v->expressRun431(account,epoch,orderId,key,false,(i,current)->chooseMaster493(orderId)));feedback47(service);feedback47(executor);}
-        meta.addView(service,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams mlp=new LinearLayout.LayoutParams(0,-2,1);mlp.leftMargin=dp(4);meta.addView(executor,mlp);visit.addView(meta);
+        meta.addView(service,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams mlp=new LinearLayout.LayoutParams(0,-2,1);mlp.leftMargin=dp(4);meta.addView(executor,mlp);visit.addView(meta);addConfirm4336(visit,o,true);
         if(!cloudOwner48){JSONObject q=teamEntry494(o.optString("cloudId49"));visit.addView(muted(teamState494(q),12));if(can48("ordersEdit")&&q!=null&&"rejected".equals(q.optString("state")))visit.addView(secondary("Открыть черновик",()->editTeam494(o.optString("cloudId49"))));}
         if(relayAllowed4314(o,account,epoch))visit.addView(secondary("Передать заявку",()->openRelay4314(account,epoch,orderId,key)));
         addClosure4243(visit,o,0,false);
@@ -1810,7 +1862,9 @@ public class MainActivity extends Activity {
         long reminder=MagicSmartReminder.manualTime(this,o.optLong("id"));if(reminder>0){LinearLayout rem=vertical();details.addView(rem);value456(rem,"Напоминание",formatDate(new Date(reminder),"dd.MM.yyyy HH:mm"),false);}
     }
     // Dedicated completion dialog. No order mutation until the existing save pipeline accepts the form.
-    private void quickFinish475(long id){
+    private Runnable finishCapture4336;
+    private void quickFinish475(long id){quickFinish4336(id,false);}
+    private void quickFinish4336(long id,boolean allowStale){
         int index=navOrderIndex466(id);JSONObject old=orders.optJSONObject(index);
         if(!canFinish475(old)){toast("Закрытие недоступно: проверь статус и права");return;}
         final boolean master=!cloudOwner48,done="Выполнен".equals(old.optString("status"));
@@ -1824,6 +1878,14 @@ public class MainActivity extends Activity {
         }
         final boolean notesWrite=!master||right495("editNotes495"),priceWrite=!master||tfRight496("tfEditPrice496"),costWrite=!master||tfRight496("tfEditCost496");
         final boolean priceRead=balanceRight497("price"),costRead=balanceRight497("cost"),rewardRead=balanceRight497("reward");
+        final SharedPreferences draftPrefs=prefs();
+        final String draftKey=MagicOrderFlow4336.draftKey(master?"master:"+teamId:"owner:"+id+":"+old.optLong("createdAt")), rightsKey=MagicOrderFlow4336.rights(notesWrite,priceWrite,costWrite)+MagicOrderFlow4336.rights(priceRead,costRead,rewardRead), draftSig=sha48(snapshot+"\n"+priorSnapshot);
+        JSONObject storedDraft=null;try{storedDraft=new JSONObject(draftPrefs.getString(draftKey,"{}"));}catch(Exception ignored){}
+        final JSONObject savedDraft=storedDraft;
+        if(savedDraft!=null&&savedDraft.has("signature")&&!MagicOrderFlow4336.compatible(savedDraft.optString("signature"),savedDraft.optString("rights"),draftSig,rightsKey)){
+            boolean rightsMatch=rightsKey.equals(savedDraft.optString("rights"));
+            if(!rightsMatch||!allowStale){AlertDialog.Builder b=dialog4().setTitle("Сохранённый черновик").setMessage(rightsMatch?"Заказ изменился после сохранения черновика. Восстановить введённые работы и суммы? Проверь их перед сохранением.":"Права на редактирование изменились. Черновик не будет показан без прежних прав.").setNegativeButton("Назад",null).setNeutralButton("Удалить черновик",(d,w)->{if(!account.equals(uid48))return;if(draftPrefs.edit().remove(draftKey).commit())quickFinish475(id);else toast("Не удалось удалить черновик");});if(rightsMatch)b.setPositiveButton("Восстановить",(d,w)->{if(account.equals(uid48))quickFinish4336(id,true);});b.show();return;}
+        }
         // Magic Express Sheet: anchored to the bottom, with an independently scrolling body.
         // Use a tracked Dialog rather than a new Activity, preserving the current order and speech input.
         final Dialog dialog=new HapticDialog4231(this,darkMode?R.style.MagicDialogDark:R.style.MagicDialogLight);
@@ -1871,6 +1933,12 @@ public class MainActivity extends Activity {
             more.setOnClickListener(v->{boolean show=notesCard.getVisibility()!=View.VISIBLE;notesCard.setVisibility(show?View.VISIBLE:View.GONE);more.setText(show?"Текст −":"Текст +");});
             mic.setOnClickListener(v->{if(!dialogLive.getAsBoolean()||!workEditor.allowed())return;notesCard.setVisibility(View.VISIBLE);more.setText("Текст −");startVoice43(notes);});
         }else{works.addView(notesCard);if(!notesWrite)lockForm496(notesCard);}
+        if(savedDraft!=null&&savedDraft.has("signature")){
+            if(notesWrite)notes.setText(savedDraft.optString("notes",notes.getText().toString()));
+            if(workEditor!=null&&savedDraft.optJSONArray("rows")!=null)workEditor.restore4336(savedDraft.optJSONArray("rows"),savedDraft.optBoolean("manual"));
+            if(priceWrite&&savedDraft.has("price"))price.setText(savedDraft.optString("price"));
+            if(costWrite&&savedDraft.has("expense"))expense.setText(savedDraft.optString("expense"));
+        }
         final Button commit=button(done?"Сохранить":"Закрыть заказ",()->{});
         // Existing reward policy is used for both roles; unknown or invalid amounts are not presented as zero.
         Runnable preview=()->{try{
@@ -1884,6 +1952,17 @@ public class MainActivity extends Activity {
         TextWatcher watch=new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){preview.run();}public void afterTextChanged(Editable e){}};
         price.addTextChangedListener(watch);expense.addTextChangedListener(watch);if(workEditor!=null){workEditor.onRowsChanged=preview;notes.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){if(workEditor.pending){workEditor.apply(false);preview.run();}}public void afterTextChanged(Editable e){}});paymentMode.setOnClickListener(v->{if(!dialogLive.getAsBoolean()||!workEditor.allowed())return;workEditor.togglePayment435();preview.run();if(workEditor.manualPayment435){price.requestFocus();price.setSelection(price.length());}});}preview.run();
         if(done)panel.addView(muted("Дата закрытия и сохранённая ставка не изменятся.",11));
+        final TextView draftHint=muted("Черновик сохранён · удалить ›",12);draftHint.setTextColor(BLUE);draftHint.setMinHeight(dp(32));draftHint.setGravity(Gravity.CENTER_VERTICAL);draftHint.setVisibility(View.GONE);header.addView(draftHint);
+        final boolean[] draftDisabled={false};
+        java.util.function.Supplier<JSONObject> draftValue=()->{JSONObject d=new JSONObject();try{d.put("signature",draftSig);d.put("rights",rightsKey);if(notesWrite)d.put("notes",notes.getText().toString());if(priceWrite)d.put("price",price.getText().toString());if(costWrite)d.put("expense",expense.getText().toString());if(workEditor!=null){d.put("rows",workEditor.rawRows4336());d.put("manual",workEditor.manualPayment435);}}catch(JSONException e){throw new IllegalStateException(e);}return d;};
+        final String initialDraftValue=draftValue.get().toString();
+        final boolean restoredDraft=savedDraft!=null&&savedDraft.has("signature");
+        final Runnable captureFinish=()->{if(draftDisabled[0]||!dialogLive.getAsBoolean()||notesWrite!=(!master||right495("editNotes495"))||priceWrite!=(!master||tfRight496("tfEditPrice496"))||costWrite!=(!master||tfRight496("tfEditCost496"))||priceRead!=balanceRight497("price")||costRead!=balanceRight497("cost")||rewardRead!=balanceRight497("reward"))return;String value=draftValue.get().toString();String previous=draftPrefs.getString(draftKey,"");if(previous.isEmpty()&&!restoredDraft&&value.equals(initialDraftValue))return;if(!value.equals(previous)&&!draftPrefs.edit().putString(draftKey,value).commit()){draftHint.setText("Не удалось сохранить черновик");draftHint.setTextColor(RED);draftHint.setVisibility(View.VISIBLE);return;}draftHint.setText("Черновик сохранён · удалить ›");draftHint.setTextColor(BLUE);draftHint.setVisibility(View.VISIBLE);};
+        draftHint.setOnClickListener(v->dialog4().setTitle("Удалить черновик?").setMessage("Введённые изменения будут удалены. Сам заказ останется без изменений.").setNegativeButton("Отмена",null).setPositiveButton("Удалить",(d,w)->{if(!dialogLive.getAsBoolean())return;if(draftPrefs.edit().remove(draftKey).commit()){draftDisabled[0]=true;dialog.dismiss();}else toast("Не удалось удалить черновик");}).show());
+        TextWatcher draftWatch=new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){captureFinish.run();}public void afterTextChanged(Editable e){}};
+        if(notesWrite)notes.addTextChangedListener(draftWatch);if(priceWrite)price.addTextChangedListener(draftWatch);if(costWrite)expense.addTextChangedListener(draftWatch);
+        if(workEditor!=null){workEditor.onRowsChanged=()->{preview.run();captureFinish.run();};paymentMode.setOnClickListener(v->{if(!dialogLive.getAsBoolean()||!workEditor.allowed())return;workEditor.togglePayment435();preview.run();captureFinish.run();if(workEditor.manualPayment435){price.requestFocus();price.setSelection(price.length());}});}
+        finishCapture4336=captureFinish;
         ScrollView sc=new ScrollView(this);sc.setFillViewport(false);sc.addView(panel);shell.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
         // Footer is outside the scroll view, including when the keyboard resizes the window.
         LinearLayout footer=horizontal();footer.setBackgroundColor(surface);footer.setPadding(dp(10),dp(5),dp(10),dp(8));
@@ -1891,9 +1970,9 @@ public class MainActivity extends Activity {
         commit.setTextColor(WHITE);commit.setTextSize(14);commit.setMinimumHeight(dp(44));commit.setPadding(dp(6),dp(4),dp(6),dp(4));commit.setBackground(shape(0xff176b3a,12));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,2.5f);cp.leftMargin=dp(7);footer.addView(commit,cp);shell.addView(footer);
         shell.setFocusableInTouchMode(true);shell.requestFocus();dialog.setContentView(shell);dialog.setCanceledOnTouchOutside(false);dialogMotion47(dialog);
         if(master)teamDialogs493.add(dialog);
-        dialog.setOnDismissListener(d->{teamDialogs493.remove(dialog);if(voiceTarget43==notes)voiceTarget43=null;});
+        dialog.setOnDismissListener(d->{if(finishCapture4336==captureFinish)finishCapture4336=null;teamDialogs493.remove(dialog);if(voiceTarget43==notes)voiceTarget43=null;});
         Window window=dialog.getWindow();if(window!=null){window.setBackgroundDrawableResource(android.R.color.transparent);window.setGravity(Gravity.BOTTOM);window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN|WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);}
-        dialog.show();if(window!=null)window.setLayout(-1,-2);
+        dialog.show();if(window!=null)window.setLayout(-1,-2);if(restoredDraft)captureFinish.run();
         final boolean[] saving={false};
         commit.setOnClickListener(v->{
             if(saving[0])return;
@@ -1911,13 +1990,13 @@ public class MainActivity extends Activity {
                 if(master){
                     JSONObject patch=new JSONObject();EditText[] fields={price,expense};boolean[] write={priceWrite,costWrite};
                     for(int i=0;i<fields.length;i++){String raw=fields[i].getText().toString().trim();if(write[i]&&!raw.isEmpty()){long cents=tfInputCents496(raw);if(baseline[i].isEmpty()||cents!=tfInputCents496(baseline[i]))patch.put(TF_EDIT_FIELDS496[i],cents);}}
-                    saving[0]=true;dialog.dismiss();detailOrder451=current;saveTeamForm496(teamId,account,rev,owner,"Выполнен",latest.optString("problem"),workText,patch);
+                    saving[0]=true;captureFinish.run();detailOrder451=current;if(saveTeamForm496(teamId,account,rev,owner,"Выполнен",latest.optString("problem"),workText,patch)){draftDisabled[0]=true;draftPrefs.edit().remove(draftKey).commit();dialog.dismiss();}else saving[0]=false;
                 }else{
                     double gross=number(price),cost=number(expense);JSONObject changed=new JSONObject(latest.toString());
                     changed.put("price",gross);changed.put("priceSpecified",true);changed.put("expense",cost);changed.put("notes",workText);changed.remove("workDraft4222");
                     recordStatus(changed,"Выполнен");changed.put("updatedAt",System.currentTimeMillis());
                     saving[0]=true;orders.put(current,changed);try{save();}catch(Exception e){orders.put(current,latest);throw e;}
-                    dialog.dismiss();detailOrder451=current;hideKeyboard();render();toast(done?"Работы сохранены":"Заказ закрыт");
+                    draftDisabled[0]=true;draftPrefs.edit().remove(draftKey).commit();dialog.dismiss();detailOrder451=current;hideKeyboard();render();toast(done?"Работы сохранены":"Заказ закрыт");
                 }
             }catch(Exception e){saving[0]=false;toast("Не удалось сохранить. Проверь стоимость и расходы");}
         });
@@ -2851,7 +2930,7 @@ public class MainActivity extends Activity {
         meta.addView(service,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(0,-2,1);ep.leftMargin=dp(4);meta.addView(executor,ep);
         // Hiding the phone in Design Studio must not hide the independent Relay action.
         if(!studioCard4317("phone")&&canRelay){FrameLayout share=cleanAction4318(new RelayIcon4314(2,BLUE),"Передать заявку",()->expressRun431(account,epoch,id,key,selection,(i,current)->openRelay4314(account,epoch,id,key)));meta.addView(share,new LinearLayout.LayoutParams(dp(48),dp(48)));}
-        LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,-2);mp.topMargin=0;mp.bottomMargin=0;c.addView(meta,mp);
+        LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,-2);mp.topMargin=0;mp.bottomMargin=0;c.addView(meta,mp);addConfirm4336(c,o,false);
         long stale=staleDays(o);if(stale>=3){TextView warn=text("Без изменений: "+stale+" дн.",12,false);warn.setTextColor(attentionColor44(stale));c.addView(warn);}
         double net=balanceRight497("reward")?balanceValue497(o,"reward"):Double.NaN,gross=balanceRight497("price")?balanceValue497(o,"price"):Double.NaN;
         boolean showNet=MagicExpress431.showAmount(net),showGross=MagicExpress431.showAmount(gross);
@@ -3065,7 +3144,7 @@ public class MainActivity extends Activity {
             if(pending!=null&&!"queued".equals(pending.optString("state"))&&!"rejected".equals(pending.optString("state"))){
                 toast(teamState494(pending));nextTeamPoll494=0;pumpMaster494();return;
             }
-            if("Выполнен".equals(next)){if(detailOrder451>=0)quickFinish475(latest.optLong("id",-1));else editOrder(current,null,true);return;}
+            if("Выполнен".equals(next)){quickFinish475(latest.optLong("id",-1));return;}
             if(pending!=null&&"rejected".equals(pending.optString("state"))){toast("Сначала проверь сохранённый черновик заказа");editTeam494(id);return;}
             saveTeamForm496(id,account,rev,owner,next,latest.optString("problem"),latest.optString("notes"),new JSONObject());
         }).setNegativeButton("Отмена",null).show();
@@ -3364,7 +3443,9 @@ public class MainActivity extends Activity {
                 if(!compact476&&draftCapture!=null)draftCapture.run();return true;
             }catch(IllegalArgumentException e){if(compact476)showSum435();else info.setText("Заполните название и корректную цену каждой работы");if(showError)toast("Заполни название и цену каждой работы");return false;}
         }
-        JSONArray draft(){if(!pending)return null;JSONArray a=new JSONArray();for(EditText[] pair:fields){JSONObject j=new JSONObject();try{j.put("name",pair[0].getText().toString());j.put("amount",pair[1].getText().toString());a.put(j);}catch(Exception ignored){}}return a;}
+        void restore4336(JSONArray raw,boolean manual){ready=false;rows.removeAllViews();fields.clear();for(int i=0;i<raw.length();i++){JSONObject item=raw.optJSONObject(i);if(item!=null)addRow(item.optString("name"),item.optString("amount"));}ensureFirstRow();manualPayment435=manual;paymentChoice435=true;rowsEdited435=true;pending=true;ready=true;apply(false);lockTotal();}
+        JSONArray draft(){return pending?rawRows4336():null;}
+        JSONArray rawRows4336(){JSONArray a=new JSONArray();for(EditText[] pair:fields){JSONObject j=new JSONObject();try{j.put("name",pair[0].getText().toString());j.put("amount",pair[1].getText().toString());a.put(j);}catch(Exception ignored){}}return a;}
         // Manual notes remain editable. Re-read formatted rows when reopening the finance panel.
         void refresh(){if(pending)return;ArrayList<OrderWorkLines4222.Item> now=OrderWorkLines4222.parse(notes.getText().toString());ArrayList<String> lines=new ArrayList<>();for(OrderWorkLines4222.Item item:now)lines.add(item.original);if(lines.equals(appliedLines)){ensureFirstRow();return;}ready=false;rows.removeAllViews();fields.clear();appliedLines=lines;applied=!lines.isEmpty();for(OrderWorkLines4222.Item item:now)addRow(item.name,item.amount);ensureFirstRow();ready=true;lockTotal();}
     }
@@ -3810,6 +3891,7 @@ public class MainActivity extends Activity {
         clientCard.addView(phoneContainer,new LinearLayout.LayoutParams(-1,-2));
         ArrayList<EditText> phones = new ArrayList<>();
         fillPhones(phoneContainer, phones, old.optString("phone"));
+        if(index<0&&restoringAssignment4981&&old.optJSONArray("rawPhones4336")!=null){JSONArray raw=old.optJSONArray("rawPhones4336");phoneContainer.removeAllViews();phones.clear();for(int i=0;i<raw.length();i++){addPhoneField(phoneContainer,phones,"");phones.get(phones.size()-1).setText(raw.optString(i));}if(phones.isEmpty())addPhoneField(phoneContainer,phones,"");}
         if(cloudOwner48){Button addPhone430=action453("+ Добавить номер телефона",()->{
             if(!editing||!cloudOwner48||!phoneContainer.isAttachedToWindow()||!can48(index<0?"ordersCreate":"ordersEdit"))return;
             for(EditText field:phones)if(field.getText().toString().trim().isEmpty()){field.requestFocus();return;}
@@ -4017,9 +4099,9 @@ public class MainActivity extends Activity {
 
 
         if(index<0){
-            draftCapture=()->{try{JSONObject d=new JSONObject();
+            draftCapture=()->{if(!editing||editorView181!=editor||!teamAccountForm.equals(uid48)||!cloudAllowed48||!cloudOwner48)return;try{JSONObject d=new JSONObject();
                 d.put("name",name.getText().toString());d.put("phone",collectPhones(phones));d.put("address",address.getText().toString());d.put("type",type.getSelectedItem().toString());d.put("device",device.getSelectedItem().toString());d.put("problem",problem.getText().toString());d.put("date",date.getText().toString());d.put("status",status.getSelectedItem().toString());d.put("source",source.getSelectedItem().toString());d.put("price",price.getText().toString());d.put("priceSpecified",price.length()>0);d.put("expense",expense.getText().toString());d.put("notes",notes.getText().toString());d.put("refusalReason",refusalReason.getSelectedItem().toString());d.put("refusalComment",refusalComment.getText().toString());d.put("refusalPaid",refusalPaid.getText().toString());
-                d.put("assignedUid493",assignment4981[0]);d.put("assignedName493",assignment4981[1]);
+                d.put("assignedUid493",assignment4981[0]);d.put("assignedName493",assignment4981[1]);JSONArray rawPhones=new JSONArray();for(EditText input:phones)rawPhones.put(input.getText().toString());d.put("rawPhones4336",rawPhones);
                 if(old.optJSONArray("calc37")!=null)d.put("calc37",old.optJSONArray("calc37"));
                 if(workFinance4222[0]!=null){JSONArray draftWorks=workFinance4222[0].draft();if(draftWorks!=null)d.put("workDraft4222",draftWorks);}
                 String value=d.toString();if(!value.equals(prefs().getString("draft34","")))prefs().edit().putString("draft34",value).commit();
@@ -4096,7 +4178,7 @@ public class MainActivity extends Activity {
                 o.put("priceSpecified", !price.getText().toString().trim().isEmpty());
                 o.put("expense", number(expense));
 
-                o.remove("workDraft4222"); // Incomplete form rows are local draft data only.
+                o.remove("workDraft4222");o.remove("rawPhones4336"); // Incomplete form rows are local draft data only.
                 o.put("notes", notes.getText().toString());
                 o.put("updatedAt", System.currentTimeMillis());
 
@@ -6051,7 +6133,7 @@ public class MainActivity extends Activity {
         }
     }
     private void stopOwnerSync491(){
-        stopOwnerTeam494();
+        stopConfirm4336();stopOwnerTeam494();
         if(ownerOrders491!=null){ownerOrders491.remove();ownerOrders491=null;}
         if(ownerExpenses491!=null){ownerExpenses491.remove();ownerExpenses491=null;}
         if(ownerClients491!=null){ownerClients491.remove();ownerClients491=null;}
@@ -6086,7 +6168,7 @@ public class MainActivity extends Activity {
             ownerSyncMessage491="Подключаем обновления…";
             refreshSyncLabel491();
             DocumentReference base=db48.collection("ownerData").document(account);
-            ownerOrders491=base.collection("orders").addSnapshotListener(MetadataChanges.INCLUDE,(snap,error)->{
+            startConfirm4336();ownerOrders491=base.collection("orders").addSnapshotListener(MetadataChanges.INCLUDE,(snap,error)->{
                 if(!cloudOwner48||!account.equals(uid48))return;
                 if(error!=null){ownerSyncMessage491="Ошибка получения заказов";refreshSyncLabel491();return;}
                 if(snap==null||snap.getMetadata().isFromCache())return;
@@ -6216,7 +6298,7 @@ public class MainActivity extends Activity {
             if(deferredOrders491!=null){initialOrders491=true;deferredOrders491=null;}
             if(deferredExpenses491!=null){initialExpenses491=true;deferredExpenses491=null;}
             if(deferredClients491!=null){initialClients491=true;deferredClients491=null;}
-            persistQueue491();
+            persistQueue491();refreshConfirm4336();
             if(initialOrders491&&initialExpenses491&&initialClients491&&!ownerSyncConflict491){
                 ownerSyncReady491=true;ownerSyncMessage491=conflicts435.isEmpty()?"Подключено к Firebase":"Есть конфликтующие записи";prefs().edit().putLong("syncConfirmed434",System.currentTimeMillis()).apply();
                 cloudHandler48.post(()->{sendPending491();startOwnerTeam494();processOwnerTeam494();});
@@ -6320,7 +6402,7 @@ public class MainActivity extends Activity {
             else pendingCloud491.put(key,newRev);
             bases435.remove(key);conflicts435.remove(key);
             if(!persistQueue491()){refreshSyncLabel491();return;}
-            ownerSyncMessage491=!conflicts435.isEmpty()?"Есть конфликтующие записи":pendingCloud491.isEmpty()?"Все изменения отправлены":"Отправляем изменения…";prefs().edit().putLong("syncConfirmed434",System.currentTimeMillis()).apply();
+            refreshConfirm4336();ownerSyncMessage491=!conflicts435.isEmpty()?"Есть конфликтующие записи":pendingCloud491.isEmpty()?"Все изменения отправлены":"Отправляем изменения…";prefs().edit().putLong("syncConfirmed434",System.currentTimeMillis()).apply();
             refreshSyncLabel491();
             cloudHandler48.post(()->sendPending491());
         });
@@ -6426,22 +6508,22 @@ public class MainActivity extends Activity {
     private void editTeam494(String id){
         int index=teamIndex494(id);if(index>=0)editOrder(index,null);
     }
-    private void saveTeamForm496(String id,String account,long rev,String owner,String s,String p,String n,JSONObject fin){
-        if(!account.equals(uid48)||!can48("ordersEdit")||cloudOwner48){hideKeyboard();render();return;}
-            if(p.length()>TEAM_TEXT494||n.length()>TEAM_TEXT494){toast("Слишком длинный текст (до 16000 символов в поле)");return;}
+    private boolean saveTeamForm496(String id,String account,long rev,String owner,String s,String p,String n,JSONObject fin){
+        if(!account.equals(uid48)||!can48("ordersEdit")||cloudOwner48){hideKeyboard();render();return false;}
+            if(p.length()>TEAM_TEXT494||n.length()>TEAM_TEXT494){toast("Слишком длинный текст (до 16000 символов в поле)");return false;}
             try{
-                int current=teamIndex494(id);JSONObject live=orders.optJSONObject(current);if(live==null||live.optLong("teamRevision494",-1)!=rev){hideKeyboard();render();toast("Заявка обновилась. Открой её снова");return;}
-                JSONObject queue=teamQueue494();JSONObject prior=queue.optJSONObject(id);if(prior!=null&&!"rejected".equals(prior.optString("state"))&&!"queued".equals(prior.optString("state"))){toast(teamState494(prior));nextTeamPoll494=0;pumpMaster494();return;}
-                if(!allowedFields495(cloudRights48,prior!=null?prior.optString("baseStatus",live.optString("status")):live.optString("status"),prior!=null?prior.optString("baseProblem",live.optString("problem")):live.optString("problem"),prior!=null?prior.optString("baseNotes",live.optString("notes")):live.optString("notes"),s,p,n)){toast("Права изменились: открой заявку заново");return;}
-                if(!validStatus494(prior!=null&&"queued".equals(prior.optString("state"))?prior.optString("baseStatus"):live.optString("status"),s)){toast("Этот статус меняет владелец");return;}
+                int current=teamIndex494(id);JSONObject live=orders.optJSONObject(current);if(live==null||live.optLong("teamRevision494",-1)!=rev){hideKeyboard();render();toast("Заявка обновилась. Открой её снова");return false;}
+                JSONObject queue=teamQueue494();JSONObject prior=queue.optJSONObject(id);if(prior!=null&&!"rejected".equals(prior.optString("state"))&&!"queued".equals(prior.optString("state"))){toast(teamState494(prior));nextTeamPoll494=0;pumpMaster494();return false;}
+                if(!allowedFields495(cloudRights48,prior!=null?prior.optString("baseStatus",live.optString("status")):live.optString("status"),prior!=null?prior.optString("baseProblem",live.optString("problem")):live.optString("problem"),prior!=null?prior.optString("baseNotes",live.optString("notes")):live.optString("notes"),s,p,n)){toast("Права изменились: открой заявку заново");return false;}
+                if(!validStatus494(prior!=null&&"queued".equals(prior.optString("state"))?prior.optString("baseStatus"):live.optString("status"),s)){toast("Этот статус меняет владелец");return false;}
                 JSONObject patch=new JSONObject();patch.put("requestId",account+"_"+UUID.randomUUID());patch.put("ownerUid",owner);patch.put("baseRevision",rev);patch.put("status",s);patch.put("problem",p);patch.put("notes",n);long changedAt499=System.currentTimeMillis();if(prior!=null&&"queued".equals(prior.optString("state"))&&"Выполнен".equals(s)&&"Выполнен".equals(prior.optString("status"))&&!"Выполнен".equals(prior.optString("baseStatus")))changedAt499=prior.optLong("changedAtLocal",changedAt499);patch.put("changedAtLocal",changedAt499);patch.put("state","queued");patch.put("direct497",true);for(String k:TF_EDIT_FIELDS496){if(fin.has(k))patch.put(k,fin.getLong(k));else if(prior!=null&&"queued".equals(prior.optString("state"))&&prior.has(k))patch.put(k,prior.getLong(k));}
                 // Preserve base values for rollback if the owner rejects the edit.
                 patch.put("baseStatus",live.optString("status"));patch.put("baseProblem",live.optString("problem"));patch.put("baseNotes",live.optString("notes"));patch.put("baseCompletedAt",live.optLong("completedAt",0));
                 if(prior!=null&&"queued".equals(prior.optString("state"))){for(String k:new String[]{"baseStatus","baseProblem","baseNotes","baseCompletedAt"})patch.put(k,prior.get(k));}
                 JSONArray updated=new JSONArray(orders.toString());overlayTeam494(updated.getJSONObject(current),patch);queue.put(id,patch);
                 if(!prefs().edit().putString("orders",updated.toString()).putString(TEAM_QUEUE494,queue.toString()).commit())throw new IOException("Не удалось сохранить очередь");
-                orders=updated;groups4=null;invalidate473();hideKeyboard();render();toast("Правка сохранена на телефоне");nextTeamPoll494=0;pumpMaster494();
-            }catch(Exception e){log36("teamEdit494",e);toast("Не удалось сохранить изменения");}
+                orders=updated;groups4=null;invalidate473();hideKeyboard();render();toast("Правка сохранена на телефоне");nextTeamPoll494=0;pumpMaster494();return true;
+            }catch(Exception e){log36("teamEdit494",e);toast("Не удалось сохранить изменения");return false;}
     }
     private void restoreTeamBase494(JSONObject o,JSONObject patch) throws JSONException{
         if(o.optLong("teamRevision494",-1)!=patch.optLong("baseRevision",-2))return;
@@ -6631,7 +6713,7 @@ public class MainActivity extends Activity {
     private void startTeam493(){
         if(!cloudAllowed48||cloudOwner48||teamListener493!=null||!localReady48)return;
         final String account=uid48;final int epoch=teamEpoch494;
-        teamListener493=db48.collection("teamOrders").document(account).collection("orders").addSnapshotListener(MetadataChanges.INCLUDE,(snap,error)->{
+        startConfirm4336();teamListener493=db48.collection("teamOrders").document(account).collection("orders").addSnapshotListener(MetadataChanges.INCLUDE,(snap,error)->{
             if(!masterCurrent494(account,epoch))return;
             if(error!=null){if(denied493(error))reject493("Нет доступа","Сервер закрыл доступ к назначенным заявкам.");else stopTeam493();return;}
             if(snap==null||snap.getMetadata().isFromCache()||snap.getMetadata().hasPendingWrites())return;
@@ -6660,7 +6742,7 @@ public class MainActivity extends Activity {
             // Revocation must also discard local pending edits for the withdrawn assignment.
             ArrayList<String> removed=new ArrayList<>();Iterator<String> pending=queue.keys();while(pending.hasNext()){String id=pending.next();if(!assignedIds.contains(id))removed.add(id);}for(String id:removed)queue.remove(id);
             validateBackup(incoming);deferredTeam493=null;
-            if(incoming.toString().equals(orders.toString())&&queue.toString().equals(prefs().getString(TEAM_QUEUE494,"{}")))return;
+            if(incoming.toString().equals(orders.toString())&&queue.toString().equals(prefs().getString(TEAM_QUEUE494,"{}"))){confirmTeamReady4336=true;confirmReceived4336();return;}
             // Commit the replacement snapshot first. Missing orders are revoked, not archived.
             if(!prefs().edit().putString("orders",incoming.toString()).putString(TEAM_QUEUE494,queue.toString()).putString("expenses","[]").putString("deletedClients411","{}").putLong("nextId",max+1).commit())throw new IOException("Не удалось сохранить назначенные заявки");
             String openedId=detailOrder451>=0&&orders.optJSONObject(detailOrder451)!=null?orders.optJSONObject(detailOrder451).optString("cloudId49"):"";
@@ -6672,7 +6754,7 @@ public class MainActivity extends Activity {
                     if(next181!=null&&editorTeamId181.equals(next181.optString("cloudId49"))){keepEditor181=current181.toString().equals(next181.toString());break;}
                 }
             }
-            if(!keepEditor181)dismissTeamDialogs493();orders=incoming;queueWidgets490();expenses=new JSONArray();deletedClients411=new JSONObject();nextId=max+1;
+            if(!keepEditor181)dismissTeamDialogs493();orders=incoming;confirmTeamReady4336=true;confirmReceived4336();queueWidgets490();expenses=new JSONArray();deletedClients411=new JSONObject();nextId=max+1;
             invalidate473();groups4=null;detailOrder451=openedId.isEmpty()?-1:teamIndex494(openedId);balanceNext497=0;selected401.clear();
             if(keepEditor181)return;
             if(!openedId.isEmpty()&&detailOrder451<0){if(!pop466())render();if(!returnChat4141.isEmpty()&&history466.size()<=returnDepth4141)restoreChat4141();}
