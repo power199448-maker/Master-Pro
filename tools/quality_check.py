@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 202" in config and "versionName '4.34.1'" in config
+assert "versionCode 203" in config and "versionName '4.34.2'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -524,3 +524,14 @@ assert 'teamRecovery4341.pending()||deferredTeam493==null' in main
 assert 'updateVerified4341=System.currentTimeMillis()' in main
 assert 'Продолжить установку загруженного APK' in main
 print('Recovery integration: gated retry, owner listener epoch, persisted queue retained, update verification state.')
+
+# Work compact filters: all original filter keys, local controls, scroll restoration guard.
+assert 'orderList(workSelector4342,workToggle4342)' in main
+assert 'setSingleChoiceItems(labels,selected' in main and 'filter=filters[w]' in main
+assert 'panel.setVisibility(value?View.GONE:View.VISIBLE);selector.setVisibility' in main
+assert 'restoring4338.contains(list)||selecting401()||search.hasFocus()' in main
+assert 'orderFiltersHidden4342=false;positions41.clear()' in main
+assert 'filterIcon.setOnClickListener(v->filterDialog391())' in main
+assert 'list41.setTag(controls)' in main
+assert 'if(cloudOwner48){String name="*".equals(workerFilter495)' in main
+print('Compact Work filters: complete status options, role-gated executor, view-specific motion and preserved anchor restoration.')
