@@ -2793,9 +2793,8 @@ public class MainActivity extends Activity {
         JSONObject o=orders.optJSONObject(index);if(o==null||deleted401(o))return;
         final String account=uid48,key=orderKey432(o);final long id=o.optLong("id",-1);final int epoch=expressSession433;
         String status=o.optString("status"),device=o.optString("device").trim(),problem=o.optString("problem"),source=o.optString("source").trim();
-        String[] fault=MagicExpress431.fault(device,problem);
         boolean active=isActive(status);
-        LinearLayout shell=card(parent);shell.setPadding(dp(studioPad423(10)),dp(studioPad423(8)),dp(studioPad423(10)),dp(studioPad423(8)));
+        LinearLayout shell=card(parent);shell.setPadding(dp(studioPad423(10)),dp(studioPad423(6)),dp(studioPad423(10)),dp(studioPad423(6)));
         LinearLayout.LayoutParams shellLp=(LinearLayout.LayoutParams)shell.getLayoutParams();shellLp.topMargin=dp(MagicDesignStudio4317.gap(studioDensity423));shellLp.bottomMargin=dp(MagicDesignStudio4317.gap(studioDensity423));shell.setLayoutParams(shellLp);
         LinearLayout c=vertical();shell.addView(c,new LinearLayout.LayoutParams(-1,-2));
         View.OnClickListener open=v->expressRun431(account,epoch,id,key,selection,(i,current)->openOrder451(i));
@@ -2805,26 +2804,20 @@ public class MainActivity extends Activity {
         deviceIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         LinearLayout labels=vertical();labels.setPadding(0,0,dp(6),0);
         TextView number=compactText437((pinned4316(o)?"📌 ":"")+orderNumber(o)+(source.isEmpty()||!studioCard4317("source")?"":" · "+source),12,false);number.setTextColor(MUTED);
-        header.addView(number,new LinearLayout.LayoutParams(0,-2,1));labels.addView(compactText437(fault[0],15,true));if(active&&!fault[1].isEmpty()){TextView extra=compactText437(fault[1],12,false);extra.setTextColor(MUTED);labels.addView(extra);}
+        header.addView(number,new LinearLayout.LayoutParams(0,-2,1));
+        TextView deviceLabel=compactText437(MagicExpress431.present(device,"Устройство не указано"),14,true);deviceLabel.setSingleLine(false);labels.addView(deviceLabel);
+        TextView problemLabel=compactText437(MagicExpress431.present(problem,"Неисправность не указана"),13,false);problemLabel.setSingleLine(false);problemLabel.setLineSpacing(0f,1f);labels.addView(problemLabel);
         boolean canStatus=can48("ordersEdit")&&(cloudOwner48||right495("editStatus495"));
         TextView chip=orderStatusChip4143(status);chip.setMinHeight(dp(32));chip.setPadding(dp(8),dp(3),dp(8),dp(3));chip.setMaxWidth(dp(118));chip.setSingleLine(false);
         if(!canStatus){chip.setText(status);chip.setContentDescription("Статус заказа: "+status);chip.setFocusable(false);}
         else chip.setOnClickListener(v->expressRun431(account,epoch,id,key,selection,(i,current)->quickStatus(i)));
         LinearLayout.LayoutParams chipLp=new LinearLayout.LayoutParams(-2,-2);chipLp.leftMargin=dp(4);header.addView(chip,chipLp);
         c.addView(header);header.setOnClickListener(open);
-        LinearLayout titleRow=horizontal();titleRow.setGravity(Gravity.CENTER_VERTICAL);titleRow.addView(labels,new LinearLayout.LayoutParams(0,-2,1));if(audioEligible4325(o)&&!selecting401()){FrameLayout mic=cleanAction4318(audioMic4325(BLUE),"Диктофон заказа",()->expressRun431(account,epoch,id,key,selection,(i,current)->openAudio4325(account,epoch,id,key)));titleRow.addView(mic,new LinearLayout.LayoutParams(dp(48),dp(48)));}titleRow.addView(deviceIcon,new LinearLayout.LayoutParams(dp(34),dp(34)));c.addView(titleRow);titleRow.setOnClickListener(open);
+        // Magic Address: the same contact hierarchy for active and closed orders.
         LinearLayout info=vertical();info.setPadding(0,0,0,0);
-        LinearLayout.LayoutParams infoLp=new LinearLayout.LayoutParams(-1,-2);infoLp.topMargin=dp(2);c.addView(info,infoLp);
+        c.addView(info,new LinearLayout.LayoutParams(-1,-2));
+        expressInfo431(info,new NavIcon(6,BLUE),MagicExpress431.present(o.optString("address"),"Адрес не указан"),16,true);
         Date date=parseDate(o.optString("date"));
-        if(active){String when=date==null?"Дата не указана":MagicExpress431.dateLabel(date.getTime(),System.currentTimeMillis(),java.time.ZoneId.systemDefault());
-            expressInfo431(info,new HomeIcon393(4,BLUE),when,14,true);}
-        if(active){
-            expressInfo431(info,new NavIcon(6,BLUE),MagicExpress431.present(o.optString("address"),"Адрес не указан"),14,true);
-            expressInfo431(info,new NavIcon(2,BLUE),MagicExpress431.present(o.optString("name"),"Клиент не указан"),13,false);
-        }else{
-            String who=MagicExpress431.present(o.optString("name"),"Клиент не указан"),addr=o.optString("address").trim();
-            LinearLayout client=expressInfo431(info,new NavIcon(2,BLUE),who+(addr.isEmpty()||addr.equalsIgnoreCase(who)?"":" · "+addr),13,false);((TextView)client.getChildAt(1)).setTextColor(MUTED);
-        }
         ArrayList<String> phones=phoneNumbers(o.optString("phone"));
         boolean canRelay=studioCard4317("actions")&&relayAllowed4314(o,account,epoch);
         if(studioCard4317("phone")){
@@ -2839,6 +2832,13 @@ public class MainActivity extends Activity {
             if(canRelay){FrameLayout share=cleanAction4318(new RelayIcon4314(2,BLUE),"Передать заявку",()->expressRun431(account,epoch,id,key,selection,(i,current)->openRelay4314(account,epoch,id,key)));phone.addView(share,new LinearLayout.LayoutParams(dp(48),dp(48)));}
             info.addView(new CleanPhone4318(identity,phoneNumber,phone),new LinearLayout.LayoutParams(-1,-2));
         }
+        LinearLayout client=expressInfo431(info,new NavIcon(2,BLUE),MagicExpress431.present(o.optString("name"),"Клиент не указан"),13,false);((TextView)client.getChildAt(1)).setTextColor(MUTED);
+        View separator4334=new View(this);separator4334.setBackgroundColor(studioBorder4317());LinearLayout.LayoutParams sep4334=new LinearLayout.LayoutParams(-1,dp(1));sep4334.topMargin=dp(2);sep4334.bottomMargin=dp(2);c.addView(separator4334,sep4334);
+        LinearLayout titleRow=horizontal();titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        titleRow.addView(deviceIcon,new LinearLayout.LayoutParams(dp(25),dp(34)));
+        titleRow.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+        if(audioEligible4325(o)&&!selecting401()){FrameLayout mic=cleanAction4318(audioMic4325(BLUE),"Диктофон заказа",()->expressRun431(account,epoch,id,key,selection,(i,current)->openAudio4325(account,epoch,id,key)));titleRow.addView(mic,new LinearLayout.LayoutParams(dp(48),dp(48)));}
+        c.addView(titleRow);titleRow.setOnClickListener(open);
         LinearLayout meta=horizontal();meta.setGravity(Gravity.CENTER_VERTICAL);boolean canMeta=cloudOwner48&&can48("ordersEdit");
         LinearLayout service=cleanPill4318(MagicExpress431.present(o.optString("type"),"Не указано"),canMeta),executor=cleanPill4318(cloudOwner48?assignedLabel495(o):"Я сам",canMeta);
         if(canMeta){service.setFocusable(true);executor.setFocusable(true);service.setContentDescription("Изменить вид обслуживания: "+o.optString("type"));executor.setContentDescription("Изменить исполнителя: "+assignedLabel495(o));
@@ -2858,6 +2858,8 @@ public class MainActivity extends Activity {
             else if(canClose)expressAction431(actions,"Закрыть заказ",12,false,()->expressRun431(account,epoch,id,key,selection,(i,current)->{if(MagicSimpleRepair432.canClose(current.optString("status"))&&canFinish475(current))quickFinish475(id);else toast("Заказ недоступен или статус изменился");}));
             c.addView(actions);
         }
+        if(active){String when=date==null?"Дата не указана":MagicExpress431.dateLabel(date.getTime(),System.currentTimeMillis(),java.time.ZoneId.systemDefault());
+            expressInfo431(c,new HomeIcon393(4,BLUE),when,13,true);}
         if(!active)compactDates437(c,date,o.optLong("completedAt",0));
         if(studioCard4317("works")&&completed458(o))smartWorks436(c,o,account,epoch,id,key,selection);
         String quickNote=note4316(o);if(!quickNote.isEmpty()){TextView preview=compactMuted437("Заметка: "+quickNote,12);preview.setMaxLines(2);preview.setEllipsize(android.text.TextUtils.TruncateAt.END);c.addView(preview);}

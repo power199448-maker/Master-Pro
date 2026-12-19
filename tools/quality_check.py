@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 194" in config and "versionName '4.33.3'" in config
+assert "versionCode 195" in config and "versionName '4.33.4'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -76,7 +76,7 @@ print('Multi-contact structural checks passed: add/delete, ordered phones, owner
 assert 'expressList431(parent,index,false);' in main
 assert 'expressList431(parent,index,"Заказы".equals(page)&&!warrantyScreen);' in main
 express = main.split('private void expressList431(',1)[1].split('private ListView list41;',1)[0]
-for snippet in ('MagicExpress431.fault','MagicExpress431.dateLabel','MagicExpress431.showAmount','balanceRight497("reward")','balanceRight497("price")','copyPhone430(current.optString("phone"))','callClient(current.optString("phone"))','quickStatus(i)','startRepair432(i,current)','quickFinish475(id)' ,'toggle401(orders.optJSONObject(i))','setSingleLine(false)'):
+for snippet in ('MagicExpress431.present','MagicExpress431.dateLabel','MagicExpress431.showAmount','balanceRight497("reward")','balanceRight497("price")','copyPhone430(current.optString("phone"))','callClient(current.optString("phone"))','quickStatus(i)','startRepair432(i,current)','quickFinish475(id)' ,'toggle401(orders.optJSONObject(i))','setSingleLine(false)'):
     assert snippet in express, snippet
 assert 'save()' not in express and 'FirebaseFirestore' not in express and 'setOnTouchListener' not in express
 assert 'current493(account,epoch)' in main and 'MagicAction433.sameOrder(key,orderKey432(current))' in main
@@ -419,3 +419,15 @@ assert 'FirebaseFirestore' not in personal and 'Firebase' not in personal_store.
 assert 'ATOMIC_MOVE' in personal_store and 'TOTAL_LIMIT' in personal_store and 'Workspace not empty' in personal_store
 assert 'ownerUid48' in personal_alarm and 'VISIBILITY_PRIVATE' in personal_alarm
 print('Magic Personal Space structural checks passed: owner, isolated storage, direct access, foreground audio, archive validation and private reminders.')
+
+# Magic Address: stable hierarchy across active/closed cards, no truncation or new writes.
+assert express.index('c.addView(header)') < express.index('MagicExpress431.present(o.optString("address")') < express.index('info.addView(new CleanPhone4318') < express.index('LinearLayout client=expressInfo431(info') < express.index('c.addView(titleRow)') < express.index('c.addView(meta,mp)') < express.index('if(!active)compactDates437')
+assert express.count('MagicExpress431.present(o.optString("address")') == 1
+assert express.count('MagicExpress431.present(o.optString("name")') == 1
+assert 'MagicExpress431.present(problem,"Неисправность не указана")' in express
+assert 'problemLabel.setSingleLine(false);problemLabel.setLineSpacing(0f,1f)' in express
+assert 'shell.setPadding(dp(studioPad423(10)),dp(studioPad423(6)),dp(studioPad423(10)),dp(studioPad423(6)))' in express
+assert 'sep4334.topMargin=dp(2);sep4334.bottomMargin=dp(2)' in express
+assert 'titleRow.addView(mic,new LinearLayout.LayoutParams(dp(48),dp(48)))' in express
+assert express.index('c.addView(meta,mp)') < express.index('if(active){String when=date==null?')
+print('Magic Address structural checks passed: address, phone, name, repair, service, dates; full fault, 48dp actions, compact vertical padding.')
