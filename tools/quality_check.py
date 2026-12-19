@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 197" in config and "versionName '4.33.6'" in config
+assert "versionCode 198" in config and "versionName '4.33.7'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -76,7 +76,7 @@ print('Multi-contact structural checks passed: add/delete, ordered phones, owner
 assert 'expressList431(parent,index,false);' in main
 assert 'expressList431(parent,index,"Заказы".equals(page)&&!warrantyScreen);' in main
 express = main.split('private void expressList431(',1)[1].split('private ListView list41;',1)[0]
-for snippet in ('MagicExpress431.present','MagicExpress431.dateLabel','MagicExpress431.showAmount','balanceRight497("reward")','balanceRight497("price")','copyPhone430(current.optString("phone"))','callClient(current.optString("phone"))','quickStatus(i)','startRepair432(i,current)','quickFinish475(id)' ,'toggle401(orders.optJSONObject(i))','setSingleLine(false)'):
+for snippet in ('MagicExpress431.present','MagicExpress431.dateLabel','MagicExpress431.showAmount','balanceRight497("reward")','balanceRight497("cost")','copyPhone430(current.optString("phone"))','callClient(current.optString("phone"))','quickStatus(i)','startRepair432(i,current)','quickFinish475(id)' ,'toggle401(orders.optJSONObject(i))','setSingleLine(false)'):
     assert snippet in express, snippet
 assert 'save()' not in express and 'FirebaseFirestore' not in express and 'setOnTouchListener' not in express
 assert 'current493(account,epoch)' in main and 'MagicAction433.sameOrder(key,orderKey432(current))' in main
@@ -222,7 +222,7 @@ print('Quick Touch structural checks passed: local pin and note, current account
 assert 'MagicDesignStudio4317.palette(studioTheme423(),darkMode)' in main
 for token in ('BG=studioPalette4317.bg;surface=studioPalette4317.surface;DARK=studioPalette4317.text', 'studioPalette4317.input', 'studioPalette4317.border', 'studioPalette4317.primary', 'studioPalette4317.soft', 'studioPalette4317.link', 'MagicDesignStudio4317.radius(studioPalette4317,studioCorners4317)', 'studioPad423(10)', 'MagicDesignStudio4317.gap(studioDensity423)', 'if(studioDark423(studioTheme423())!=darkMode){recreate();return;}', 'studioPattern423=null;', 'studioPreview4317(row,i)', 'studioOptions4317(', 'MagicDesignStudio4317.parseTime', 'studioPrefs423().edit().putBoolean("card."+key,on)', 'groupPins&&pinned4316', 'studioSwitch4317(blocks,labels[i],homeVisible(id)'):
     assert token in main,token
-for token in ('studioCard4317("phone")','studioCard4317("source")','studioCard4317("income")','studioCard4317("actions")&&relayAllowed4314','studioCard4317("works")&&completed458','balanceRight497("reward")','balanceRight497("price")','canStartRepair432(o)','canFinish475(o)'):
+for token in ('studioCard4317("phone")','studioCard4317("source")','studioCard4317("income")','studioCard4317("actions")&&relayAllowed4314','studioCard4317("works")&&completed458','balanceRight497("reward")','balanceRight497("cost")','canStartRepair432(o)','canFinish475(o)'):
     assert token in express,token
 assert 'if(studioCard4317("closed"))dates.addView(right' in main
 appearance=main.split('private void appearance469(){',1)[1].split('private void reminderSetting482(',1)[0]
@@ -457,3 +457,15 @@ assert 'q.whereEqualTo("masterUid",account)' in main and 'snap.getMetadata().has
 assert 'pendingCloud491.containsKey("o:"+id)?-1:' in main and 'data.put("updatedAt",FieldValue.serverTimestamp())' in main
 assert 'stopConfirm4336();teamEpoch494++' in main and 'stopConfirm4336();stopOwnerTeam494()' in main
 print('Order Flow structural checks passed: local drafts, revision/role-bound confirmations, scoped listeners and unchanged save guards.')
+
+# Magic Expense: list-only financial summary, use expense permission, not gross price.
+amounts=express.split('double net=balanceRight497("reward")?',1)[1].split('boolean canStart=',1)[0]
+assert 'cost=balanceRight497("cost")?balanceValue497(o,"cost"):Double.NaN' in amounts
+assert 'MagicExpress431.showCost(cost,showNet,completed458(o))' in amounts
+assert 'compactMuted437("Расход",11)' in amounts and 'balanceLabel497(cost,"cost")' in amounts
+assert 'balanceLabel497(net,"reward")' in amounts and 'studioCard4317("income")' in amounts
+for old in ('showGross','gross','Общий доход','balanceRight497("price")'):
+    assert old not in amounts,old
+assert 'if(kind.equals("cost"))return o.optDouble("expense",0)' in main
+assert 'kind.equals("price")?"tfViewPrice496":"tfViewCost496"' in main
+print('Magic Expense: list expense display, existing cost permission, no gross display or accounting changes.')

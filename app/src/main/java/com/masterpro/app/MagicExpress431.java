@@ -22,5 +22,7 @@ final class MagicExpress431 {
         String prefix=day.equals(today)?"Сегодня":day.equals(today.plusDays(1))?"Завтра":day.equals(today.minusDays(1))?"Вчера":day.format(DateTimeFormatter.ofPattern("dd.MM.yyyy",Locale.ROOT));
         return prefix+", "+value.format(DateTimeFormatter.ofPattern("HH:mm",Locale.ROOT));
     }
+    // A known zero is useful alongside income or on a completed order; unavailable costs stay hidden.
+    static boolean showCost(double cost,boolean showNet,boolean completed){return Double.isFinite(cost)&&(showNet||completed||showAmount(cost));}
     static boolean showAmount(double value){return Double.isFinite(value)&&Math.abs(value)>=0.005;}
 }

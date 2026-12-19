@@ -14,6 +14,11 @@ public final class Express431Test {
         check(MagicExpress431.present(null,"-").equals("-"));
         for(double v:new double[]{0,-0.0,0.001,-0.001,Double.NaN,Double.POSITIVE_INFINITY,Double.NEGATIVE_INFINITY})check(!MagicExpress431.showAmount(v));
         for(double v:new double[]{0.01,-0.01,1,-1,60500,237000})check(MagicExpress431.showAmount(v));
+        for(boolean net:new boolean[]{false,true})for(boolean completed:new boolean[]{false,true}){
+            for(double cost:new double[]{Double.NaN,Double.POSITIVE_INFINITY,Double.NEGATIVE_INFINITY})check(!MagicExpress431.showCost(cost,net,completed));
+            for(double cost:new double[]{0,-0.0,0.001})check(MagicExpress431.showCost(cost,net,completed)==(net||completed));
+            for(double cost:new double[]{2600,0.01,-0.01,-2600})check(MagicExpress431.showCost(cost,net,completed));
+        }
         for(String z:List.of("Europe/Moscow","Europe/London","America/New_York","Asia/Vladivostok")){
             ZoneId zone=ZoneId.of(z);
             for(int n=0;n<366;n++){

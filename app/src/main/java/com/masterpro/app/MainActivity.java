@@ -2932,9 +2932,14 @@ public class MainActivity extends Activity {
         if(!studioCard4317("phone")&&canRelay){FrameLayout share=cleanAction4318(new RelayIcon4314(2,BLUE),"Передать заявку",()->expressRun431(account,epoch,id,key,selection,(i,current)->openRelay4314(account,epoch,id,key)));meta.addView(share,new LinearLayout.LayoutParams(dp(48),dp(48)));}
         LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,-2);mp.topMargin=0;mp.bottomMargin=0;c.addView(meta,mp);addConfirm4336(c,o,false);
         long stale=staleDays(o);if(stale>=3){TextView warn=text("Без изменений: "+stale+" дн.",12,false);warn.setTextColor(attentionColor44(stale));c.addView(warn);}
-        double net=balanceRight497("reward")?balanceValue497(o,"reward"):Double.NaN,gross=balanceRight497("price")?balanceValue497(o,"price"):Double.NaN;
-        boolean showNet=MagicExpress431.showAmount(net),showGross=MagicExpress431.showAmount(gross);
-        if(studioCard4317("income")&&(showNet||showGross)){LinearLayout amounts=horizontal();amounts.setGravity(Gravity.CENTER_VERTICAL);amounts.setBackground(shape(studioInput4317(),MagicDesign.INPUT_RADIUS));amounts.setPadding(dp(9),dp(6),dp(9),dp(6));if(showNet){LinearLayout n=vertical();n.addView(compactMuted437(active?"Расчётный доход":cloudOwner48?"Чистый доход":"Заработок",11));TextView amount=compactText437(balanceLabel497(net,"reward"),17,true);amount.setTextColor(net<0?RED:GREEN);n.addView(amount);amounts.addView(n,new LinearLayout.LayoutParams(0,-2,1));}if(showGross){LinearLayout g=vertical();g.addView(compactMuted437("Общий доход",11));g.addView(compactText437(balanceLabel497(gross,"price"),14,true));amounts.addView(g,new LinearLayout.LayoutParams(0,-2,1));}c.addView(amounts);}
+        double net=balanceRight497("reward")?balanceValue497(o,"reward"):Double.NaN,cost=balanceRight497("cost")?balanceValue497(o,"cost"):Double.NaN;
+        boolean showNet=MagicExpress431.showAmount(net),showCost=MagicExpress431.showCost(cost,showNet,completed458(o));
+        if(studioCard4317("income")&&(showNet||showCost)){
+            LinearLayout amounts=horizontal();amounts.setGravity(Gravity.CENTER_VERTICAL);amounts.setBackground(shape(studioInput4317(),MagicDesign.INPUT_RADIUS));amounts.setPadding(dp(9),dp(6),dp(9),dp(6));
+            if(showNet){LinearLayout n=vertical();n.addView(compactMuted437(active?"Расчётный доход":cloudOwner48?"Чистый доход":"Заработок",11));TextView amount=compactText437(balanceLabel497(net,"reward"),17,true);amount.setTextColor(net<0?RED:GREEN);n.addView(amount);amounts.addView(n,new LinearLayout.LayoutParams(0,-2,1));}
+            if(showCost){LinearLayout e=vertical();e.addView(compactMuted437("Расход",11));e.addView(compactText437(balanceLabel497(cost,"cost"),14,true));amounts.addView(e,new LinearLayout.LayoutParams(0,-2,1));}
+            c.addView(amounts);
+        }
         boolean canStart=canStartRepair432(o),canClose=MagicSimpleRepair432.canClose(status)&&canFinish475(o);
         if(studioCard4317("actions")&&(canStart||canClose)){LinearLayout actions=horizontal();
             if(canStart)expressAction431(actions,"Начать ремонт",14,false,()->expressRun431(account,epoch,id,key,selection,(i,current)->startRepair432(i,current)));
