@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 216" in config and "versionName '4.35.6'" in config
+assert "versionCode 217" in config and "versionName '4.35.7'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -595,3 +595,18 @@ assert 'if(updateAlive416(account)&&progress.isShowing())panel.stage' in main
 assert 'bar.setProgress(p,true)' in progress and 'bar.setIndeterminate(true)' in progress and 'postDelayed' not in progress
 assert 'Готово к установке' in progress and 'Не требуется' in progress
 print('Magic Update Ultra: byte-based progress, real stage callbacks, optional ZIP extraction, signature guards and UI lifecycle.')
+
+# Magic Workspace: local per-account privacy and continuity, never modify money formatting or persisted order values.
+workspace = main.split('private boolean privacy4357;',1)[1].split('private LinearLayout root, content;',1)[0]
+assert 'sha48(uid48)' in workspace and 'cloudOwner48?"_owner":"_master"' in workspace
+assert 'workspaceAllowed4357()' in workspace and 'elapsed493()<leaseDeadline493' in workspace
+assert 'MagicWorkspace4357.mask(raw)' in workspace and 'rememberList41();rememberScroll4();' in workspace
+assert 'orderKey432(o).equals(w.optString("orderKey"))' in workspace and 'o.optLong("createdAt")==w.optLong("created")' in workspace
+assert 'can48("clientsView")' in workspace and '!clientDeleted411(k)' in workspace
+assert 'can48("ordersCreate")' in workspace and 'prefs().contains("draft34")' in workspace
+assert 'normalLaunch4357()' in workspace and 'saveWorkspace4357();' in main
+assert 'super.setText(privacyText4357(value),type)' in main and 'b.setText(privacyText4357(label))' in main
+assert 'Суммы скрыты' in main and 'Magic Personal Space' not in main
+assert 'privacy4357' not in main.split('private String money(double n)',1)[1].split('// 4.4.3',1)[0]
+assert 'orders.put(' not in workspace and 'FirebaseFirestore' not in workspace
+print('Magic Workspace structural checks passed: local account scope, guarded navigation and draft, display-only money masking.')
