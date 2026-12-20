@@ -525,8 +525,8 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.BOTTOM|Gravity.RIGHT);lp.setMargins(dp(16),0,dp(16),dp(page.equals("Главная")?84:16));host.addView(arrow,lp);top421=arrow;
         arrow.setOnClickListener(v->{if(list41!=null){list41.smoothScrollToPosition(0);}else if(mainScroll!=null)mainScroll.smoothScrollTo(0,0);});
         if(list41!=null)list41.setOnScrollListener(new AbsListView.OnScrollListener(){
-            public void onScrollStateChanged(AbsListView v,int state){if(v==list41&&v.getTag() instanceof WorkFilters4342)((WorkFilters4342)v.getTag()).state(state);updateTop421();}
-            public void onScroll(AbsListView v,int first,int count,int total){if(v==list41&&v.getTag() instanceof WorkFilters4342)((WorkFilters4342)v.getTag()).sample(first,count,total);updateTop421();}
+            public void onScrollStateChanged(AbsListView v,int state){if(v==list41&&v.getTag() instanceof WorkFilters4346)((WorkFilters4346)v.getTag()).state(state);updateTop421();}
+            public void onScroll(AbsListView v,int first,int count,int total){if(v==list41&&v.getTag() instanceof WorkFilters4346)((WorkFilters4346)v.getTag()).sample();updateTop421();}
         });
         else if(mainScroll!=null)mainScroll.setOnScrollChangeListener((v,x,y,ox,oy)->updateTop421());
         host.post(()->{if(body421==host)updateTop421();});
@@ -2154,8 +2154,8 @@ public class MainActivity extends Activity {
             header.setPadding(dp(12),dp(3),dp(12),dp(3));
             LinearLayout workHead=profileHeader186("Работа",null,false);
             if("Заказы".equals(page)){
-                workToggle4342=compactFilterText4342("Фильтры ▴",false);
-                workToggle4342.setMaxWidth(dp(138));workHead.addView(workToggle4342,new LinearLayout.LayoutParams(-2,-2));
+                workToggle4342=compactFilterText4342("Фильтры",false);
+                workToggle4342.setMaxWidth(dp(138));workHead.addView(workToggle4342,new LinearLayout.LayoutParams(dp(116),dp(44)));
             }
             header.addView(workHead);
             workSelector4342=workSelector186();header.addView(workSelector4342);
@@ -2628,7 +2628,6 @@ public class MainActivity extends Activity {
     }
 
     private int attentionColor44(long days){return days>=7?(darkMode?0xffff9292:0xffb91c1c):(darkMode?0xffffc477:0xffa65b08);}
-    private boolean orderFiltersHidden4342;
     private static final String[] QUICK_FILTERS4342={"Все заказы","Активные","Выполнен","Отказ от ремонта"};
     private static final String[] QUICK_NAMES4342={"Все","Активные","Готовые","Отказ"};
     private TextView compactFilterText4342(String label,boolean active){
@@ -2649,6 +2648,11 @@ public class MainActivity extends Activity {
         }).setNegativeButton("Отмена",null).show();
     }
     private void orderList(View selector,TextView toggle) {
+        if(selector!=null&&toggle!=null){
+            // A real ListView header: selector, search and filters scroll with the rows.
+            ((ViewGroup)selector.getParent()).removeView(selector);
+            content.addView(selector,new LinearLayout.LayoutParams(-1,-2));
+        }
         LinearLayout searchRow=horizontal();
         EditText search=new EditText(this); search.setSingleLine(true); search.setTextSize(studioText423(13)); search.setHint("Поиск заказов"); search.setText(searchQuery); styleInput(search);search.setPadding(dp(8),dp(4),dp(8),dp(4));
         searchRow.addView(search,new LinearLayout.LayoutParams(0,-2,1));
@@ -2663,70 +2667,43 @@ public class MainActivity extends Activity {
         search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){} public void onTextChanged(CharSequence s,int start,int before,int count){searchQuery=s.toString();if(selecting401()){selected401.clear();render();}else debounce41(()->fillOrders(list));} public void afterTextChanged(Editable e){}});
         content.setFocusableInTouchMode(true); content.requestFocus();
         if(list41!=null&&selector!=null&&toggle!=null){
-            WorkFilters4342 controls=new WorkFilters4342(list41,content,selector,toggle,search,summary);list41.setTag(controls);controls.showInitial();
+            WorkFilters4346 controls=new WorkFilters4346(list41,content,toggle,search,summary);list41.setTag(controls);controls.install();
         }
     }
-    // Per-view controller survives detached-page caching without referencing another screen's header.
-    private final class WorkFilters4342 {
-        final ListView list;final LinearLayout panel;final MagicFilterReveal4345 panelReveal,selectorReveal;
-        final TextView toggle;final EditText search;final String summary,account=uid48;
-        final MagicFilterMotion4342 motion=new MagicFilterMotion4342(dp(32));
-        boolean hidden,layoutPending;int scrollState;
-        android.animation.ValueAnimator animation;Runnable queued;int generation;
-        WorkFilters4342(ListView l,LinearLayout p,View s,TextView t,EditText e,String value){
-            list=l;panel=p;toggle=t;search=e;summary=value;
-            selectorReveal=MagicFilterReveal4345.wrap(s);panelReveal=MagicFilterReveal4345.wrap(p);
-            list.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
-                public void onViewAttachedToWindow(View v){motion.reset();scrollState=AbsListView.OnScrollListener.SCROLL_STATE_IDLE;}
-                public void onViewDetachedFromWindow(View v){cancelTransition();settle();scrollState=AbsListView.OnScrollListener.SCROLL_STATE_IDLE;}
-            });
-        }
+    // Native scrolling, with no viewport resize or autonomous animation on scroll callbacks.
+    private final class WorkFilters4346 {
+        final ListView list;final LinearLayout panel;final TextView toggle;final EditText search;
+        final String summary,account=uid48;Boolean visible;
+        WorkFilters4346(ListView l,LinearLayout p,TextView t,EditText e,String value){list=l;panel=p;toggle=t;search=e;summary=value;}
         boolean current(){return list==list41&&"Заказы".equals(page)&&account.equals(uid48)&&cloudAllowed48&&!blocked36&&!editing&&detailOrder451<0;}
-        void showInitial(){
-            hidden=orderFiltersHidden4342&&!selecting401();updateToggle();settle();
-            toggle.setOnClickListener(v->{if(current()&&!selecting401())setHidden(!hidden);});
-        }
-        void updateToggle(){
-            toggle.setText(hidden?summary+" ▾":"Фильтры ▴");toggle.setContentDescription((hidden?"Показать":"Скрыть")+" фильтры. Статус: "+summary+(cloudOwner48?". Исполнитель: "+filterName495():""));toggle.setEnabled(!selecting401());
-        }
-        void reveal(float fraction){panelReveal.reveal(fraction);selectorReveal.reveal(fraction);}
-        void interactive(boolean enabled){panelReveal.interactive(enabled);selectorReveal.interactive(enabled);}
-        void settle(){reveal(hidden?0f:1f);interactive(!hidden);layoutPending=false;motion.reset();}
-        void cancelTransition(){
-            generation++;if(queued!=null){list.removeCallbacks(queued);queued=null;}
-            if(animation!=null){android.animation.ValueAnimator old=animation;animation=null;old.removeAllUpdateListeners();old.removeAllListeners();old.cancel();}
-        }
-        void setHidden(boolean value){if(value==hidden||!current()||selecting401())return;
-            cancelTransition();
-            if(value&&search.hasFocus()){hideKeyboard();search.clearFocus();panel.requestFocus();}
-            hidden=value;orderFiltersHidden4342=value;layoutPending=true;motion.reset();updateToggle();interactive(false);
-            float from=panelReveal.fraction(),to=value?0f:1f;
-            final int token=generation;
-            if(!motionEnabled47()||!list.isAttachedToWindow()||from==to){finishTransition(token);return;}
-            android.animation.ValueAnimator next=android.animation.ValueAnimator.ofFloat(from,to);animation=next;
-            next.setDuration(MagicFilterMotion4342.duration(from,to));
-            next.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
-            next.addUpdateListener(a->{if(token==generation&&current())reveal((Float)a.getAnimatedValue());});
-            next.addListener(new android.animation.AnimatorListenerAdapter(){
-                @Override public void onAnimationEnd(android.animation.Animator a){if(token==generation){animation=null;finishTransition(token);}}
+        void install(){
+            toggle.setEnabled(!selecting401());
+            toggle.setOnClickListener(v->{
+                if(!current()||selecting401()||list.getHeaderViewsCount()==0)return;
+                hideKeyboard();search.clearFocus();
+                int remaining=remaining();
+                // Explicit user action uses the list's own scrolling physics. No layout changes.
+                if(remaining>0){
+                    if(motionEnabled47())list.smoothScrollBy(remaining,220);
+                    else list.setSelectionFromTop(Math.min(1,list.getCount()-1),0);
+                }else{
+                    if(motionEnabled47())list.smoothScrollToPositionFromTop(0,0,240);
+                    else list.setSelectionFromTop(0,0);
+                }
             });
-            next.start();
+            sample();
         }
-        void finishTransition(int token){
-            reveal(hidden?0f:1f);interactive(!hidden);motion.reset();
-            // Keep the guard through the final ListView layout, including its onScroll callbacks.
-            if(!list.isAttachedToWindow()){layoutPending=false;return;}
-            beforeFrame196(list,()->{if(token==generation){layoutPending=false;motion.reset();}return true;});
+        int remaining(){View first=list.getChildAt(0);return MagicFilterScroll4346.remaining(list.getFirstVisiblePosition(),panel.getHeight(),first==null?0:first.getBottom(),list.getPaddingTop());}
+        void sample(){
+            if(!current()||list.getChildCount()==0||panel.getHeight()==0)return;
+            boolean now=remaining()>0;
+            if(visible!=null&&visible==now)return;
+            visible=now; // Keep visible label and geometry constant while the list is moving.
+            toggle.setContentDescription((now?"Скрыть":"Показать")+" фильтры. Статус: "+summary+(cloudOwner48?". Исполнитель: "+filterName495():""));
         }
-        void state(int value){scrollState=value;motion.reset();if(value==AbsListView.OnScrollListener.SCROLL_STATE_TOUCH_SCROLL&&current()&&search.hasFocus()){hideKeyboard();search.clearFocus();panel.requestFocus();}}
-        void sample(int first,int count,int total){
-            if(!current()||preparing473||layoutPending||queued!=null||restoring4338.contains(list)||selecting401()||search.hasFocus()||searchTask41!=null||scrollState!=AbsListView.OnScrollListener.SCROLL_STATE_TOUCH_SCROLL||count==0||total==0){motion.reset();return;}
-            View child=list.getChildAt(0);if(child==null){motion.reset();return;}
-            int decision=motion.sample(first,child.getTop(),!list.canScrollVertically(-1),hidden);
-            if(decision!=0){
-                // Never request a new layout from inside ListView's current layout callback.
-                queued=()->{queued=null;if(current()&&!restoring4338.contains(list)&&searchTask41==null)setHidden(decision>0);};
-                list.postOnAnimation(queued);
+        void state(int value){
+            if(value==AbsListView.OnScrollListener.SCROLL_STATE_TOUCH_SCROLL&&current()&&search.hasFocus()){
+                hideKeyboard();search.clearFocus();
             }
         }
     }
@@ -3171,7 +3148,7 @@ public class MainActivity extends Activity {
         int count=list.getCount(),position=MagicNavigation4338.resolve(saved,count,i->rowKey4338(list,i));
         restoreList196(list,position,saved.top);
     }
-    private void clearScroll4338(){orderFiltersHidden4342=false;positions41.clear();scroll4.clear();restoring4338.clear();renderedKey4="";list41=null;mainScroll=null;orderScroll466=null;detailScrollKey4338="";chatListY4338=0;changeAccount4338="";changeEncoded4338="";changeCache4338=new JSONObject();}
+    private void clearScroll4338(){positions41.clear();scroll4.clear();restoring4338.clear();renderedKey4="";list41=null;mainScroll=null;orderScroll466=null;detailScrollKey4338="";chatListY4338=0;changeAccount4338="";changeEncoded4338="";changeCache4338=new JSONObject();}
     
     private final android.os.Handler handler41=new android.os.Handler(android.os.Looper.getMainLooper());
     private Runnable searchTask41;
@@ -3184,13 +3161,17 @@ public class MainActivity extends Activity {
         if(rows.isEmpty())rows.add(p->empty(p,emptyMessage));
         boolean fresh=list41==null;
         boolean searchScreen=placeholder!=content&&(page.equals("Заказы")|| (page.equals("Клиенты")&&selectedClient.isEmpty()));
+        boolean nativeOrderHeader=searchScreen&&page.equals("Заказы")&&!warrantyScreen;
         if(fresh){
             ScrollView old=mainScroll; FrameLayout host=(FrameLayout)old.getParent();
             if(placeholder!=content)content.removeView(placeholder);
             old.removeView(content);host.removeView(old);mainScroll=null;
             list41=new ListView(this);list41.setDivider(null);list41.setDividerHeight(0);list41.setSelector(android.R.color.transparent);list41.setCacheColorHint(Color.TRANSPARENT);
             list41.setPadding(dp(12),0,dp(12),dp(12));list41.setClipToPadding(false);content.setPadding(0,0,0,0);
-            if(searchScreen){
+            if(nativeOrderHeader){
+                list41.setItemsCanFocus(true);list41.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+                list41.addHeaderView(content,null,false);host.addView(list41,0,new FrameLayout.LayoutParams(-1,-1));
+            }else if(searchScreen){
                 LinearLayout column=vertical();
                 content.setPadding(dp(12),0,dp(12),0);
                 column.addView(content,new LinearLayout.LayoutParams(-1,-2));
@@ -3202,8 +3183,10 @@ public class MainActivity extends Activity {
         }
         final ListView target=list41;
         if(searchScreen){
-            if(target.getAdapter() instanceof SearchRows464){
-                SearchRows464 adapter=(SearchRows464)target.getAdapter();adapter.replace4339(rows);adapter.notifyDataSetChanged();target.setSelection(0);
+            ListAdapter actual=target.getAdapter();
+            if(actual instanceof HeaderViewListAdapter)actual=((HeaderViewListAdapter)actual).getWrappedAdapter();
+            if(actual instanceof SearchRows464){
+                SearchRows464 adapter=(SearchRows464)actual;adapter.replace4339(rows);adapter.notifyDataSetChanged();target.setSelection(0);
             }else target.setAdapter(new SearchRows464(rows));
         }else target.setAdapter(new SearchRows464(rows));
         target.setPadding(dp(12),0,dp(12),dp(page.equals("Главная")?144:(selecting401()||selectingClients411())?88:12));
