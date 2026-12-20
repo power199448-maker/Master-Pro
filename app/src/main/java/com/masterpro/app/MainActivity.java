@@ -1794,6 +1794,57 @@ public class MainActivity extends Activity {
     private void showLegacyPhotos432(long id){JSONObject o=orders.optJSONObject(navOrderIndex466(id));if(!legacyPhotoAccess432()||o==null||deleted401(o))return;File[] photos=legacyPhotoDir432(o).listFiles((d,n)->n.endsWith(".jpg"));if(photos==null||photos.length==0)return;Arrays.sort(photos,Comparator.comparingLong(File::lastModified).reversed());String[] names=new String[photos.length];for(int i=0;i<photos.length;i++)names[i]="Фото · "+formatDate(new Date(photos[i].lastModified()),"dd.MM HH:mm");String account=uid48,key=orderKey432(o);dialog4().setTitle("Фото на этом телефоне").setItems(names,(d,w)->{JSONObject latest=orders.optJSONObject(navOrderIndex466(id));if(!legacyPhotoAccess432()||!account.equals(uid48)||latest==null||!key.equals(orderKey432(latest)))return;File f=photos[w];BitmapFactory.Options op=new BitmapFactory.Options();op.inJustDecodeBounds=true;BitmapFactory.decodeFile(f.getPath(),op);op.inSampleSize=1;while(Math.max(op.outWidth,op.outHeight)/op.inSampleSize>1600)op.inSampleSize*=2;op.inJustDecodeBounds=false;Bitmap bmp=BitmapFactory.decodeFile(f.getPath(),op);if(bmp==null){toast("Фото недоступно");return;}ImageView view=new ImageView(this);view.setAdjustViewBounds(true);view.setImageBitmap(bmp);dialog4().setTitle("Локальное фото").setView(view).setNegativeButton("Закрыть",null).setNeutralButton("Удалить",(a,b)->{JSONObject current=orders.optJSONObject(navOrderIndex466(id));if(legacyPhotoAccess432()&&account.equals(uid48)&&current!=null&&key.equals(orderKey432(current))&&f.delete())render();}).show();}).setNegativeButton("Закрыть",null).show();}
 
 
+    // MultiVisit: the shared schedule contains no financial fields. Private amounts are
+    // allocations included in the existing order totals, never independent ledger entries.
+    private JSONArray visitRows4355(JSONObject order){
+        try{return new JSONArray(order.optString("visits4355","[]"));}catch(Exception e){return new JSONArray();}
+    }
+    private boolean visitWrite4355(JSONObject order){return order!=null&&!deleted401(order)&&cloudAllowed48&&can48("ordersEdit")&&(cloudOwner48||right495("editNotes495"))&&!"Отменён".equals(order.optString("status"))&&!refused(order);}
+    private String visitSummary4355(JSONObject order){
+        JSONArray rows=visitRows4355(order);if(rows.length()==0)return "";Date next=null;int finished=0;
+        for(int i=0;i<rows.length();i++){JSONObject v=rows.optJSONObject(i);if(v==null)continue;if("Выполнен".equals(v.optString("state")))finished++;if(!"Запланирован".equals(v.optString("state")))continue;Date d=parseDate(v.optString("date"));if(d!=null&&(next==null||d.before(next)))next=d;}
+        return "Визиты: "+finished+" / "+rows.length()+(next!=null&&isActive(order.optString("status"))?" · следующий "+formatDate(next,"dd.MM HH:mm"):"");
+    }
+    private JSONObject visitAmounts4355(JSONObject order,String id){JSONObject all=order.optJSONObject("visitMoney4355"),v=all==null?null:all.optJSONObject(id);return v==null?new JSONObject():v;}
+    private long visitTotal4355(JSONObject order,String kind){JSONObject all=order.optJSONObject("visitMoney4355");long sum=0;if(all!=null){Iterator<String> keys=all.keys();while(keys.hasNext()){JSONObject item=all.optJSONObject(keys.next());if(item!=null)sum=MagicMultiVisit4355.checked(Math.addExact(sum,MagicMultiVisit4355.checked(item.optLong(kind))));}}return sum;}
+    private boolean visitTotalValid4355(JSONObject order,double price,double cost){return !order.has("visitMoney4355")||(tfCents(price)>=visitTotal4355(order,"gross")&&tfCents(cost)>=visitTotal4355(order,"cost"));}
+    private void visitSection4355(LinearLayout body,JSONObject o,String account,int epoch,long id,String key){
+        JSONArray rows=visitRows4355(o);boolean writable=visitWrite4355(o);if(rows.length()==0&&!writable)return;
+        LinearLayout block=card(body);compactCard4221(block);LinearLayout head=horizontal();head.setGravity(Gravity.CENTER_VERTICAL);head.addView(text("Визиты"+(rows.length()>0?" · "+rows.length():""),16,true),new LinearLayout.LayoutParams(0,-2,1));
+        if(writable&&rows.length()<MagicMultiVisit4355.MAX_VISITS)head.addView(action453("+ Добавить",()->visitEditor4355(account,epoch,id,key,"")));block.addView(head);
+        if(rows.length()==0){block.addView(muted("Несколько посещений в одном заказе. Добавь первый или повторный визит.",12));return;}
+        ArrayList<JSONObject> sorted=new ArrayList<>();for(int i=0;i<rows.length();i++){JSONObject v=rows.optJSONObject(i);if(v!=null)sorted.add(v);}sorted.sort((a,b)->{Date x=parseDate(a.optString("date")),y=parseDate(b.optString("date"));return Long.compare(x==null?Long.MAX_VALUE:x.getTime(),y==null?Long.MAX_VALUE:y.getTime());});
+        for(JSONObject v:sorted){line454(block);LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);LinearLayout labels=vertical();labels.addView(text(v.optString("date")+" · "+v.optString("state"),14,true));labels.addView(muted(v.optString("work"),13));String visitId=v.optString("id");
+            if(cloudOwner48){JSONObject a=visitAmounts4355(o,visitId);if(a.has("gross")||a.has("cost"))labels.addView(muted("Получено: "+tfMoney(a.optLong("gross"))+" · Расход: "+tfMoney(a.optLong("cost")),12));}
+            row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));if(writable)row.addView(action453("›",()->visitEditor4355(account,epoch,id,key,visitId)));row.setMinimumHeight(dp(48));block.addView(row);
+        }
+        if(cloudOwner48){long gross=visitTotal4355(o,"gross"),cost=visitTotal4355(o,"cost");block.addView(muted("В итог заказа включено по визитам: "+tfMoney(gross)+" · расходы "+tfMoney(cost),12));if(tfCents(o.optDouble("price",0))<gross||tfCents(o.optDouble("expense",0))<cost)block.addView(muted("Проверь общий итог: он меньше суммы визитов.",12));}
+        block.addView(muted("В финансовых отчётах выручка учитывается при закрытии заказа. Дата заказа и напоминания не меняются автоматически.",11));
+    }
+    private void visitEditor4355(String account,int epoch,long id,String key,String visitId){
+        int index=expressIndex431(account,epoch,id,key);JSONObject current=orders.optJSONObject(index);if(!visitWrite4355(current)){toast("Заказ или права изменились");return;}
+        final String snapshot=current.toString();JSONArray rows=visitRows4355(current);JSONObject existing=null;for(int i=0;i<rows.length();i++){JSONObject v=rows.optJSONObject(i);if(v!=null&&visitId.equals(v.optString("id")))existing=v;}
+        if(!visitId.isEmpty()&&existing==null){toast("Визит недоступен");return;}if(visitId.isEmpty()&&rows.length()>=MagicMultiVisit4355.MAX_VISITS){toast("Не более 20 визитов на заказ");return;}
+        final boolean owner=cloudOwner48;final JSONObject old=existing==null?new JSONObject():existing;final String stableId=visitId.isEmpty()?UUID.randomUUID().toString():visitId;
+        LinearLayout form=vertical();form.setPadding(dp(16),dp(4),dp(16),dp(8));EditText date=field(form,"Дата и время",old.optString("date",rows.length()==0?current.optString("date",formatDate(new Date(),"dd.MM.yyyy HH:mm")):formatDate(new Date(),"dd.MM.yyyy HH:mm")));date.setFocusable(false);date.setOnClickListener(v->pickDate(date,true));
+        EditText work=field(form,"Цель визита / выполненные работы",old.optString("work"));work.setFilters(new InputFilter[]{new InputFilter.LengthFilter(200)});
+        String[] states={"Запланирован","Выполнен","Отменён"};Spinner state=new Spinner(this);ArrayAdapter<String> stateAdapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,states);state.setAdapter(stateAdapter);state.setSelection(Math.max(0,Arrays.asList(states).indexOf(old.optString("state"))));form.addView(state);
+        JSONObject prev=owner?visitAmounts4355(current,stableId):new JSONObject();EditText gross=owner?field(form,"Получено за этот визит, ₽",prev.has("gross")?MagicMultiVisit4355.format(prev.optLong("gross")):"0"):null;EditText cost=owner?field(form,"Расходы за этот визит, ₽",prev.has("cost")?MagicMultiVisit4355.format(prev.optLong("cost")):"0"):null;
+        if(owner){gross.setInputType(8194);cost.setInputType(8194);form.addView(muted("Суммы добавляются к общему итогу заказа; при исправлении учитывается только разница. Уже учтённые деньги повторно не вноси. Для запланированного визита оставь 0.",12));}
+        ScrollView scroll=new ScrollView(this);scroll.addView(form);AlertDialog dialog=dialog4().setTitle(visitId.isEmpty()?"Новый визит":"Изменить визит").setView(scroll).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",null).create();dialog.show();dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            int freshIndex=expressIndex431(account,epoch,id,key);JSONObject live=orders.optJSONObject(freshIndex);if(!visitWrite4355(live)||owner!=cloudOwner48||!snapshot.equals(live.toString())){dialog.dismiss();toast("Заказ обновился. Открой визит заново");return;}
+            try{String day=date.getText().toString(),description=work.getText().toString().trim(),status=String.valueOf(state.getSelectedItem());if(parseDate(day)==null||description.isEmpty()||description.length()>200){toast("Укажи дату и цель визита");return;}if("Запланирован".equals(status)&&!isActive(live.optString("status"))){toast("Для нового визита сначала верни заказ в работу");return;}JSONArray next=visitRows4355(live);JSONObject row=new JSONObject().put("id",stableId).put("date",day).put("work",description).put("state",status);boolean found=false;for(int j=0;j<next.length();j++){JSONObject x=next.optJSONObject(j);if(x!=null&&stableId.equals(x.optString("id"))){next.put(j,row);found=true;break;}}if(!found)next.put(row);String encoded=next.toString();if(next.length()>MagicMultiVisit4355.MAX_VISITS||encoded.length()>MagicMultiVisit4355.MAX_ENCODED){toast("Список визитов слишком большой");return;}
+                if(owner){long g=MagicMultiVisit4355.cents(gross.getText().toString()),c=MagicMultiVisit4355.cents(cost.getText().toString());if("Запланирован".equals(status)&&(g!=0||c!=0)){toast("Суммы можно внести после визита");return;}JSONObject changed=new JSONObject(live.toString()),all=changed.optJSONObject("visitMoney4355");if(all==null)all=new JSONObject();long nextGross=MagicMultiVisit4355.adjust(tfCents(live.optDouble("price",0)),prev.optLong("gross"),g),nextCost=MagicMultiVisit4355.adjust(tfCents(live.optDouble("expense",0)),prev.optLong("cost"),c);all.put(stableId,new JSONObject().put("gross",g).put("cost",c));changed.put("visitMoney4355",all).put("visits4355",encoded).put("price",nextGross/100.0).put("expense",nextCost/100.0).put("updatedAt",System.currentTimeMillis());if(!visitTotalValid4355(changed,nextGross/100.0,nextCost/100.0)){toast("Итог меньше уже учтённых сумм визитов");return;}if(g!=prev.optLong("gross"))changed.put("priceSpecified",true);orders.put(freshIndex,changed);try{save();}catch(Exception e){orders.put(freshIndex,live);throw e;}dialog.dismiss();render();toast("Визит сохранён");}
+                else if(saveTeamForm496(live.optString("cloudId49"),account,live.optLong("teamRevision494",-1),live.optString("teamOwner494"),live.optString("status"),live.optString("problem"),live.optString("notes"),new JSONObject(),encoded)){dialog.dismiss();}
+            }catch(Exception e){toast("Проверь суммы и общий итог заказа");}
+        });
+        if(!owner)teamDialogs493.add(dialog);dialog.setOnDismissListener(d->teamDialogs493.remove(dialog));
+        if(owner&&!visitId.isEmpty()){Button remove=secondary("Удалить визит",()->dialog4().setTitle("Удалить визит?").setMessage("Суммы этого визита будут вычтены из итога заказа. Если деньги получены или расход был фактически понесён, сохрани визит.").setNegativeButton("Отмена",null).setPositiveButton("Удалить",(d,w)->{
+            int pos=expressIndex431(account,epoch,id,key);JSONObject live=orders.optJSONObject(pos);if(!cloudOwner48||!visitWrite4355(live)||!snapshot.equals(live.toString())){dialog.dismiss();toast("Заказ обновился");return;}
+            try{JSONObject changed=new JSONObject(live.toString());JSONArray next=visitRows4355(changed);for(int j=0;j<next.length();j++){JSONObject item=next.optJSONObject(j);if(item!=null&&stableId.equals(item.optString("id"))){next.remove(j);break;}}JSONObject money=changed.optJSONObject("visitMoney4355");if(money!=null)money.remove(stableId);long g=MagicMultiVisit4355.adjust(tfCents(live.optDouble("price",0)),prev.optLong("gross"),0),c=MagicMultiVisit4355.adjust(tfCents(live.optDouble("expense",0)),prev.optLong("cost"),0);changed.put("visits4355",next.toString()).put("price",g/100.0).put("expense",c/100.0).put("updatedAt",System.currentTimeMillis());if(!visitTotalValid4355(changed,g/100.0,c/100.0)){toast("Сначала исправь общий итог");return;}orders.put(pos,changed);try{save();}catch(Exception e){orders.put(pos,live);throw e;}dialog.dismiss();render();}catch(Exception e){toast("Не удалось удалить визит");}
+        }).show());form.addView(remove);}
+
+    }
     private void renderOrder451(){
         JSONObject o=orders.optJSONObject(detailOrder451);if(o==null){closeOrder451();return;}
         editing=false;editorSave181=null;editorView181=null;editorTeamId181="";draftCapture=null;clearContactTarget();list41=null;mainScroll=null;
@@ -1832,6 +1883,7 @@ public class MainActivity extends Activity {
         if(!cloudOwner48){JSONObject q=teamEntry494(o.optString("cloudId49"));visit.addView(muted(teamState494(q),12));if(can48("ordersEdit")&&q!=null&&"rejected".equals(q.optString("state")))visit.addView(secondary("Открыть черновик",()->editTeam494(o.optString("cloudId49"))));}
         if(relayAllowed4314(o,account,epoch))visit.addView(secondary("Передать заявку",()->openRelay4314(account,epoch,orderId,key)));
         addClosure4243(visit,o,0,false);
+        visitSection4355(body,o,account,epoch,orderId,key);
         if(canFinish475(o)){
             boolean done="Выполнен".equals(status);int fg=done?BLUE:0xffffffff;LinearLayout finish=horizontal();
             compactDetailAction4330(finish,done?"Скорректировать работы":"Закрыть заказ",new NavIcon(8,fg),fg,done?studioSecondary423():0xff176b3a,()->quickFinish475(orderId));body.addView(finish);
@@ -1954,7 +2006,7 @@ public class MainActivity extends Activity {
         final Button commit=button(done?"Сохранить":"Закрыть заказ",()->{});
         // Existing reward policy is used for both roles; unknown or invalid amounts are not presented as zero.
         Runnable preview=()->{try{
-            if(workEditor!=null){workEditor.observePayment435();paymentMode.setVisibility(workEditor.hasWork()?View.VISIBLE:View.GONE);paymentMode.setText(workEditor.manualPayment435?"Авто":"✎");paymentMode.setTextSize(workEditor.manualPayment435?11:20);paymentMode.setContentDescription(workEditor.manualPayment435?"Рассчитать по работам":"Изменить полученную сумму");}
+            if(workEditor!=null){workEditor.observePayment435();paymentMode.setVisibility(workEditor.hasWork()&&!workEditor.multiVisit4355?View.VISIBLE:View.GONE);paymentMode.setText(workEditor.manualPayment435?"Авто":"✎");paymentMode.setTextSize(workEditor.manualPayment435?11:20);paymentMode.setContentDescription(workEditor.manualPayment435?"Рассчитать по работам":"Изменить полученную сумму");}
             boolean valid=workEditor==null||!workEditor.pending;
             double v;if(!valid)v=Double.NaN;else if(master){boolean changed=!price.getText().toString().equals(baseline[0])||!expense.getText().toString().equals(baseline[1]);v=changed?calculatedReward498(old,price.length()==0?Double.NaN:number(price),expense.length()==0?Double.NaN:number(expense)):balanceValue497(old,"reward");}else v=price.getText().toString().trim().isEmpty()||expense.getText().toString().trim().isEmpty()?Double.NaN:number(price)-number(expense);
             result.setText(master&&!rewardRead?"Скрыто":balanceMoney497(v));result.setTextColor(Double.isNaN(v)?MUTED:v<0?RED:GREEN);
@@ -1963,6 +2015,7 @@ public class MainActivity extends Activity {
         }catch(Exception e){result.setText("—");result.setTextColor(MUTED);commit.setText(done?"Сохранить":"Закрыть заказ");}};
         TextWatcher watch=new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){preview.run();}public void afterTextChanged(Editable e){}};
         price.addTextChangedListener(watch);expense.addTextChangedListener(watch);if(workEditor!=null){workEditor.onRowsChanged=preview;notes.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){if(workEditor.pending){workEditor.apply(false);preview.run();}}public void afterTextChanged(Editable e){}});paymentMode.setOnClickListener(v->{if(!dialogLive.getAsBoolean()||!workEditor.allowed())return;workEditor.togglePayment435();preview.run();if(workEditor.manualPayment435){price.requestFocus();price.setSelection(price.length());}});}preview.run();
+        if(visitRows4355(old).length()>0)panel.addView(muted("Укажи общие полученные деньги и расходы за все визиты. Не добавляй уже учтённые суммы повторно.",12));
         if(done)panel.addView(muted("Дата закрытия и сохранённая ставка не изменятся.",11));
         final TextView draftHint=muted("Черновик сохранён · удалить ›",12);draftHint.setTextColor(BLUE);draftHint.setMinHeight(dp(32));draftHint.setGravity(Gravity.CENTER_VERTICAL);draftHint.setVisibility(View.GONE);header.addView(draftHint);
         final boolean[] draftDisabled={false};
@@ -2004,7 +2057,7 @@ public class MainActivity extends Activity {
                     for(int i=0;i<fields.length;i++){String raw=fields[i].getText().toString().trim();if(write[i]&&!raw.isEmpty()){long cents=tfInputCents496(raw);if(baseline[i].isEmpty()||cents!=tfInputCents496(baseline[i]))patch.put(TF_EDIT_FIELDS496[i],cents);}}
                     saving[0]=true;captureFinish.run();detailOrder451=current;if(saveTeamForm496(teamId,account,rev,owner,"Выполнен",latest.optString("problem"),workText,patch)){draftDisabled[0]=true;draftPrefs.edit().remove(draftKey).commit();dialog.dismiss();}else saving[0]=false;
                 }else{
-                    double gross=number(price),cost=number(expense);JSONObject changed=new JSONObject(latest.toString());
+                    double gross=number(price),cost=number(expense);if(!visitTotalValid4355(latest,gross,cost)){toast("Итог меньше уже учтённых сумм визитов. Сначала исправь визиты.");return;}JSONObject changed=new JSONObject(latest.toString());
                     changed.put("price",gross);changed.put("priceSpecified",true);changed.put("expense",cost);changed.put("notes",workText);changed.remove("workDraft4222");
                     recordStatus(changed,"Выполнен");changed.put("updatedAt",System.currentTimeMillis());
                     saving[0]=true;orders.put(current,changed);try{save();}catch(Exception e){orders.put(current,latest);throw e;}
@@ -3071,6 +3124,7 @@ public class MainActivity extends Activity {
         // Hiding the phone in Design Studio must not hide the independent Relay action.
         if(!studioCard4317("phone")&&canRelay){FrameLayout share=cleanAction4318(new RelayIcon4314(2,BLUE),"Передать заявку",()->expressRun431(account,epoch,id,key,selection,(i,current)->openRelay4314(account,epoch,id,key)),true);meta.addView(share,new LinearLayout.LayoutParams(dp(48),dp(48)));}
         LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,-2);mp.topMargin=dp(2);mp.bottomMargin=0;c.addView(meta,mp);addConfirm4336(c,o,false);addChanges4338(c,o,false);
+        String visitSummary=visitSummary4355(o);if(!visitSummary.isEmpty()){TextView vt=compactText437(visitSummary,12,true);vt.setTextColor(BLUE);vt.setOnClickListener(open);c.addView(vt);}
         long stale=staleDays(o);if(stale>=3){TextView warn=text("Без изменений: "+stale+" дн.",12,false);warn.setTextColor(attentionColor44(stale));c.addView(warn);}
         double net=balanceRight497("reward")?balanceValue497(o,"reward"):Double.NaN,cost=balanceRight497("cost")?balanceValue497(o,"cost"):Double.NaN;
         boolean showNet=MagicExpress431.showAmount(net),showCost=MagicExpress431.showCost(cost,showNet,completed458(o));
@@ -3563,7 +3617,7 @@ public class MainActivity extends Activity {
         ArrayList<String> appliedLines=new ArrayList<>();
         boolean pending, applied, ready;
         final TextView info;
-        final boolean compact476;
+        final boolean compact476,multiVisit4355;
         LinearLayout quickActions435;
         boolean manualPayment435,paymentChoice435,rowsEdited435;
         String initialNotes435="",initialFree435="",workSum435="0";
@@ -3571,7 +3625,7 @@ public class MainActivity extends Activity {
         Runnable onRowsChanged;
         WorkFinance4222(LinearLayout parent,EditText price,EditText notes,boolean master,int index,JSONObject old){this(parent,price,notes,master,index,old,false);}
         WorkFinance4222(LinearLayout parent,EditText price,EditText notes,boolean master,int index,JSONObject old,boolean compact476){
-            this.compact476=compact476;this.price=price;this.notes=notes;this.master=master;this.orderIndex=index;
+            this.compact476=compact476;this.multiVisit4355=index>=0&&visitRows4355(old).length()>0;this.price=price;this.notes=notes;this.master=master;this.orderIndex=index;
             LinearLayout section=vertical();parent.addView(section,0,new LinearLayout.LayoutParams(-1,-2));
             TextView title=text(compact476?"Выполненные работы":"Работы и стоимость",15,true);title.setTextColor(accent455(3));section.addView(title);
             info=muted(compact476?"Сумма работ · 0 ₽":"Добавьте работы с ценами. Список и сумма заполняются автоматически.",12);if(!compact476)section.addView(info);
@@ -3592,8 +3646,8 @@ public class MainActivity extends Activity {
             if(compact476){add.setTextSize(13);add.setMinHeight(dp(44));add.setMinimumHeight(dp(44));add.setPadding(dp(6),0,dp(6),0);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,-2);ap.topMargin=dp(3);quickActions435=horizontal();quickActions435.setGravity(Gravity.CENTER_VERTICAL);section.addView(quickActions435,ap);quickActions435.addView(add,new LinearLayout.LayoutParams(0,dp(44),1));line454(section);info.setTextSize(14);info.setTextColor(DARK);section.addView(info);
                 initialNotes435=notes.getText().toString();initialLines435.addAll(appliedLines);initialFree435=MagicFinish435.freeText(initialNotes435,initialLines435);notes.setText(initialFree435);
                 try{workSum435=OrderWorkLines4222.build(OrderWorkLines4222.parse(initialNotes435)).total;}catch(IllegalArgumentException ignored){pending=true;}
-                manualPayment435=hasWork()&&MagicFinish435.keepManual(price.getText().toString(),workSum435,master);
-                if(!master&&hasWork()&&!pending&&price.length()==0)price.setText(workSum435);
+                manualPayment435=multiVisit4355||hasWork()&&MagicFinish435.keepManual(price.getText().toString(),workSum435,master);
+                if(!multiVisit4355&&!master&&hasWork()&&!pending&&price.length()==0)price.setText(workSum435);
                 showSum435();
             }
             else section.addView(add);
@@ -3603,15 +3657,16 @@ public class MainActivity extends Activity {
         boolean blank(EditText[] pair){return pair[0].getText().toString().trim().isEmpty()&&pair[1].getText().toString().trim().isEmpty();}
         boolean hasWork(){for(EditText[] pair:fields)if(!blank(pair))return true;return false;}
         void ensureFirstRow(){if(fields.isEmpty())addRow("","");}
-        void lockTotal(){boolean enabled=allowed()&&(!hasWork()||(compact476&&manualPayment435));price.setEnabled(enabled);price.setFocusable(enabled);price.setFocusableInTouchMode(enabled);price.setClickable(enabled);price.setAlpha(enabled?1f:.8f);}
+        void lockTotal(){boolean enabled=allowed()&&(multiVisit4355||!hasWork()||(compact476&&manualPayment435));price.setEnabled(enabled);price.setFocusable(enabled);price.setFocusableInTouchMode(enabled);price.setClickable(enabled);price.setAlpha(enabled?1f:.8f);}
         void showSum435(){if(compact476){info.setText(pending?"Заполните название и цену каждой работы":"Сумма работ · "+money(Double.parseDouble(workSum435)));info.setTextColor(pending?RED:DARK);}}
         void observePayment435(){
-            if(!compact476||!master||rowsEdited435||paymentChoice435||!hasWork())return;
+            if(multiVisit4355||!compact476||!master||rowsEdited435||paymentChoice435||!hasWork())return;
             if(price.hasFocus()){paymentChoice435=true;return;}
             boolean manual=MagicFinish435.keepManual(price.getText().toString(),workSum435,master);
             if(manualPayment435!=manual){manualPayment435=manual;lockTotal();}
         }
         void togglePayment435(){
+            if(multiVisit4355){toast("Для заказа с визитами укажи общий итог вручную");return;}
             if(!compact476||!allowed()||!hasWork())return;
             paymentChoice435=true;manualPayment435=!manualPayment435;lockTotal();
             if(!manualPayment435){pending=true;apply(true);}else if(price.length()==0&&!pending)price.setText(workSum435);
@@ -3632,7 +3687,7 @@ public class MainActivity extends Activity {
             TextWatcher w=new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){changed();}public void afterTextChanged(Editable e){}};
             work.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){
                 // If a manual total already exists, transfer it to the first named service.
-                if(ready&&!compact476&&allowed()&&!applied&&appliedLines.isEmpty()&&fields.size()==1&&cost.length()==0&&!s.toString().trim().isEmpty()&&price.length()>0){
+                if(ready&&!multiVisit4355&&!compact476&&allowed()&&!applied&&appliedLines.isEmpty()&&fields.size()==1&&cost.length()==0&&!s.toString().trim().isEmpty()&&price.length()>0){
                     ready=false;try{cost.setText(price.getText().toString().trim());}finally{ready=true;}
                 }
                 changed();
@@ -3654,12 +3709,12 @@ public class MainActivity extends Activity {
                 String next=compact476?MagicFinish435.notes(initialNotes435,initialFree435,initialLines435,notes.getText().toString(),result.lines):OrderWorkLines4222.merge(notes.getText().toString(),appliedLines,result.lines);
                 if(next.length()>TEAM_TEXT494)throw new IllegalArgumentException("Слишком длинный список работ");
                 appliedLines=new ArrayList<>(result.lines);pending=false;applied=!result.lines.isEmpty();
-                if(compact476){workSum435=result.total;showSum435();if(!manualPayment435&&!price.getText().toString().equals(result.total))price.setText(result.total);}
-                else{if(!notes.getText().toString().equals(next))notes.setText(next);if(!price.getText().toString().equals(result.total))price.setText(result.total);info.setText("Всего работ: "+items.size()+" · "+money(Double.parseDouble(result.total)));}lockTotal();
+                if(compact476){workSum435=result.total;showSum435();if(!multiVisit4355&&!manualPayment435&&!price.getText().toString().equals(result.total))price.setText(result.total);}
+                else{if(!notes.getText().toString().equals(next))notes.setText(next);if(!multiVisit4355&&!price.getText().toString().equals(result.total))price.setText(result.total);info.setText("Всего работ: "+items.size()+" · "+money(Double.parseDouble(result.total))+(multiVisit4355?" · итог вручную":""));}lockTotal();
                 if(!compact476&&draftCapture!=null)draftCapture.run();return true;
             }catch(IllegalArgumentException e){if(compact476)showSum435();else info.setText("Заполните название и корректную цену каждой работы");if(showError)toast("Заполни название и цену каждой работы");return false;}
         }
-        void restore4336(JSONArray raw,boolean manual){ready=false;rows.removeAllViews();fields.clear();for(int i=0;i<raw.length();i++){JSONObject item=raw.optJSONObject(i);if(item!=null)addRow(item.optString("name"),item.optString("amount"));}ensureFirstRow();manualPayment435=manual;paymentChoice435=true;rowsEdited435=true;pending=true;ready=true;apply(false);lockTotal();}
+        void restore4336(JSONArray raw,boolean manual){ready=false;rows.removeAllViews();fields.clear();for(int i=0;i<raw.length();i++){JSONObject item=raw.optJSONObject(i);if(item!=null)addRow(item.optString("name"),item.optString("amount"));}ensureFirstRow();manualPayment435=multiVisit4355||manual;paymentChoice435=true;rowsEdited435=true;pending=true;ready=true;apply(false);lockTotal();}
         JSONArray draft(){return pending?rawRows4336():null;}
         JSONArray rawRows4336(){JSONArray a=new JSONArray();for(EditText[] pair:fields){JSONObject j=new JSONObject();try{j.put("name",pair[0].getText().toString());j.put("amount",pair[1].getText().toString());a.put(j);}catch(Exception ignored){}}return a;}
         // Manual notes remain editable. Re-read formatted rows when reopening the finance panel.
@@ -4303,6 +4358,7 @@ public class MainActivity extends Activity {
         expense.addTextChangedListener(watcher);
         updateProfit.run();
 
+        if(visitRows4355(old).length()>0)financeCard.addView(muted("Стоимость и расходы — общий итог всех визитов, без повторного учёта.",12));
         LinearLayout extraCard = orderCard;
 
         EditText notes=orderField4221(extraCard,"Список проделанных работ",old.optString("notes"),true);
@@ -4373,7 +4429,7 @@ public class MainActivity extends Activity {
             try {
                 JSONObject o = new JSONObject(old.toString());
                 // Дублирование создаёт НОВЫЙ облачный документ, а не заменяет оригинал.
-                if(index<0){o.remove("cloudId49");o.remove("assignedUid493");o.remove("assignedName493");o.remove("tfReceiptCents496");o.remove("tfReceiptMaster496");}
+                if(index<0){o.remove("visits4355");o.remove("visitMoney4355");o.remove("cloudId49");o.remove("assignedUid493");o.remove("assignedName493");o.remove("tfReceiptCents496");o.remove("tfReceiptMaster496");}
 
                 o.put("assignedUid493",assignment4981[0]);o.put("assignedName493",assignment4981[0].isEmpty()?"":assignment4981[0].equals(uid48)?"Я сам":assignment4981[1]);
                 o.put("name", name.getText().toString().trim());
@@ -4389,6 +4445,7 @@ public class MainActivity extends Activity {
                 recordStatus(o, status.getSelectedItem().toString());
                 if (refused(o)) { o.put("refusalReason",refusalReason.getSelectedItem().toString()); o.put("refusalComment",refusalComment.getText().toString()); o.put("refusalPaid",number(refusalPaid)); }
                 o.put("source", source.getSelectedItem().toString());
+                if(index>=0&&!visitTotalValid4355(old,number(price),number(expense))){toast("Итог меньше уже учтённых сумм визитов. Сначала исправь визиты.");return;}
                 o.put("price", number(price));
                 o.put("priceSpecified", !price.getText().toString().trim().isEmpty());
                 o.put("expense", number(expense));
@@ -5639,7 +5696,7 @@ public class MainActivity extends Activity {
         JSONObject original=orders.optJSONObject(index); if(original==null)return;
         try {
             duplicateDraft=new JSONObject(original.toString());
-            duplicateDraft.remove("id"); duplicateDraft.remove("createdAt"); duplicateDraft.remove("updatedAt"); duplicateDraft.remove("completedAt"); duplicateDraft.remove("refusalReason"); duplicateDraft.remove("refusalComment"); duplicateDraft.remove("refusalPaid");
+            duplicateDraft.remove("visits4355");duplicateDraft.remove("visitMoney4355");duplicateDraft.remove("id"); duplicateDraft.remove("createdAt"); duplicateDraft.remove("updatedAt"); duplicateDraft.remove("completedAt"); duplicateDraft.remove("refusalReason"); duplicateDraft.remove("refusalComment"); duplicateDraft.remove("refusalPaid");
             duplicateDraft.put("date",formatDate(new Date(),"dd.MM.yyyy HH:mm"));
             duplicateDraft.put("status","Новый"); duplicateDraft.put("expense",0); duplicateDraft.put("warranty", ""); duplicateDraft.remove("scheduledDate"); duplicateDraft.remove("warrantyTerm37");duplicateDraft.remove("warrantyUnit37");duplicateDraft.remove("warrantyParent37");duplicateDraft.remove("calc37");
             editOrder(-1);
@@ -6587,6 +6644,7 @@ public class MainActivity extends Activity {
                 try{
                     String prior=existing.exists()?existing.getString("teamUid"):null;
                     JSONObject order=payload==null?null:new JSONObject(payload);
+                    if(order!=null&&order.has("visitMoney4355")){data.put("visitGrossMin4355",visitTotal4355(order,"gross"));data.put("visitCostMin4355",visitTotal4355(order,"cost"));}
                     String next=order==null||deleted401(order)?"":order.optString("assignedUid493","");
                     if(account.equals(next))next="";
                     boolean notifyMaster=!next.isEmpty()&&pushMaster4312(tx,next);
@@ -6641,6 +6699,7 @@ public class MainActivity extends Activity {
         Map<String,Object> out=new HashMap<>();
         // Explicit allowlist. Do not copy financial fields, calculator, refusal payment or internal metadata.
         for(String k:new String[]{"cloudId49","name","phone","address","type","device","problem","date","status","notes"})out.put(k,order.optString(k,""));
+        if(order.has("visits4355"))out.put("visits4355",order.optString("visits4355","[]"));
         out.put("legacyId",order.getLong("id"));out.put("createdAtLocal",order.optLong("createdAt",0));out.put("completedAtLocal",order.optLong("completedAt",0));
         out.put("ownerUid",owner);out.put("revision",revision);out.put("updatedAt",FieldValue.serverTimestamp());
         return out;
@@ -6725,6 +6784,7 @@ public class MainActivity extends Activity {
         String status=patch.getString("status");
         if(!status.equals(order.optString("status"))){recordStatus(order,status);if("Выполнен".equals(status))order.put("completedAt",patch.getLong("changedAtLocal"));}
         order.put("problem",patch.getString("problem"));order.put("notes",patch.getString("notes"));
+        if(patch.has("visits4355"))order.put("visits4355",patch.getString("visits4355"));
     }
     private String teamState494(JSONObject q){if(q==null)return "Назначено вам";switch(q.optString("state")){case "rejected":return "Изменения не приняты. Откройте черновик и проверьте актуальные данные.";case "accepted":return "Сохранено в Firebase · обновляем карточку";case "sent":return "Перенос сохранённой правки в Live Sync";case "sending":return "Синхронизация с Firebase…";default:return !q.optBoolean("direct497")&&(q.has("priceCents496")||q.has("costCents496"))?"Финансовая правка в очереди":"Изменения сохранены · ожидают отправки";}}
     
@@ -6737,7 +6797,8 @@ public class MainActivity extends Activity {
     private void editTeam494(String id){
         int index=teamIndex494(id);if(index>=0)editOrder(index,null);
     }
-    private boolean saveTeamForm496(String id,String account,long rev,String owner,String s,String p,String n,JSONObject fin){
+    private boolean saveTeamForm496(String id,String account,long rev,String owner,String s,String p,String n,JSONObject fin){return saveTeamForm496(id,account,rev,owner,s,p,n,fin,null);}
+    private boolean saveTeamForm496(String id,String account,long rev,String owner,String s,String p,String n,JSONObject fin,String visits4355){
         if(!account.equals(uid48)||!can48("ordersEdit")||cloudOwner48){hideKeyboard();render();return false;}
             if(p.length()>TEAM_TEXT494||n.length()>TEAM_TEXT494){toast("Слишком длинный текст (до 16000 символов в поле)");return false;}
             try{
@@ -6745,10 +6806,16 @@ public class MainActivity extends Activity {
                 JSONObject queue=teamQueue494();JSONObject prior=queue.optJSONObject(id);if(prior!=null&&!"rejected".equals(prior.optString("state"))&&!"queued".equals(prior.optString("state"))){toast(teamState494(prior));nextTeamPoll494=0;pumpMaster494();return false;}
                 if(!allowedFields495(cloudRights48,prior!=null?prior.optString("baseStatus",live.optString("status")):live.optString("status"),prior!=null?prior.optString("baseProblem",live.optString("problem")):live.optString("problem"),prior!=null?prior.optString("baseNotes",live.optString("notes")):live.optString("notes"),s,p,n)){toast("Права изменились: открой заявку заново");return false;}
                 if(!validStatus494(prior!=null&&"queued".equals(prior.optString("state"))?prior.optString("baseStatus"):live.optString("status"),s)){toast("Этот статус меняет владелец");return false;}
+                if(visits4355!=null&&!right495("editNotes495")){toast("Нет права редактирования визитов");return false;}
                 JSONObject patch=new JSONObject();patch.put("requestId",account+"_"+UUID.randomUUID());patch.put("ownerUid",owner);patch.put("baseRevision",rev);patch.put("status",s);patch.put("problem",p);patch.put("notes",n);long changedAt499=System.currentTimeMillis();if(prior!=null&&"queued".equals(prior.optString("state"))&&"Выполнен".equals(s)&&"Выполнен".equals(prior.optString("status"))&&!"Выполнен".equals(prior.optString("baseStatus")))changedAt499=prior.optLong("changedAtLocal",changedAt499);patch.put("changedAtLocal",changedAt499);patch.put("state","queued");patch.put("direct497",true);for(String k:TF_EDIT_FIELDS496){if(fin.has(k))patch.put(k,fin.getLong(k));else if(prior!=null&&"queued".equals(prior.optString("state"))&&prior.has(k))patch.put(k,prior.getLong(k));}
                 // Preserve base values for rollback if the owner rejects the edit.
                 patch.put("baseStatus",live.optString("status"));patch.put("baseProblem",live.optString("problem"));patch.put("baseNotes",live.optString("notes"));patch.put("baseCompletedAt",live.optLong("completedAt",0));
                 if(prior!=null&&"queued".equals(prior.optString("state"))){for(String k:new String[]{"baseStatus","baseProblem","baseNotes","baseCompletedAt"})patch.put(k,prior.get(k));}
+                if(visits4355!=null||(prior!=null&&"queued".equals(prior.optString("state"))&&prior.has("visits4355"))){
+                    if(!right495("editNotes495")){toast("Права на визиты изменились");return false;}
+                    patch.put("visits4355",visits4355!=null?visits4355:prior.getString("visits4355"));
+                    patch.put("baseVisits4355",prior!=null&&"queued".equals(prior.optString("state"))&&prior.has("baseVisits4355")?prior.getString("baseVisits4355"):live.optString("visits4355","[]"));
+                }
                 JSONArray updated=new JSONArray(orders.toString());overlayTeam494(updated.getJSONObject(current),patch);queue.put(id,patch);
                 if(!prefs().edit().putString("orders",updated.toString()).putString(TEAM_QUEUE494,queue.toString()).commit())throw new IOException("Не удалось сохранить очередь");
                 orders=updated;groups4=null;invalidate473();hideKeyboard();render();toast("Правка сохранена на телефоне");nextTeamPoll494=0;pumpMaster494();return true;
@@ -6757,6 +6824,7 @@ public class MainActivity extends Activity {
     private void restoreTeamBase494(JSONObject o,JSONObject patch) throws JSONException{
         if(o.optLong("teamRevision494",-1)!=patch.optLong("baseRevision",-2))return;
         o.put("status",patch.getString("baseStatus"));o.put("problem",patch.getString("baseProblem"));o.put("notes",patch.getString("baseNotes"));
+        if(patch.has("baseVisits4355"))o.put("visits4355",patch.getString("baseVisits4355"));
         long done=patch.optLong("baseCompletedAt",0);if(done>0)o.put("completedAt",done);else o.remove("completedAt");
     }
     private boolean masterCurrent494(String account,int epoch){return !isDestroyed()&&cloudAllowed48&&!cloudOwner48&&account.equals(uid48)&&teamEpoch494==epoch&&localReady48;}
@@ -6779,6 +6847,7 @@ public class MainActivity extends Activity {
     // 4.9.7.1: private JSON is untouched by masters. Rules validate the atomic overlay
     // against the assigned projection. The owner merges it on every server snapshot.
     private void applyLive497(JSONObject o,DocumentSnapshot doc) throws JSONException {
+        String visitPatch4355=doc.getString("visits4355");if(visitPatch4355!=null)o.put("visits4355",visitPatch4355);
         Long price=doc.getLong("priceCents496"),cost=doc.getLong("costCents496");
         if(price!=null){o.put("price",price/100.0);o.put("priceSpecified",true);}if(cost!=null)o.put("expense",cost/100.0);
         Object raw=doc.get("live497");if(!(raw instanceof Map))return;
@@ -6809,6 +6878,7 @@ public class MainActivity extends Activity {
             Map<String,Object> shared=new HashMap<>();shared.put("status",status);shared.put("problem",problem);shared.put("notes",notes);shared.put("completedAtLocal",done);shared.put("liveRequest497",rid);shared.put("priceRevision497",priceRev==null?base:priceRev);shared.put("revision",base+1);shared.put("updatedAt",FieldValue.serverTimestamp());
             Map<String,Object> hidden=new HashMap<>();hidden.put("live497",overlay);hidden.put("revision",base+1);hidden.put("updatedAt",FieldValue.serverTimestamp());
             shared.put("costRevision498",costRev==null?(priceRev==null?base:priceRev):costRev);
+            if(p.has("visits4355")){String encoded=p.optString("visits4355");shared.put("visits4355",encoded);hidden.put("visits4355",encoded);}
             Map<String,Object> history=historyBase410(account,base+1,"master");
             history.put("statusBefore",before);history.put("statusAfter",status);
             history.put("problemChanged",!Objects.equals(problem,doc.getString("problem")));
@@ -6925,9 +6995,11 @@ public class MainActivity extends Activity {
                 long stamp=Math.min(changed,created.toDate().getTime());if(!status.equals(o.optString("status"))){recordStatus(o,status);if("Выполнен".equals(status))o.put("completedAt",stamp);}
                 o.put("problem",problem);o.put("notes",notes);
                 if(edit.contains("receiptCents496")){rejectRequest494(tx,request,"invalid");return false;}Map<String,Boolean> fr=rights493(lic);for(int j=0;j<TF_EDIT_FIELDS496.length;j++){String k=TF_EDIT_FIELDS496[j];if(!edit.contains(k))continue;Long v=edit.getLong(k);if(!Boolean.TRUE.equals(fr.get(TF_EDIT_RIGHTS496[j]))||v==null||v<0||v>100000000000000L){rejectRequest494(tx,request,"access");return false;}if(j==0){if(refused(o)){rejectRequest494(tx,request,"invalid");return false;}o.put("price",v/100.0);o.put("priceSpecified",true);}else o.put("expense",v/100.0);}
+                if(!visitTotalValid4355(o,o.optDouble("price",0),o.optDouble("expense",0))){rejectRequest494(tx,request,"invalid");return false;}
                 o.put("updatedAt",Math.max(o.optLong("updatedAt",0),stamp));String payload=o.toString();if(payload.getBytes("UTF-8").length>900000){rejectRequest494(tx,request,"size");return false;}
                 JSONArray validate=new JSONArray();validate.put(o);validateBackup(validate);
-                next=base+1;data=new HashMap<>();data.put("json",payload);data.put("revision",next);data.put("updatedAt",FieldValue.serverTimestamp());data.put("live497",FieldValue.delete());data.put("priceCents496",FieldValue.delete());data.put("costCents496",FieldValue.delete());
+                next=base+1;data=new HashMap<>();data.put("json",payload);data.put("revision",next);data.put("updatedAt",FieldValue.serverTimestamp());data.put("live497",FieldValue.delete());data.put("visits4355",FieldValue.delete());data.put("priceCents496",FieldValue.delete());data.put("costCents496",FieldValue.delete());
+                if(o.has("visitMoney4355")){data.put("visitGrossMin4355",visitTotal4355(o,"gross"));data.put("visitCostMin4355",visitTotal4355(o,"cost"));}
                 projected=projection493(o,account,next);
                 Map<String,Object> history=ownerHistory410(beforeHistory,o,master,next);
                 if(history!=null)tx.set(historyRef410(privateOrder).document("legacy_"+next),history);
@@ -6978,6 +7050,7 @@ public class MainActivity extends Activity {
             JSONObject previousChanges=changes4338(),nextChanges=new JSONObject();JSONArray incoming=new JSONArray();HashSet<Long> ids=new HashSet<>();HashSet<String> assignedIds=new HashSet<>();long max=0;JSONObject queue=teamQueue494();
             for(DocumentSnapshot doc:deferredTeam493.getDocuments()){
                 JSONObject o=new JSONObject();for(String k:new String[]{"cloudId49","name","phone","address","type","device","problem","date","status","notes"}){String v=doc.getString(k);o.put(k,v==null?"":v);}
+                String visits=doc.getString("visits4355");if(visits!=null)o.put("visits4355",visits);
                 Long id=doc.getLong("legacyId");if(id==null||id<=0||id==Long.MAX_VALUE||!ids.add(id)||!doc.getId().equals(o.optString("cloudId49")))throw new IOException("Некорректный ID заявки");
                 o.put("id",id);max=Math.max(max,id);o.put("price",0);o.put("expense",0);o.put("priceSpecified",false);
                 Long created=doc.getLong("createdAtLocal"),done=doc.getLong("completedAtLocal");if(created!=null&&created>0)o.put("createdAt",created);if(done!=null&&done>0)o.put("completedAt",done);
@@ -7205,7 +7278,7 @@ public class MainActivity extends Activity {
                 if(cloudId.isEmpty()){cloudId=UUID.randomUUID().toString();item.put("cloudId49",cloudId);changed=true;}
                 long localId=item.optLong("id");largestOrder[0]=Math.max(largestOrder[0],localId);
                 if(item.toString().getBytes("UTF-8").length>900000)throw new IOException("Заказ превышает лимит Firestore");
-                Map<String,Object> map=new HashMap<>();map.put("json",item.toString());map.put("legacyId",localId);
+                Map<String,Object> map=new HashMap<>();map.put("json",item.toString());map.put("legacyId",localId);if(item.has("visitMoney4355")){map.put("visitGrossMin4355",visitTotal4355(item,"gross"));map.put("visitCostMin4355",visitTotal4355(item,"cost"));}
                 map.put("updatedAt",FieldValue.serverTimestamp());map.put("schema",1);
                 items.add(new ImportItem49(base.collection("orders").document(cloudId),map));
             }

@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 214" in config and "versionName '4.35.4'" in config
+assert "versionCode 215" in config and "versionName '4.35.5'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -98,7 +98,7 @@ assert finish.count('card(panel)') == 2 and 'LinearLayout summary=card(panel)' n
 for snippet in ('workEditor.finishNotes435()', 'workEditor.togglePayment435()', 'startVoice43(notes)', 'saveTeamForm496(teamId,account,rev,owner,"Выполнен"', 'recordStatus(changed,"Выполнен")', 'snapshot.equals(latest.toString())', 'rewardRead!=balanceRight497("reward")', 'tfPrepareInput496(price', 'shell.addView(footer)'):
     assert snippet in finish, snippet
 assert 'master&&!rewardRead?"Скрыто"' in finish
-assert 'if(!manualPayment435&&!price.getText().toString().equals(result.total))' in main
+assert 'if(!multiVisit4355&&!manualPayment435&&!price.getText().toString().equals(result.total))' in main
 print('Finish Pro structural checks passed: two cards, manual payment, voice, unchanged permission/save pipeline, fixed footer.')
 # Smart Cards: visible phones on all statuses, collapsed works, same access paths.
 assert 'phones.get(0)' in express and 'phone.addView(call' in express and 'phone.addView(copy' in express
@@ -571,3 +571,13 @@ assert 'if(canMeta){service.setFocusable(true);executor.setFocusable(true)' in e
 visual=main.split('private void businessHeader4354(',1)[1].split('private void expressList431(',1)[0]
 assert 'setOnClickListener' not in visual and 'prefs()' not in visual and 'db48' not in visual
 print('Business Dashboard: shared themed card headers, separate type/executor and finance tiles, existing guarded actions and independent dates.')
+
+# MultiVisit: visits follow the existing account-scoped revision queue; money stays private.
+assert 'visitSection4355(body,o,account,epoch,orderId,key)' in main
+assert 'visitSummary4355(o)' in main
+projection=main.split('private Map<String,Object> projection493(',1)[1].split('private void chooseType433',1)[0]
+assert 'visits4355' in projection and 'visitMoney4355' not in projection
+assert 'hidden.put("visits4355",encoded)' in main and 'shared.put("visits4355",encoded)' in main
+assert 'baseVisits4355' in main and 'MagicMultiVisit4355.adjust' in main
+assert 'duplicateDraft.remove("visits4355")' in main
+print('Magic MultiVisit: read/write paths, role-gated schedule, private amounts and duplication guard checked.')
