@@ -14,11 +14,13 @@ final class UpdateArchive4161 {
             if(total==0)throw new IOException("Пустой файл обновления");
         }
     }
-    static File prepare(InputStream input,File dir)throws IOException {
+    static File prepare(InputStream input,File dir)throws IOException {return prepare(input,dir,index->{});}
+    static File prepare(InputStream input,File dir,java.util.function.IntConsumer stage)throws IOException {
         File incoming=File.createTempFile("import-",".apk",dir),result=null;
         boolean keepIncoming=false,success=false;
         try{
-            copyBounded(input,incoming,MAX_INPUT);
+            stage.accept(0);copyBounded(input,incoming,MAX_INPUT);
+            stage.accept(1);
             try(ZipFile zip=new ZipFile(incoming)){
                 if(zip.size()>20000)throw new IOException("Слишком много файлов в архиве");
                 ZipEntry manifest=zip.getEntry("AndroidManifest.xml");
@@ -36,7 +38,7 @@ final class UpdateArchive4161 {
                 }
                 if(apk==null)throw new IOException("В ZIP нет APK. Выберите артефакт сборки GitHub Actions, а не архив исходников");
                 if(apk.getSize()>MAX_APK)throw new IOException("Максимальный размер APK — 64 МиБ");
-                result=File.createTempFile("publish-",".apk",dir);
+                stage.accept(2);result=File.createTempFile("publish-",".apk",dir);
                 CRC32 crc=new CRC32();
                 try(CheckedInputStream in=new CheckedInputStream(zip.getInputStream(apk),crc)){copyBounded(in,result,MAX_APK);}
                 if(apk.getCrc()!=-1&&crc.getValue()!=apk.getCrc())throw new IOException("Контрольная сумма APK в ZIP не совпадает");

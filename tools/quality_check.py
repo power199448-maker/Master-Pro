@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 215" in config and "versionName '4.35.5'" in config
+assert "versionCode 216" in config and "versionName '4.35.6'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -581,3 +581,17 @@ assert 'hidden.put("visits4355",encoded)' in main and 'shared.put("visits4355",e
 assert 'baseVisits4355' in main and 'MagicMultiVisit4355.adjust' in main
 assert 'duplicateDraft.remove("visits4355")' in main
 print('Magic MultiVisit: read/write paths, role-gated schedule, private amounts and duplication guard checked.')
+
+# Update Ultra: real byte counts, actual verification and extraction phases; no artificial delay.
+update=(app/'src/main/java/com/masterpro/app/MagicUpdate416.java').read_text()
+archive=(app/'src/main/java/com/masterpro/app/UpdateArchive4161.java').read_text()
+progress=(app/'src/main/java/com/masterpro/app/MagicUpdatePanel4356.java').read_text()
+download=update.split('File download(',1)[1].split('// Share only',1)[0]
+assert 'progress.stage(0,offset,m.size)' in download and 'out.write(bytes);progress.stage(0,Math.min(m.size,(long)(i+1)*CHUNK),m.size)' in download
+assert download.index('progress.stage(1,0,0)')<download.index('!hash(f).equals(m.sha)')<download.index('PackageInfo p=verify(f)')<download.index('progress.stage(2,0,0)')<download.index('!f.renameTo(ready)')<download.index('progress.stage(3,0,0)')
+assert 'signers(p).equals(signers(own))' in update and 'verify(f);Uri uri=FileProvider' in update
+assert archive.index('stage.accept(2)')>archive.index('if(manifest!=null&&!manifest.isDirectory())')
+assert 'if(updateAlive416(account)&&progress.isShowing())panel.stage' in main
+assert 'bar.setProgress(p,true)' in progress and 'bar.setIndeterminate(true)' in progress and 'postDelayed' not in progress
+assert 'Готово к установке' in progress and 'Не требуется' in progress
+print('Magic Update Ultra: byte-based progress, real stage callbacks, optional ZIP extraction, signature guards and UI lifecycle.')
