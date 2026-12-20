@@ -1283,6 +1283,7 @@ public class MainActivity extends Activity {
     @Override public void onTrimMemory(int level){super.onTrimMemory(level);if(level>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)trimCaches4340();}
     @Override public void onLowMemory(){super.onLowMemory();trimCaches4340();}
     @Override protected void onDestroy(){
+        phoneTransferCancelled4348=true;
         connectClose4327();
         closeAudio4325();
         cancelSwipe192();stopListeners48();MagicChatSound493.release();waveExecutor420.shutdownNow();cloudHandler48.removeCallbacksAndMessages(null);dailyHandler.removeCallbacksAndMessages(null);handler41.removeCallbacksAndMessages(null);undoHandler.removeCallbacksAndMessages(null);voiceHandler412.removeCallbacksAndMessages(null);super.onDestroy();
@@ -2519,6 +2520,32 @@ public class MainActivity extends Activity {
         if(intent==null||!intent.hasExtra("personalUid4331")||!cloudAllowed48||!localReady48||blocked36)return;
         String account=intent.getStringExtra("personalUid4331");intent.removeExtra("personalUid4331");
         if(uid48.equals(account)&&cloudOwner48)openPersonal4331();
+    }
+    private static final int PHONE_EXPORT4348=43481,PHONE_IMPORT4348=43482;
+    private String phoneTransferUid4348="";private byte[] phoneTransferValues4348;private boolean phoneTransferBusy4348;private volatile boolean phoneTransferCancelled4348;
+    private boolean phoneTransferAllowed4348(){return cloudOwner48&&cloudAllowed48&&localReady48&&!blocked36&&MagicPersonalReminder4331.owner(this,uid48);}
+    private void openPhoneTransfer4348(){
+        if(!phoneTransferAllowed4348()||phoneTransferBusy4348||MagicPhoneTransferAndroid4348.busy())return;
+        Dialog dlg=new HapticDialog4231(this);LinearLayout panel=quickPanel4316("Перенос на другой телефон","Magic Phone Transfer · Без облака");LinearLayout c=card(panel);
+        c.addView(text("Что переносится",16,true));c.addView(muted("Записи диктофона, личное пространство с вложениями, профили Авито, оформление и черновики заказов.",14));
+        c.addView(muted("Заказы и финансы синхронизируются отдельно через Firebase. Перед переносом завершите синхронизацию и остановите диктофон.",13));
+        c.addView(muted("ZIP не зашифрован: сохраните его только на своём устройстве и передайте по USB, Quick Share или через ПК. После переноса удалите лишние копии.",13));
+        panel.addView(button("Создать архив переноса",()->{dlg.dismiss();pickPhoneTransfer4348(true);}));panel.addView(secondary("Восстановить из архива",()->{dlg.dismiss();Dialog confirm=new HapticDialog4231(this);LinearLayout p=quickPanel4316("Восстановление","Тот же аккаунт владельца");p.addView(muted("Лучше использовать новый телефон без локальных записей. Существующие отличающиеся привязки, черновики и записи не будут перезаписаны. Настройки оформления заменятся настройками из архива.",14));p.addView(button("Выбрать ZIP",()->{confirm.dismiss();pickPhoneTransfer4348(false);}));p.addView(secondary("Отмена",confirm::dismiss));quickSheet4316(confirm,p);}));panel.addView(secondary("Закрыть",dlg::dismiss));quickSheet4316(dlg,panel);
+    }
+    private void pickPhoneTransfer4348(boolean export){
+        if(!phoneTransferAllowed4348()||phoneTransferBusy4348||MagicPhoneTransferAndroid4348.busy())return;
+        if(MagicOrderRecorder4325.busy()){toast("Сначала остановите диктофон");return;}
+        if(!baselineReady491||!pendingCloud491.isEmpty()||hasConflict435()){toast("Сначала дождитесь синхронизации заказов и разрешите конфликты");return;}
+        try{phoneTransferUid4348=uid48;phoneTransferValues4348=null;if(export){Set<String> keys=new HashSet<>();for(String key:clientGroups().keySet())keys.add(MagicClientConnect4327.key(uid48,key,0));phoneTransferValues4348=MagicPhoneTransferAndroid4348.snapshot(this,keys);}
+            Intent i=new Intent(export?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip").putExtra(Intent.EXTRA_LOCAL_ONLY,true);if(export)i.putExtra(Intent.EXTRA_TITLE,"MasterPRO-Phone-Transfer-"+formatDate(new Date(),"yyyy-MM-dd-HHmm")+".zip");startActivityForResult(i,export?PHONE_EXPORT4348:PHONE_IMPORT4348);
+        }catch(Exception e){phoneTransferUid4348="";phoneTransferValues4348=null;toast("Не удалось подготовить перенос");}
+    }
+    private void phoneTransferResult4348(int request,int result,Intent data){
+        String account=phoneTransferUid4348;byte[] values=phoneTransferValues4348;phoneTransferUid4348="";phoneTransferValues4348=null;boolean export=request==PHONE_EXPORT4348;
+        if(result!=RESULT_OK||data==null||data.getData()==null||account.isEmpty()||!account.equals(uid48)||!phoneTransferAllowed4348()||phoneTransferBusy4348||export&&values==null)return;
+        if(MagicOrderRecorder4325.busy()||!baselineReady491||!pendingCloud491.isEmpty()||hasConflict435()){toast("Завершите запись и синхронизацию перед переносом");return;}
+        if(!MagicPhoneTransferAndroid4348.begin()){toast("Другой перенос ещё не завершён");return;}Uri uri=data.getData();Context app=getApplicationContext();phoneTransferBusy4348=true;Dialog dlg=new HapticDialog4231(this);LinearLayout panel=quickPanel4316(export?"Создание архива":"Восстановление","Не закрывайте приложение");panel.addView(muted("Проверяем и копируем локальные данные…",14));ProgressBar progress=new ProgressBar(this);panel.addView(progress,new LinearLayout.LayoutParams(-1,dp(48)));quickSheet4316(dlg,panel);dlg.setCancelable(false);dlg.setCanceledOnTouchOutside(false);
+        new Thread(()->{String msg;boolean ok=false;try{java.util.function.BooleanSupplier allowed=()->!phoneTransferCancelled4348&&MagicPersonalReminder4331.owner(app,account);if(export)MagicPhoneTransferAndroid4348.exportArchive(app,uri,account,values,allowed);else MagicPhoneTransferAndroid4348.restoreArchive(app,uri,account,allowed);ok=true;msg=export?"Архив переноса сохранён":"Локальные данные восстановлены";}catch(MagicPhoneTransfer4348.TransferException e){msg=e.getMessage();}catch(Exception e){msg=export?"Не удалось создать архив. Удалите неполный файл.":"Не удалось восстановить архив: проверьте файл и свободное место";}finally{MagicPhoneTransferAndroid4348.end();}final String message=msg;final boolean success=ok;runOnUiThread(()->{phoneTransferBusy4348=false;if(isDestroyed()||isFinishing())return;dlg.dismiss();if(!account.equals(uid48)||!phoneTransferAllowed4348())return;toast(message);if(success&&!export)studioRefresh4317();});},"mp-phone-transfer").start();
     }
     private void openPersonal4331(){
         if(!cloudOwner48||!cloudAllowed48||!localReady48||blocked36||!MagicPersonalReminder4331.owner(this,uid48))return;
@@ -5603,7 +5630,7 @@ public class MainActivity extends Activity {
     
     private File dailyExport;
     private String settings39 = "";
-    private void openSettings39(String name) { if(name.equals("Magic Drop")){openDrop4320();return;} if(name.equals("Личное пространство")){openPersonal4331();return;} if(name.equals(settings39))return;
+    private void openSettings39(String name) { if(name.equals("Magic Drop")){openDrop4320();return;} if(name.equals("Личное пространство")){openPersonal4331();return;} if(name.equals("Перенос на другой телефон")){openPhoneTransfer4348();return;} if(name.equals(settings39))return;
         if(name.equals("Резервное копирование")&&!can48("backupExport")&&!can48("backupImport")){toast("Резервное копирование запрещено лицензией");return;}
         if(name.equals("Корзина")&&!can48("ordersDelete")){toast("Корзина закрыта владельцем");return;}
         if(name.equals("Корзина"))trashClientTab4172=false;
@@ -7259,7 +7286,7 @@ public class MainActivity extends Activity {
             LinearLayout g=settingsGroup39("Персонализация");
             settingsRow39(g,0,"Оформление","Тема и главный экран");
             g=settingsGroup39("Управление"); settingsRow39(g,3,"Напоминания","Уведомления о заказах"); if(can48("clientsView"))settingsRow39(g,3,"Определитель клиентов","Magic Call Intelligence · только своя база"); settingsRow39(g,3,"Распознавание речи","Magic Voice Intelligence · Whisper"); if(can48("ordersDelete"))settingsRow39(g,8,"Корзина","Заказы: "+trashOrders403().size()+" · Клиенты: "+clientCount411(true)); g=settingsGroup39("Данные и безопасность"); if(can48("backupExport")||can48("backupImport"))settingsRow39(g,4,"Резервное копирование","Создание и восстановление копий"); settingsRow39(g,5,"Безопасность","Защита и сохранность данных");
-            if(cloudAllowed48&&localReady48&&!blocked36){g=settingsGroup39("Рабочие инструменты");settingsRow39(g,9,"Magic Drop","Обмен файлами и текстом с ПК");if(cloudOwner48)settingsRow39(g,9,"Личное пространство","Заметки, задачи и личные материалы");}
+            if(cloudAllowed48&&localReady48&&!blocked36){g=settingsGroup39("Рабочие инструменты");settingsRow39(g,9,"Magic Drop","Обмен файлами и текстом с ПК");if(cloudOwner48){settingsRow39(g,9,"Личное пространство","Заметки, задачи и личные материалы");settingsRow39(g,9,"Перенос на другой телефон","Локальные записи, привязки и настройки");}}
             g=settingsGroup39("Информация"); settingsRow39(g,7,"О приложении","Версия и информация о программе"); return;
         }
         if(settings39.startsWith("tf496/")){tfPage();return;}
@@ -7462,6 +7489,7 @@ public class MainActivity extends Activity {
         int requestCode, int resultCode, Intent data) {
 
         super.onActivityResult(requestCode, resultCode, data);
+        if(requestCode==PHONE_EXPORT4348||requestCode==PHONE_IMPORT4348){phoneTransferResult4348(requestCode,resultCode,data);return;}
         if(requestCode==94318){if(cloudAllowed48&&"Определитель клиентов".equals(settings39)){queueCall4319();render();}return;}
         if(requestCode==84187){avatarResult187(resultCode,data);return;}
         if(requestCode==8417){String report=diagnosticExport417;diagnosticExport417="";if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&cloudOwner48&&!report.isEmpty()&&uid48.equals(diagnosticAccount417)){try(OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")){if(out==null)throw new IOException();out.write(report.getBytes(java.nio.charset.StandardCharsets.UTF_8));toast("Отчёт сохранён");}catch(Exception e){toast("Не удалось сохранить отчёт");}}return;}

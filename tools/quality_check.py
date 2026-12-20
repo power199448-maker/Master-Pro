@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 207" in config and "versionName '4.34.6'" in config
+assert "versionCode 209" in config and "versionName '4.34.8'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -388,7 +388,7 @@ personal = (app / 'src/main/java/com/masterpro/app/MagicPersonalActivity4331.jav
 personal_store = (app / 'src/main/java/com/masterpro/app/MagicPersonalStore4331.java').read_text()
 personal_alarm = (app / 'src/main/java/com/masterpro/app/MagicPersonalReminder4331.java').read_text()
 assert 'if(!cloudOwner48||!cloudAllowed48||!localReady48||blocked36||!MagicPersonalReminder4331.owner(this,uid48))return;' in main
-assert 'if(cloudOwner48)settingsRow39(g,9,"Личное пространство"' in main
+assert 'if(cloudOwner48){settingsRow39(g,9,"Личное пространство"' in main
 for name in ('.MagicPersonalActivity4331','.MagicPersonalReminder4331'):
     assert any(e.get(ns+'name')==name and e.get(ns+'exported')=='false' for e in a)
 assert 'addFlags(WindowManager.LayoutParams.FLAG_SECURE)' not in personal
@@ -557,3 +557,17 @@ assert 'toggle.setMinimumHeight(dp(32))' in express and 'tp.topMargin=dp(2)' in 
 assert 't.setMinimumHeight(dp(44))' in main and 'search.setTextSize(studioText423(13))' in main
 assert 'return cleanPill4318(value,editable,false)' in main and 'return cleanAction4318(glyph,label,run,false)' in main
 print('Shared compact list: grouped contacts, adaptive narrow-width fallback, 48dp quick actions, independent dates, existing filter and detail styles.')
+
+# Phone transfer: strictly local, owner-only, document picker, existing queues untouched.
+transfer=(app/'src/main/java/com/masterpro/app/MagicPhoneTransfer4348.java').read_text()
+bridge=(app/'src/main/java/com/masterpro/app/MagicPhoneTransferAndroid4348.java').read_text()
+assert 'MagicPersonalReminder4331.owner(this,uid48)' in main
+assert 'Intent.EXTRA_LOCAL_ONLY,true' in main and 'PHONE_EXPORT4348||requestCode==PHONE_IMPORT4348' in main
+assert 'baselineReady491||!pendingCloud491.isEmpty()||hasConflict435()' in main
+assert 'MagicPersonalStore4331.restore' in transfer and 'crc.getValue()==e.getCrc()' in transfer
+assert 'Arrays.equals(account(uid)' in transfer and 'audioPath(n)' in transfer
+assert 'noConflicts(m,maps.get(g))' in bridge and 'personalEmpty(p)' in bridge
+assert 'MagicPhoneTransfer4348.emptyTree(a)' in bridge and 'Collections.reverse(touched)' in bridge
+assert 'MagicPersonalReminder4331.resume(c,uid)' in bridge
+assert 'FirebaseFirestore' not in bridge and 'FirebaseStorage' not in bridge and 'masterpro_cloud48' not in bridge
+print('Phone transfer: local SAF, verified owner, scoped archive, no overwrite conflicts, no cloud credentials.')
