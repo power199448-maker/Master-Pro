@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 209" in config and "versionName '4.34.8'" in config
+assert "versionCode 210" in config and "versionName '4.35.0'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -478,7 +478,7 @@ assert 'restoreAnchor4338(list41,anchor)' in main and 'restoreAnchor4338(target,
 assert 'list41.isAttachedToWindow()&&!restoring4338.contains(list41)' in main
 assert 'rememberChatList4338();stopChatRoom411()' in main
 assert 'orderScroll=0' not in main and 'private int orderScroll;' not in main
-assert 'putString(CHANGE_KEY4338,nextChanges.toString())' in main
+assert 'putString(CHANGE_KEY4338,changesEncoded4350)' in main
 assert 'addChanges4338(c,o,false)' in main and 'addChanges4338(visit,o,true)' in main
 assert 'snap.getMetadata().isFromCache()||snap.getMetadata().hasPendingWrites()' in main
 assert 'revision!=current.optLong("teamRevision494",-1)' in main
@@ -491,7 +491,7 @@ assert 'MagicLiveSync4339.sameOrderSequence(oldIds,newIds)' in main
 assert 'adapter.current4339(before)' in main and 'adapter.getView(pos,target.getChildAt(child),target)' in main
 assert 'adapter.replace4339(rows);adapter.notifyDataSetChanged()' in main
 assert 'else target.setAdapter(new SearchRows464(rows))' in main
-assert 'originalLedger4339.equals(prefs().getString(TF2,"{}"))' in main and 'originalQueue4339.equals(queue.toString())' in main
+assert 'originalLedger4339.equals(prefs().getString(TF2,"{}"))' in main and 'originalQueue4339.equals(queueEncoded4350)' in main
 for retired in ('schedule473','warmHandler473','warm473','pending473'):
     assert retired not in main
 for workflow_path in ('build.yml','magic-auto-build.yml'):
@@ -571,3 +571,21 @@ assert 'MagicPhoneTransfer4348.emptyTree(a)' in bridge and 'Collections.reverse(
 assert 'MagicPersonalReminder4331.resume(c,uid)' in bridge
 assert 'FirebaseFirestore' not in bridge and 'FirebaseStorage' not in bridge and 'masterpro_cloud48' not in bridge
 print('Phone transfer: local SAF, verified owner, scoped archive, no overwrite conflicts, no cloud credentials.')
+
+# Magic Core: preserve account/access guards, server checks, atomic backup, and exact message grouping.
+core=(app/'src/main/java/com/masterpro/app/MagicCore4350.java').read_text()
+dates=(app/'src/main/java/com/masterpro/app/MagicDates.java').read_text()
+push=(app/'src/main/java/com/masterpro/app/ChatPushService413.java').read_text()
+assert 'magicDates180.clear4350()' in main and 'Arrays.fill(parsers4350,null)' in dates
+assert 'byte[] payload=b.toString(2).getBytes(java.nio.charset.StandardCharsets.UTF_8); space36(payload.length)' in main
+assert 'waveGeneration420++;waveExecutor420.getQueue().clear();wavePending420.clear()' in main
+assert 'WeakReference<T>' in core and 'MagicCore4350.sameOrderedState' in main
+assert 'registration4350.begin(uid,android.os.SystemClock.elapsedRealtime(),30000L)' in push
+assert 'get(com.google.firebase.firestore.Source.SERVER)' in push and 'if(!allowed(c,uid))' in push
+assert 'onNewToken(String token)' in push and 'save(this,u.getUid(),token,()->{})' in push
+assert 'local_render_requested_ms=' in main
+for name in ('build.yml','magic-auto-build.yml'):
+    w=(root/'.github/workflows'/name).read_text()
+    assert ('SDK manager executable: $manager' in w or '"$manager" --version' in w) and 'test -d "$sdk"' in w
+    assert 'sleep 90' in w and 'assembleRelease' in w and 'apksigner' in w
+print('Magic Core structural checks passed: strict date cache, grouped chat data, scoped FCM coalescing, atomic daily backup, wave cleanup and release guards.')

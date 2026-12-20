@@ -32,10 +32,12 @@ final class MagicDates {
 
     private static final Pattern[] REGEX = Arrays.stream(regex).map(Pattern::compile).toArray(Pattern[]::new);
     private final LinkedHashMap<String,Long> dates499=new LinkedHashMap<>(128,.75f,true);
-    private String dateZone499="";
+    private TimeZone dateZone499;
+    private final SimpleDateFormat[] parsers4350=new SimpleDateFormat[patterns.length];
+    synchronized void clear4350(){dates499.clear();formats480.clear();Arrays.fill(parsers4350,null);dateZone499=null;formatZone480=null;}
     synchronized Date parse(String value){
         if(value==null)return null;
-        String zone=TimeZone.getDefault().getID();if(!zone.equals(dateZone499)){dates499.clear();dateZone499=zone;}
+        TimeZone zone=TimeZone.getDefault();if(!zone.equals(dateZone499)){dates499.clear();Arrays.fill(parsers4350,null);dateZone499=zone;}
         String key=value.trim();Long cached=dates499.get(key);
         if(cached!=null)return cached==Long.MIN_VALUE?null:new Date(cached);
         Date parsed=parseDateUncached499(key);dates499.put(key,parsed==null?Long.MIN_VALUE:parsed.getTime());
@@ -60,15 +62,16 @@ final class MagicDates {
             if (!REGEX[i].matcher(value).matches()) continue;
 
             try {
-                SimpleDateFormat f = new SimpleDateFormat(
-                    patterns[i], Locale.ROOT);
-
-                f.setLenient(false);
-
-                Calendar base = Calendar.getInstance();
-                base.clear();
-                base.set(2000, 0, 1);
-                f.set2DigitYearStart(base.getTime());
+                SimpleDateFormat f=parsers4350[i];
+                if(f==null){
+                    f=new SimpleDateFormat(patterns[i],Locale.ROOT);
+                    f.setTimeZone(dateZone499);
+                    f.setLenient(false);
+                    Calendar base=Calendar.getInstance(dateZone499);
+                    base.clear();base.set(2000,0,1);
+                    f.set2DigitYearStart(base.getTime());
+                    parsers4350[i]=f;
+                }
 
                 java.text.ParsePosition pos =
                     new java.text.ParsePosition(0);

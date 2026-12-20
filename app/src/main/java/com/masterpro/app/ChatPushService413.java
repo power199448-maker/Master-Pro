@@ -47,27 +47,43 @@ public class ChatPushService413 extends FirebaseMessagingService {
         }
         return b.append("\n\nОтвет сервера не гарантирует доставку на телефон получателя.").toString();
     }
+    private static final MagicCore4350.InFlight registration4350=new MagicCore4350.InFlight();
     static void register(Context c,String uid){
         Context app=c.getApplicationContext();channel(app);
         if(!allowed(app,uid))return;
-        FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token->save(app,uid,token)).addOnFailureListener(e->record(app,uid,"registration","Не удалось получить токен"));
+        Object ticket=registration4350.begin(uid,android.os.SystemClock.elapsedRealtime(),30000L);
+        if(ticket==null)return;
+        Runnable finished=()->registration4350.finish(ticket);
+        try{FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task->{
+            if(task.isSuccessful())save(app,uid,task.getResult(),finished);
+            else{try{record(app,uid,"registration","Не удалось получить токен");}finally{finished.run();}}
+        });}catch(RuntimeException e){finished.run();record(app,uid,"registration","Не удалось получить токен");}
     }
-    private static void save(Context c,String uid,String token){
-        if(!allowed(c,uid)||token==null||token.isEmpty())return;
-        android.content.SharedPreferences p=c.getSharedPreferences("mp_push413",0);
-        if(uid.equals(p.getString("uid",""))&&token.equals(p.getString("token",""))&&System.currentTimeMillis()-p.getLong("registered",0)<3600000L){
-            // Archive revokes the server token, so a recent local registration is not enough.
-            FirebaseFirestore.getInstance().collection("workPushDevices413").document(uid).get(com.google.firebase.firestore.Source.SERVER).addOnSuccessListener(doc->{if(allowed(c,uid)&&(!doc.exists()||!token.equals(doc.getString("token"))))writeToken4241(c,uid,token);});return;
-        }
-        writeToken4241(c,uid,token);
+    private static void save(Context c,String uid,String token,Runnable finished){
+        try{
+            if(!allowed(c,uid)||token==null||token.isEmpty()){finished.run();return;}
+            android.content.SharedPreferences p=c.getSharedPreferences("mp_push413",0);
+            if(uid.equals(p.getString("uid",""))&&token.equals(p.getString("token",""))&&System.currentTimeMillis()-p.getLong("registered",0)<3600000L){
+                // Archive revokes the server token: a fresh local registration still requires a server read.
+                FirebaseFirestore.getInstance().collection("workPushDevices413").document(uid).get(com.google.firebase.firestore.Source.SERVER).addOnCompleteListener(task->{
+                    try{
+                        if(task.isSuccessful()&&allowed(c,uid)&&(!task.getResult().exists()||!token.equals(task.getResult().getString("token")))){writeToken4241(c,uid,token,finished);return;}
+                    }catch(RuntimeException e){record(c,uid,"registration","Сервер не подтвердил регистрацию");}
+                    finished.run();
+                });return;
+            }
+            writeToken4241(c,uid,token,finished);
+        }catch(RuntimeException e){finished.run();record(c,uid,"registration","Сервер не подтвердил регистрацию");}
     }
-    private static void writeToken4241(Context c,String uid,String token){
-        if(!allowed(c,uid))return;
+    private static void writeToken4241(Context c,String uid,String token,Runnable finished){
+        if(!allowed(c,uid)){finished.run();return;}
         android.content.SharedPreferences p=c.getSharedPreferences("mp_push413",0);
         Map<String,Object> data=new HashMap<>();data.put("token",token);
-        FirebaseFirestore.getInstance().collection("workPushDevices413").document(uid).set(data).addOnSuccessListener(v->{if(allowed(c,uid)){p.edit().putString("uid",uid).putString("token",token).putLong("registered",System.currentTimeMillis()).apply();record(c,uid,"registration","Сервер подтвердил регистрацию");}}).addOnFailureListener(e->record(c,uid,"registration","Сервер не подтвердил регистрацию"));
+        FirebaseFirestore.getInstance().collection("workPushDevices413").document(uid).set(data).addOnCompleteListener(task->{
+            try{if(task.isSuccessful()){if(allowed(c,uid)){p.edit().putString("uid",uid).putString("token",token).putLong("registered",System.currentTimeMillis()).apply();record(c,uid,"registration","Сервер подтвердил регистрацию");}}else record(c,uid,"registration","Сервер не подтвердил регистрацию");}finally{finished.run();}
+        });
     }
-    @Override public void onNewToken(String token){FirebaseUser u=FirebaseAuth.getInstance().getCurrentUser();if(u!=null)save(this,u.getUid(),token);}
+    @Override public void onNewToken(String token){FirebaseUser u=FirebaseAuth.getInstance().getCurrentUser();if(u!=null)save(this,u.getUid(),token,()->{});}
     static void dispatch(Context c,String uid,String room,String messageId){
         if(room!=null&&room.startsWith("g4217_"))return; // Existing relay has no group routing.
         Context app=c.getApplicationContext();FirebaseUser u=FirebaseAuth.getInstance().getCurrentUser();

@@ -1172,8 +1172,10 @@ public class MainActivity extends Activity {
         }).addOnCompleteListener(t->{if(auth48.getCurrentUser()==null||!uid.equals(auth48.getCurrentUser().getUid())||isDestroyed())return;if(t.isSuccessful())verifyAccess48(true);else showCloudGate48("Не удалось активировать","Проверь ключ и подключение к интернету. Ключ мог быть использован или срок его действия истёк.");});
     }
 
+    private long launchStart4350;
     @Override
     public void onCreate(Bundle state) {
+        launchStart4350=android.os.SystemClock.elapsedRealtime();
         String theme = studioTheme423();
         darkMode = studioDark423(theme);
         setTheme(darkMode ? R.style.MagicThemeDark : R.style.MagicThemeLight);
@@ -1264,6 +1266,7 @@ public class MainActivity extends Activity {
         ReminderReceiver.rescheduleCurrent(this);
         autoBackup();
         render();
+        if(launchStart4350!=0){android.util.Log.i("MagicCore4350","local_render_requested_ms="+(android.os.SystemClock.elapsedRealtime()-launchStart4350));launchStart4350=0;}
         queueWidgets490();openWidget490(getIntent());
         openCall4319(getIntent());openConnect4327(getIntent());openPersonalNotice4331(getIntent());
         openReminder35(getIntent());
@@ -1279,7 +1282,7 @@ public class MainActivity extends Activity {
 
     // Only discard regenerable caches. Never recycle a bitmap still used by a View.
     private synchronized void clearPerformanceCaches4340(){searchCache4340.clear();netLedger499=null;netLedgerRaw499=null;netLedgerScope499=null;}
-    private void trimCaches4340(){clearPerformanceCaches4340();avatarCache195.evictAll();avatarCacheAt195.clear();thumbnailCache4150.evictAll();waveCache420.evictAll();}
+    private void trimCaches4340(){clearPerformanceCaches4340();magicDates180.clear4350();avatarCache195.evictAll();avatarCacheAt195.clear();thumbnailCache4150.evictAll();waveCache420.evictAll();}
     @Override public void onTrimMemory(int level){super.onTrimMemory(level);if(level>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)trimCaches4340();}
     @Override public void onLowMemory(){super.onLowMemory();trimCaches4340();}
     @Override protected void onDestroy(){
@@ -5622,7 +5625,7 @@ public class MainActivity extends Activity {
             JSONObject b=snapshot36();
             File dir=backupDir48(); if(!dir.exists()&&!dir.mkdirs())throw new IOException();
             android.util.AtomicFile file=new android.util.AtomicFile(new File(dir,"MasterPRO_"+day+".json"));
-            space36(b.toString().length()*4L); FileOutputStream out=file.startWrite(); try {out.write(b.toString(2).getBytes("UTF-8")); file.finishWrite(out);} catch(Exception e){file.failWrite(out);throw e;}
+            byte[] payload=b.toString(2).getBytes(java.nio.charset.StandardCharsets.UTF_8); space36(payload.length); FileOutputStream out=file.startWrite(); try {out.write(payload); file.finishWrite(out);} catch(Exception e){file.failWrite(out);throw e;}
             prefs().edit().putString("backupDay26",day).remove("backupError36").apply();
             File[] files=dir.listFiles((d,n)->n.startsWith("MasterPRO_")&&n.endsWith(".json")); if(files!=null){Arrays.sort(files); for(int i=0;i<files.length-7;i++)files[i].delete();}
         } catch(Exception e){log36("autoBackup",e);prefs().edit().putBoolean("backupError36",true).apply();toast("Ошибка автоматической копии");}
@@ -6240,7 +6243,7 @@ public class MainActivity extends Activity {
     private TextView syncStatusLabel491;
     private void refreshSyncLabel491(){
         syncLog434();
-        if(syncStatusLabel491!=null)syncStatusLabel491.setText("Состояние: "+ownerSyncMessage491+". Ожидают отправки: "+pendingCloud491.size());
+        if(syncStatusLabel491!=null){String value="Состояние: "+ownerSyncMessage491+". Ожидают отправки: "+pendingCloud491.size();if(!value.contentEquals(syncStatusLabel491.getText()))syncStatusLabel491.setText(value);}
     }
     private final Runnable ownerPulse491=new Runnable(){@Override public void run(){
         if(!cloudOwner48||!cloudAllowed48||!localReady48||blocked36||isFinishing()||isDestroyed())return;
@@ -6456,11 +6459,11 @@ public class MainActivity extends Activity {
             JSONObject nextDeleted=deletedClients411;
             if(deferredOrders491!=null){
                 nextOrders=mergeArray491(orders,deferredOrders491,"o:");
-                if(!nextOrders.toString().equals(orders.toString()))changed=true;
+                if(nextOrders!=orders&&!nextOrders.toString().equals(orders.toString()))changed=true;
             }
             if(deferredExpenses491!=null){
                 nextExpenses=mergeArray491(expenses,deferredExpenses491,"e:");
-                if(!nextExpenses.toString().equals(expenses.toString()))changed=true;
+                if(nextExpenses!=expenses&&!nextExpenses.toString().equals(expenses.toString()))changed=true;
             }
             if(deferredClients491!=null){
                 DocumentSnapshot doc=deferredClients491;
@@ -6966,9 +6969,10 @@ public class MainActivity extends Activity {
             // Revocation must also discard local pending edits for the withdrawn assignment.
             ArrayList<String> removed=new ArrayList<>();Iterator<String> pending=queue.keys();while(pending.hasNext()){String id=pending.next();if(!assignedIds.contains(id))removed.add(id);}for(String id:removed)queue.remove(id);
             validateBackup(incoming);deferredTeam493=null;teamRecovery4341.reset();
-            if(incoming.toString().equals(orders.toString())&&queue.toString().equals(prefs().getString(TEAM_QUEUE494,"{}"))&&nextChanges.toString().equals(previousChanges.toString())){confirmTeamReady4336=true;confirmReceived4336();return;}
+            String incomingEncoded4350=incoming.toString(),queueEncoded4350=queue.toString(),changesEncoded4350=nextChanges.toString();
+            if(incomingEncoded4350.equals(orders.toString())&&queueEncoded4350.equals(prefs().getString(TEAM_QUEUE494,"{}"))&&changesEncoded4350.equals(previousChanges.toString())){confirmTeamReady4336=true;confirmReceived4336();return;}
             // Commit the replacement snapshot first. Missing orders are revoked, not archived.
-            if(!prefs().edit().putString("orders",incoming.toString()).putString(CHANGE_KEY4338,nextChanges.toString()).putString(TEAM_QUEUE494,queue.toString()).putString("expenses","[]").putString("deletedClients411","{}").putLong("nextId",max+1).commit())throw new IOException("Не удалось сохранить назначенные заявки");
+            if(!prefs().edit().putString("orders",incomingEncoded4350).putString(CHANGE_KEY4338,changesEncoded4350).putString(TEAM_QUEUE494,queueEncoded4350).putString("expenses","[]").putString("deletedClients411","{}").putLong("nextId",max+1).commit())throw new IOException("Не удалось сохранить назначенные заявки");
             String openedId=detailOrder451>=0&&orders.optJSONObject(detailOrder451)!=null?orders.optJSONObject(detailOrder451).optString("cloudId49"):"";
             boolean keepEditor181=false;
             if(editing&&editorView181!=null&&editorView181.isAttachedToWindow()&&!editorTeamId181.isEmpty()){
@@ -6982,7 +6986,7 @@ public class MainActivity extends Activity {
             invalidate473();groups4=null;detailOrder451=openedId.isEmpty()?-1:teamIndex494(openedId);balanceNext497=0;selected401.clear();
             if(keepEditor181)return;
             if(!openedId.isEmpty()&&detailOrder451<0){if(!pop466())render();if(!returnChat4141.isEmpty()&&history466.size()<=returnDepth4141)restoreChat4141();}
-            else if(!patchLiveRows4339(originalOrders4339,previousChanges,nextChanges,!hadSelection4339&&originalQueue4339.equals(queue.toString())))render();
+            else if(!patchLiveRows4339(originalOrders4339,previousChanges,nextChanges,!hadSelection4339&&originalQueue4339.equals(queueEncoded4350)))render();
             openReminder35(getIntent());
         }catch(Exception e){log36("team493",e);deferredTeam493=null;clearLease493(uid48);retryGate493=true;showCloudGate48("Ошибка базы мастера","Не удалось безопасно обновить назначенные заявки. Повтори проверку.");scheduleAccess493();}
     }
@@ -8339,6 +8343,7 @@ public class MainActivity extends Activity {
             .whereGreaterThan("at",new Timestamp(new Date(cursor)))
             .addSnapshotListener(MetadataChanges.INCLUDE,(snap,error)->{
                 if(!chatValid411()||!account.equals(uid48)||!chatNames411.containsKey(room)||unreadWatches4273.get(room)!=watch)return;
+                boolean before4350=watch.hasUnread;
                 if(error!=null){stopUnreadWatch4273(room);}
                 else if(snap!=null){
                     boolean found=false;
@@ -8346,13 +8351,13 @@ public class MainActivity extends Activity {
                     // Cache can be incomplete. Only confirmed results can clear a known unread interval.
                     if(found||!snap.getMetadata().isFromCache())watch.hasUnread=found;
                 }
-                chatBadge411();queueChatList498();
+                if(error!=null||before4350!=watch.hasUnread){chatBadge411();queueChatList498();}
             });
     }
     private int chatUnread411(){int n=0;for(String room:chatNames411.keySet())if(chatUnreadRoom411(room))n++;return n;}
     private void chatBadge411(){queueWidgets490();int count=chatUnread411();updateChatBadge186(findViewById(android.R.id.content),count);if(messenger411!=null&&messenger411.isShowing())updateChatBadge186(messenger411.findViewById(android.R.id.content),count);}
     private void updateChatBadge186(View container,int count){if(container==null)return;View v=container.findViewWithTag("mp_chat411");if(v instanceof NoticeIcon4973)((NoticeIcon4973)v).count(count);}
-    private void stopChatRoom411(){MagicChatSound493.end();hideEmoji189();sttCancel491();sttExpanded491.clear();sttStages491.clear();if(chatScroll411!=null)chatScroll411.removeCallbacks(readVisible4218);seenRead4218.clear();if(trashDialog4216!=null)trashDialog4216.dismiss();if(sharedMedia422!=null)sharedMedia422.dialog.dismiss();if(previewDialog420!=null)previewDialog420.dismiss();stopStatus420();selected420.clear();reactionRows420.clear();selectionBar420=null;waveGeneration420++;wavePending420.clear();waveCache420.evictAll();hideEmoji189();emojiPanel189=null;emojiButton189=null;emojiGrid189=null;cancelChatScroll190();stopPins188();anchor188=null;target188="";jumpRequest188++;messageRows188.clear();chatPageGeneration4176++;history4176.clear();chatPageReady4176=false;chatPageLoading4176=false;chatPageFirst4176=false;thumbnailCache4150.evictAll();deletedCacheHandled4150.clear();if(resetWatch413!=null){resetWatch413.remove();resetWatch413=null;}finishVoice412(false);voiceRows412.clear();voiceButton412=null;clearVoiceUi193();searching415=false;normalHeader415=null;searchHeader415=null;searchInput415=null;searchCount415=null;jump415=null;matches415.clear();match415=-1;chatReply414=null;chatReplyBar414=null;chatFilter414="";if(chatMessages411!=null){chatMessages411.remove();chatMessages411=null;}if(chatReceipt411!=null){chatReceipt411.remove();chatReceipt411=null;}chatSnapshot411=null;chatOtherRead411=null;chatReadSent411=0;chatRoom411="";}
+    private void stopChatRoom411(){MagicChatSound493.end();hideEmoji189();sttCancel491();sttExpanded491.clear();sttStages491.clear();if(chatScroll411!=null)chatScroll411.removeCallbacks(readVisible4218);seenRead4218.clear();if(trashDialog4216!=null)trashDialog4216.dismiss();if(sharedMedia422!=null)sharedMedia422.dialog.dismiss();if(previewDialog420!=null)previewDialog420.dismiss();stopStatus420();selected420.clear();reactionRows420.clear();selectionBar420=null;waveGeneration420++;waveExecutor420.getQueue().clear();wavePending420.clear();waveCache420.evictAll();emojiPanel189=null;emojiButton189=null;emojiGrid189=null;cancelChatScroll190();stopPins188();anchor188=null;target188="";jumpRequest188++;messageRows188.clear();chatPageGeneration4176++;history4176.clear();chatPageReady4176=false;chatPageLoading4176=false;chatPageFirst4176=false;thumbnailCache4150.evictAll();deletedCacheHandled4150.clear();if(resetWatch413!=null){resetWatch413.remove();resetWatch413=null;}finishVoice412(false);voiceRows412.clear();voiceButton412=null;clearVoiceUi193();searching415=false;normalHeader415=null;searchHeader415=null;searchInput415=null;searchCount415=null;jump415=null;matches415.clear();match415=-1;chatReply414=null;chatReplyBar414=null;chatFilter414="";if(chatMessages411!=null){chatMessages411.remove();chatMessages411=null;}if(chatReceipt411!=null){chatReceipt411.remove();chatReceipt411=null;}chatSnapshot411=null;chatOtherRead411=null;chatReadSent411=0;chatRoom411="";}
     private void stopMessenger411(){cloudHandler48.removeCallbacks(chatListRefresh498);chatListQueued498=false;ownNameRequest498=null;stopGroups4217();stopVoicePlayer412();stopChatRoom411();for(ListenerRegistration r:chatSummaries411.values())r.remove();chatSummaries411.clear();for(String room:new ArrayList<>(unreadWatches4273.keySet()))stopUnreadWatch4273(room);for(String room:new ArrayList<>(presenceWatches412.keySet()))unwatchPresence412(room);chatLatest411.clear();chatNames411.clear();chatAccount411="";chatRosterBusy411=false;chatOwnName411="Мастер";Dialog d=messenger411;messenger411=null;if(d!=null)d.dismiss();chatList411=null;}
     private void chatSummary411(String room){if(chatSummaries411.containsKey(room))return;final String account=uid48;chatSummaries411.put(room,chatRef411(room).addSnapshotListener((doc,error)->{if(!chatValid411()||!account.equals(uid48)||!chatNames411.containsKey(room))return;if(error==null&&doc!=null){chatLatest411.put(room,doc);refreshUnreadWatch4273(room);chatBadge411();queueChatList498();}}));}
     private void startChatSummaries411(){if(!cloudAllowed48||uid48.isEmpty()||db48==null)return;if(uid48.equals(chatAccount411)&&!chatSummaries411.isEmpty())return;stopMessenger411();chatAccount411=uid48;chatNames411.put("team","Общий чат команды");chatSummary411("team");watchGroups4217();if(!cloudOwner48){chatNames411.put(uid48,"Владелец");chatSummary411(uid48);watchPresence412(uid48);refreshChatOwnName411();return;}refreshChatRoster411();}
@@ -8781,8 +8786,7 @@ public class MainActivity extends Activity {
             boolean server=!snap.getMetadata().isFromCache();boolean becameReady=server!=chatPageReady4176;
             boolean changed=first||becameReady||!snap.getDocumentChanges().isEmpty();
             if(!changed&&chatSnapshot411!=null){
-                Map<String,Boolean> pending181=new HashMap<>();for(DocumentSnapshot d:chatSnapshot411.getDocuments())pending181.put(d.getId(),d.getMetadata().hasPendingWrites());
-                for(DocumentSnapshot d:snap.getDocuments())if(!Objects.equals(pending181.get(d.getId()),d.getMetadata().hasPendingWrites())){changed=true;break;}
+                changed=!MagicCore4350.sameOrderedState(chatSnapshot411.getDocuments(),snap.getDocuments(),(before,after)->before.getId().equals(after.getId())&&before.getMetadata().hasPendingWrites()==after.getMetadata().hasPendingWrites());
             }
             boolean reactionOnly=changed&&!first&&!becameReady&&reactionOnly420(chatSnapshot411,snap);
             if(!selected420.isEmpty()){for(DocumentSnapshot d:snap.getDocuments())if(selected420.containsKey(d.getId())){if(Boolean.TRUE.equals(d.getBoolean("deleted")))selected420.remove(d.getId());else selected420.put(d.getId(),d);}updateSelection420();}
@@ -8791,7 +8795,7 @@ public class MainActivity extends Activity {
             chatSnapshot411=snap;chatPageReady4176=server;chatPageLoading4176=false;
             chatState411.setOnClickListener(null);
             String state=(latestPage188()?"":(anchor188!=null?"Переход к сообщению · ":"История · страница "+history4176.page()+" · "))+(server?"":"Локальные данные · ожидание сети");
-            chatState411.setText(state);chatState411.setPadding(dp(14),0,dp(14),state.isEmpty()?0:dp(4));
+            if(!state.contentEquals(chatState411.getText()))chatState411.setText(state);int bottomPadding4350=state.isEmpty()?0:dp(4);if(chatState411.getPaddingBottom()!=bottomPadding4350||chatState411.getPaddingLeft()!=dp(14)||chatState411.getPaddingRight()!=dp(14)||chatState411.getPaddingTop()!=0)chatState411.setPadding(dp(14),0,dp(14),bottomPadding4350);
             if(reactionOnly){for(DocumentSnapshot d:snap.getDocuments())updateReaction420(d);}else if(changed){drawChatMessages411(follow&&!searching415);if(first&&searching415&&!chatFilter414.isEmpty()&&!matches415.isEmpty()){match415=-1;selectMatch415(1);}}
             if(server)scheduleVisibleRead4218();
             if(server&&history4176.searching()){
@@ -8838,7 +8842,7 @@ public class MainActivity extends Activity {
     }
     private int chatRenderedLimit4150;
     private final Set<String> deletedCacheHandled4150=new HashSet<>();
-    private boolean sameChatGroup189(DocumentSnapshot a,DocumentSnapshot b){Timestamp x=a.getTimestamp("at"),y=b.getTimestamp("at");return x!=null&&y!=null&&Objects.equals(a.getString("sender"),b.getString("sender"))&&chatMillis411(y)-chatMillis411(x)>=0&&chatMillis411(y)-chatMillis411(x)<=120000&&formatDate(x.toDate(),"yyyy-MM-dd").equals(formatDate(y.toDate(),"yyyy-MM-dd"))&&!Boolean.TRUE.equals(a.getBoolean("deleted"))&&!Boolean.TRUE.equals(b.getBoolean("deleted"));}
+    private MagicCore4350.ChatGroup chatGroup4350(DocumentSnapshot doc){Timestamp at=doc.getTimestamp("at");return new MagicCore4350.ChatGroup(at==null?null:formatDate(at.toDate(),"yyyy-MM-dd"),chatMillis411(at),doc.getString("sender"),Boolean.TRUE.equals(doc.getBoolean("deleted")));}
     private void drawChatMessages411(boolean bottom){
         if(!chatOpen411()||chatSnapshot411==null||chatBubbles411==null)return;
         boolean follow190=latestPage188()&&!searching415&&(bottom||nearBottom415());
@@ -8852,15 +8856,16 @@ public class MainActivity extends Activity {
         }
         List<DocumentSnapshot> docs=new ArrayList<>(chatSnapshot411.getDocuments());
         Collections.reverse(docs);
+        ArrayList<MagicCore4350.ChatGroup> groupKeys4350=new ArrayList<>(docs.size());for(DocumentSnapshot d:docs)groupKeys4350.add(chatGroup4350(d));
         String lastDay="",lastDayLabel498="";boolean unreadDivider188=false;View firstUnread421=null;
         for(int messageIndex=0;messageIndex<docs.size();messageIndex++){DocumentSnapshot d=docs.get(messageIndex);
             if(Boolean.TRUE.equals(d.getBoolean("deleted")))sttRemove491(d);
             if(Boolean.TRUE.equals(d.getBoolean("deleted"))&&(d.getTimestamp("trashAt4216")!=null||Boolean.TRUE.equals(d.getBoolean("purged4216")))){if(deletedCacheHandled4150.add(d.getId()))deleteCacheTree413(new File(getCacheDir(),"mpattachments413/"+sha48(uid48)+"/"+sha48(chatRoom411)+"/"+d.getId()));continue;}
-            boolean groupedBefore=messageIndex>0&&sameChatGroup189(docs.get(messageIndex-1),d);
-            boolean groupedAfter=messageIndex+1<docs.size()&&sameChatGroup189(d,docs.get(messageIndex+1));
+            boolean groupedBefore=messageIndex>0&&groupKeys4350.get(messageIndex-1).joins(groupKeys4350.get(messageIndex));
+            boolean groupedAfter=messageIndex+1<docs.size()&&groupKeys4350.get(messageIndex).joins(groupKeys4350.get(messageIndex+1));
             boolean matched=sttMatches491(d);
             Timestamp at=d.getTimestamp("at");
-            String dayKey=at==null?"":formatDate(at.toDate(),"yyyy-MM-dd");
+            String dayKey=at==null?"":groupKeys4350.get(messageIndex).day;
             if(!dayKey.equals(lastDay)&&at!=null){
                 lastDayLabel498=chatDayLabel411(at.toDate());chatBubbles411.addView(chatDayDivider411(lastDayLabel498));
                 lastDay=dayKey;
@@ -8869,7 +8874,7 @@ public class MainActivity extends Activity {
             if(latestPage188()&&!unreadDivider188&&unreadSince188>=0&&unreadMessage4273(d,unreadSince188)){firstUnread421=chatDayDivider411("Непрочитанные сообщения");chatBubbles411.addView(firstUnread421);unreadDivider188=true;}
             if(!searching415&&selected420.isEmpty()&&albumPhoto4213(d)){
                 ArrayList<DocumentSnapshot> album=new ArrayList<>();album.add(d);int j=messageIndex+1;
-                while(j<docs.size()&&album.size()<10&&sameAlbum4213(d,docs.get(j))&&sameChatGroup189(d,docs.get(j))&&(mine||unreadSince188<0||(chatMillis411(d.getTimestamp("at"))>unreadSince188)==(chatMillis411(docs.get(j).getTimestamp("at"))>unreadSince188)))album.add(docs.get(j++));
+                while(j<docs.size()&&album.size()<10&&sameAlbum4213(d,docs.get(j))&&groupKeys4350.get(messageIndex).joins(groupKeys4350.get(j))&&(mine||unreadSince188<0||(chatMillis411(d.getTimestamp("at"))>unreadSince188)==(chatMillis411(docs.get(j).getTimestamp("at"))>unreadSince188)))album.add(docs.get(j++));
                 if(album.size()>1){View albumRow=albumRow4213(album,mine);if(at!=null)albumRow.setTag("date421:"+lastDayLabel498);chatBubbles411.addView(albumRow);for(DocumentSnapshot item:album)messageRows188.put(item.getId(),albumRow);messageIndex=j-1;continue;}
             }
             boolean rich=isOrderChat4140(d)||isAttachment413(d)||isVoice412(d);
@@ -9524,9 +9529,9 @@ public class MainActivity extends Activity {
     private void stopStatus420(){publishStatus420("");if(statusWatch420!=null)statusWatch420.remove();statusWatch420=null;statusSnapshot420=null;remoteStatus420="";sentStatus420="";voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.removeCallbacks(typingEnd420);}
     private AlertDialog previewDialog420;private TextView voiceStop420;private MagicLiveWave421 liveWave420;private final ArrayList<Integer> captureSamples420=new ArrayList<>();private int capturePeak421,captureTicks421;private boolean previewRequested420;
     private final android.util.LruCache<String,int[]> waveCache420=new android.util.LruCache<>(80);
-    private final java.util.concurrent.ExecutorService waveExecutor420=java.util.concurrent.Executors.newSingleThreadExecutor();private final Map<String,ArrayList<MagicWave420>> wavePending420=new HashMap<>();private volatile int waveGeneration420;
+    private final java.util.concurrent.ThreadPoolExecutor waveExecutor420=new java.util.concurrent.ThreadPoolExecutor(1,1,0L,java.util.concurrent.TimeUnit.MILLISECONDS,new java.util.concurrent.LinkedBlockingQueue<>());private final Map<String,MagicCore4350.WeakTargets<MagicWave420>> wavePending420=new HashMap<>();private volatile int waveGeneration420;
     private Blob waveBlob420(){if(captureSamples420.size()<3)return null;ArrayList<Integer> bins=new ArrayList<>();int n=captureSamples420.size();int count=Math.min(48,n);for(int i=0;i<count;i++){int peak=0;for(int j=i*n/count;j<(i+1)*n/count;j++)peak=Math.max(peak,captureSamples420.get(j));bins.add(peak);}int[] levels=MagicWave420.normalize(bins);byte[] bytes=new byte[levels.length];for(int i=0;i<levels.length;i++)bytes[i]=(byte)levels[i];return Blob.fromBytes(bytes);}
-    private void loadWave420(DocumentSnapshot d,MagicWave420 view){Blob stored=d.getBlob("voiceWave420");if(stored!=null){byte[] bytes=stored.toBytes();if(bytes.length>0&&bytes.length<=48){int[] levels=new int[bytes.length];for(int i=0;i<bytes.length;i++)levels[i]=Math.min(100,bytes[i]&255);view.samples(levels);return;}}String key=d.getId(),account=uid48,room=chatRoom411;int[] cached=waveCache420.get(key);if(cached!=null){view.samples(cached);return;}Blob audio=d.getBlob("audio412");if(audio==null)return;ArrayList<MagicWave420> pending=wavePending420.get(key);if(pending!=null){if(pending.size()<5)pending.add(view);return;}pending=new ArrayList<>();pending.add(view);wavePending420.put(key,pending);final int generation=waveGeneration420;waveExecutor420.execute(()->{if(generation!=waveGeneration420)return;int[] result=MagicWave420.decode(getCacheDir(),audio.toBytes());runOnUiThread(()->{if(generation!=waveGeneration420)return;ArrayList<MagicWave420> views=wavePending420.remove(key);if(result!=null&&activeRoom413(account,room)){waveCache420.put(key,result);if(views!=null)for(MagicWave420 v:views)v.samples(result);}});});}
+    private void loadWave420(DocumentSnapshot d,MagicWave420 view){Blob stored=d.getBlob("voiceWave420");if(stored!=null){byte[] bytes=stored.toBytes();if(bytes.length>0&&bytes.length<=48){int[] levels=new int[bytes.length];for(int i=0;i<bytes.length;i++)levels[i]=Math.min(100,bytes[i]&255);view.samples(levels);return;}}String key=d.getId(),account=uid48,room=chatRoom411;int[] cached=waveCache420.get(key);if(cached!=null){view.samples(cached);return;}Blob audio=d.getBlob("audio412");if(audio==null)return;MagicCore4350.WeakTargets<MagicWave420> pending=wavePending420.get(key);if(pending!=null){pending.add(view);return;}pending=new MagicCore4350.WeakTargets<>(5);pending.add(view);wavePending420.put(key,pending);final int generation=waveGeneration420;waveExecutor420.execute(()->{if(generation!=waveGeneration420)return;int[] result=MagicWave420.decode(getCacheDir(),audio.toBytes());runOnUiThread(()->{if(generation!=waveGeneration420)return;MagicCore4350.WeakTargets<MagicWave420> views=wavePending420.remove(key);if(result!=null&&activeRoom413(account,room)){waveCache420.put(key,result);if(views!=null)views.forEach(v->v.samples(result));}});});}
     private void previewVoice420(byte[] bytes,long duration,DocumentSnapshot quote,Blob waveform){String room=chatRoom411,account=uid48;try{File f=File.createTempFile("mp_preview_",".m4a",getCacheDir());java.nio.file.Files.write(f.toPath(),bytes);android.media.MediaPlayer player=new android.media.MediaPlayer();try{player.setDataSource(f.getAbsolutePath());player.prepare();}catch(Exception ex){player.release();f.delete();throw ex;}AlertDialog dialog=dialog4().setTitle("Голосовое · "+voiceTime412(duration)).setMessage("Прослушайте запись перед отправкой").setNeutralButton("▶ Прослушать",null).setNegativeButton("Удалить",null).setPositiveButton("Отправить",(x,i)->{if(activeRoom413(account,room)&&presenceForeground412&&!roomClearing413){sendVoice412(room,Blob.fromBytes(bytes),duration,quote,true,waveform);chatReply414(null);}}).create();previewDialog420=dialog;dialog.setOnDismissListener(x->{if(previewDialog420==dialog)previewDialog420=null;player.release();f.delete();});dialog.show();dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{try{if(player.isPlaying())player.pause();else player.start();}catch(Exception ignored){}});}catch(Exception e){toast("Не удалось открыть предпрослушивание");}}
     private final Map<String,VoiceRow412> mediaVoiceRows422=new HashMap<>();
     private SharedMedia422 sharedMedia422;
