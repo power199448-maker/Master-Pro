@@ -2668,27 +2668,66 @@ public class MainActivity extends Activity {
     }
     // Per-view controller survives detached-page caching without referencing another screen's header.
     private final class WorkFilters4342 {
-        final ListView list;final LinearLayout panel;final View selector;final TextView toggle;final EditText search;final String summary,account=uid48;
+        final ListView list;final LinearLayout panel;final MagicFilterReveal4345 panelReveal,selectorReveal;
+        final TextView toggle;final EditText search;final String summary,account=uid48;
         final MagicFilterMotion4342 motion=new MagicFilterMotion4342(dp(32));
         boolean hidden,layoutPending;int scrollState;
-        WorkFilters4342(ListView l,LinearLayout p,View s,TextView t,EditText e,String value){list=l;panel=p;selector=s;toggle=t;search=e;summary=value;}
+        android.animation.ValueAnimator animation;Runnable queued;int generation;
+        WorkFilters4342(ListView l,LinearLayout p,View s,TextView t,EditText e,String value){
+            list=l;panel=p;toggle=t;search=e;summary=value;
+            selectorReveal=MagicFilterReveal4345.wrap(s);panelReveal=MagicFilterReveal4345.wrap(p);
+            list.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+                public void onViewAttachedToWindow(View v){motion.reset();scrollState=AbsListView.OnScrollListener.SCROLL_STATE_IDLE;}
+                public void onViewDetachedFromWindow(View v){cancelTransition();settle();scrollState=AbsListView.OnScrollListener.SCROLL_STATE_IDLE;}
+            });
+        }
         boolean current(){return list==list41&&"Заказы".equals(page)&&account.equals(uid48)&&cloudAllowed48&&!blocked36&&!editing&&detailOrder451<0;}
-        void showInitial(){toggle.setOnClickListener(v->{if(current()&&!selecting401())setHidden(!hidden);});apply(orderFiltersHidden4342&&!selecting401());}
-        void apply(boolean value){hidden=value;panel.setVisibility(value?View.GONE:View.VISIBLE);selector.setVisibility(value?View.GONE:View.VISIBLE);
-            toggle.setText(value?summary+" ▾":"Фильтры ▴");toggle.setContentDescription((value?"Показать":"Скрыть")+" фильтры. Статус: "+summary+(cloudOwner48?". Исполнитель: "+filterName495():""));toggle.setEnabled(!selecting401());
+        void showInitial(){
+            hidden=orderFiltersHidden4342&&!selecting401();updateToggle();settle();
+            toggle.setOnClickListener(v->{if(current()&&!selecting401())setHidden(!hidden);});
+        }
+        void updateToggle(){
+            toggle.setText(hidden?summary+" ▾":"Фильтры ▴");toggle.setContentDescription((hidden?"Показать":"Скрыть")+" фильтры. Статус: "+summary+(cloudOwner48?". Исполнитель: "+filterName495():""));toggle.setEnabled(!selecting401());
+        }
+        void reveal(float fraction){panelReveal.reveal(fraction);selectorReveal.reveal(fraction);}
+        void interactive(boolean enabled){panelReveal.interactive(enabled);selectorReveal.interactive(enabled);}
+        void settle(){reveal(hidden?0f:1f);interactive(!hidden);layoutPending=false;motion.reset();}
+        void cancelTransition(){
+            generation++;if(queued!=null){list.removeCallbacks(queued);queued=null;}
+            if(animation!=null){android.animation.ValueAnimator old=animation;animation=null;old.removeAllUpdateListeners();old.removeAllListeners();old.cancel();}
         }
         void setHidden(boolean value){if(value==hidden||!current()||selecting401())return;
+            cancelTransition();
             if(value&&search.hasFocus()){hideKeyboard();search.clearFocus();panel.requestFocus();}
-            orderFiltersHidden4342=value;layoutPending=true;motion.reset();apply(value);
-            // Visibility changes resize ListView; do not interpret that layout as a user gesture.
-            list.post(()->{layoutPending=false;motion.reset();});
+            hidden=value;orderFiltersHidden4342=value;layoutPending=true;motion.reset();updateToggle();interactive(false);
+            float from=panelReveal.fraction(),to=value?0f:1f;
+            final int token=generation;
+            if(!motionEnabled47()||!list.isAttachedToWindow()||from==to){finishTransition(token);return;}
+            android.animation.ValueAnimator next=android.animation.ValueAnimator.ofFloat(from,to);animation=next;
+            next.setDuration(MagicFilterMotion4342.duration(from,to));
+            next.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+            next.addUpdateListener(a->{if(token==generation&&current())reveal((Float)a.getAnimatedValue());});
+            next.addListener(new android.animation.AnimatorListenerAdapter(){
+                @Override public void onAnimationEnd(android.animation.Animator a){if(token==generation){animation=null;finishTransition(token);}}
+            });
+            next.start();
+        }
+        void finishTransition(int token){
+            reveal(hidden?0f:1f);interactive(!hidden);motion.reset();
+            // Keep the guard through the final ListView layout, including its onScroll callbacks.
+            if(!list.isAttachedToWindow()){layoutPending=false;return;}
+            beforeFrame196(list,()->{if(token==generation){layoutPending=false;motion.reset();}return true;});
         }
         void state(int value){scrollState=value;motion.reset();if(value==AbsListView.OnScrollListener.SCROLL_STATE_TOUCH_SCROLL&&current()&&search.hasFocus()){hideKeyboard();search.clearFocus();panel.requestFocus();}}
         void sample(int first,int count,int total){
-            if(!current()||preparing473||layoutPending||restoring4338.contains(list)||selecting401()||search.hasFocus()||searchTask41!=null||scrollState==AbsListView.OnScrollListener.SCROLL_STATE_IDLE||count==0||total==0){motion.reset();return;}
+            if(!current()||preparing473||layoutPending||queued!=null||restoring4338.contains(list)||selecting401()||search.hasFocus()||searchTask41!=null||scrollState!=AbsListView.OnScrollListener.SCROLL_STATE_TOUCH_SCROLL||count==0||total==0){motion.reset();return;}
             View child=list.getChildAt(0);if(child==null){motion.reset();return;}
             int decision=motion.sample(first,child.getTop(),!list.canScrollVertically(-1),hidden);
-            if(decision!=0)setHidden(decision>0);
+            if(decision!=0){
+                // Never request a new layout from inside ListView's current layout callback.
+                queued=()->{queued=null;if(current()&&!restoring4338.contains(list)&&searchTask41==null)setHidden(decision>0);};
+                list.postOnAnimation(queued);
+            }
         }
     }
     private void filterDialog391(){

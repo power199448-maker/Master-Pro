@@ -5,6 +5,8 @@ final class MagicFilterMotion4342 {
     private final int threshold;
     private int previous=-1,top,travel;
     MagicFilterMotion4342(int threshold){this.threshold=Math.max(1,threshold);}
+    static int visibleHeight(int natural,float fraction){return Math.round(Math.max(0,natural)*Math.max(0f,Math.min(1f,fraction)));}
+    static long duration(float from,float to){return Math.max(80L,Math.round(240f*Math.min(1f,Math.abs(to-from))));}
     void reset(){previous=-1;travel=0;}
     // +1 collapse; -1 expand; 0 unchanged. Layout and idle callbacks reset externally.
     int sample(int first,int offset,boolean atTop,boolean hidden){

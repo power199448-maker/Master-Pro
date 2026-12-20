@@ -18,6 +18,23 @@ public final class FilterMotion4342Test {
             m.reset();eq(m.sample(-1,0,false,false),0);eq(m.sample(0,0,true,false),0);
             m.reset();eq(m.sample(0,0,true,false),0);eq(m.sample(0,-limit,true,false),0);
         }
+        // Every animation frame is bounded, monotonic and reversible, for different display densities.
+        for(int height=0;height<=360;height++){
+            int previous=0;
+            for(int frame=0;frame<=60;frame++){
+                float progress=frame/60f;
+                int value=MagicFilterMotion4342.visibleHeight(height,progress);
+                eq(value>=previous&&value<=height?1:0,1);
+                eq(Math.abs(MagicFilterMotion4342.visibleHeight(height,1f-progress)-(height-value))<=1?1:0,1);
+                previous=value;
+            }
+            eq(MagicFilterMotion4342.visibleHeight(height,-1f),0);
+            eq(MagicFilterMotion4342.visibleHeight(height,2f),height);
+        }
+        eq((int)MagicFilterMotion4342.duration(0,1),240);
+        eq((int)MagicFilterMotion4342.duration(1,0),240);
+        eq((int)MagicFilterMotion4342.duration(.5f,0),120);
+        eq((int)MagicFilterMotion4342.duration(.1f,0),80);
         System.out.println("Filter Motion checks: "+checks);
     }
 }

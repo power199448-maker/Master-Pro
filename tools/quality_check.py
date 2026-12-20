@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 205" in config and "versionName '4.34.4'" in config
+assert "versionCode 206" in config and "versionName '4.34.5'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -528,7 +528,16 @@ print('Recovery integration: gated retry, owner listener epoch, persisted queue 
 # Work compact filters: all original filter keys, local controls, scroll restoration guard.
 assert 'orderList(workSelector4342,workToggle4342)' in main
 assert 'setSingleChoiceItems(labels,selected' in main and 'filter=filters[w]' in main
-assert 'panel.setVisibility(value?View.GONE:View.VISIBLE);selector.setVisibility' in main
+assert 'panel.setVisibility(value?View.GONE:View.VISIBLE)' not in main
+assert 'MagicFilterReveal4345.wrap(s);panelReveal=MagicFilterReveal4345.wrap(p)' in main
+assert 'ValueAnimator.ofFloat(from,to)' in main and 'AccelerateDecelerateInterpolator' in main
+assert 'list.postOnAnimation(queued)' in main and 'motionEnabled47()' in main
+assert 'scrollState!=AbsListView.OnScrollListener.SCROLL_STATE_TOUCH_SCROLL' in main
+assert 'old.removeAllUpdateListeners();old.removeAllListeners();old.cancel()' in main
+assert 'beforeFrame196(list,()->{if(token==generation)' in main
+reveal=(app/'src/main/java/com/masterpro/app/MagicFilterReveal4345.java').read_text()
+assert 'MeasureSpec.UNSPECIFIED' in reveal and 'visibleHeight(natural,fraction)' in reveal and 'canvas.clipRect' in reveal
+assert 'FOCUS_BLOCK_DESCENDANTS' in reveal and 'IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS' in reveal
 assert 'restoring4338.contains(list)||selecting401()||search.hasFocus()' in main
 assert 'orderFiltersHidden4342=false;positions41.clear()' in main
 assert 'filterIcon.setOnClickListener(v->filterDialog391())' in main
