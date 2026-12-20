@@ -5893,7 +5893,7 @@ public class MainActivity extends Activity {
     
     private File dailyExport;
     private String settings39 = "";
-    private void openSettings39(String name) { if(name.equals("Magic Web Connect")){openWebConnect4360();return;} if(name.equals("Magic Drop")){openDrop4320();return;} if(name.equals("Перенос на другой телефон")){openPhoneTransfer4348();return;} if(name.equals(settings39))return;
+    private void openSettings39(String name) { if(name.equals("Magic Web Connect")){openLive4361();return;} if(name.equals("Magic Drop")){openDrop4320();return;} if(name.equals("Перенос на другой телефон")){openPhoneTransfer4348();return;} if(name.equals(settings39))return;
         if(name.equals("Резервное копирование")&&!can48("backupExport")&&!can48("backupImport")){toast("Резервное копирование запрещено лицензией");return;}
         if(name.equals("Корзина")&&!can48("ordersDelete")){toast("Корзина закрыта владельцем");return;}
         if(name.equals("Корзина"))trashClientTab4172=false;
@@ -7571,6 +7571,25 @@ public class MainActivity extends Activity {
     private boolean webConnectAllowed4360(){
         return cloudOwner48&&cloudAllowed48&&localReady48&&!blocked36&&!uid48.isEmpty()&&auth48!=null&&auth48.getCurrentUser()!=null&&uid48.equals(auth48.getCurrentUser().getUid())&&!isFinishing()&&!isDestroyed();
     }
+    private void openLive4361(){
+        if(!webConnectAllowed4360()){toast("Доступно только владельцу");return;}
+        final String account=uid48; final int epoch=accessEpoch493;
+        LinearLayout panel=vertical();panel.setPadding(dp(12),dp(8),dp(12),dp(8));
+        LinearLayout controls=card(panel);controls.addView(muted("Только тестовые заявки · без реальных заказов",12));
+        EditText key=field(controls,"Ключ канала (один раз)",prefs().getString("live4361:"+account,""));key.setSingleLine(true);
+        CheckBox http=new CheckBox(this);http.setText("HTTP — только фиктивный тест");http.setTextColor(MUTED);controls.addView(http);
+        TextView status=muted("Подключение не выполнено",13);controls.addView(status);
+        LinearLayout rows=vertical();panel.addView(rows);ScrollView scroll=new ScrollView(this);scroll.addView(panel);
+        AlertDialog d=dialog4().setTitle("Magic Live Connect").setView(scroll).setNegativeButton("Закрыть",null).create();
+        android.os.Handler h=new android.os.Handler(android.os.Looper.getMainLooper());boolean[] busy={false},enabled={false};String[] channel={""};boolean[] useHttp={false};
+        java.util.function.BooleanSupplier alive=()->d.isShowing()&&webConnectAllowed4360()&&current493(account,epoch);
+        java.util.function.Consumer<JSONObject> send=payload->{if(!alive.getAsBoolean()||busy[0])return;busy[0]=true;final boolean plain=useHttp[0];new Thread(()->{JSONArray result=null;try{result=MagicLive4361.call(payload,plain);}catch(Exception ignored){}final JSONArray data=result;runOnUiThread(()->{busy[0]=false;if(!alive.getAsBoolean())return;if(data==null){status.setText("Связь не подтверждена · повтор через 4 сек.");return;}if(!"list".equals(payload.optString("op")))return;rows.removeAllViews();int count=0;for(int n=0;n<data.length();n++){JSONObject r=data.optJSONObject(n);if(r==null)continue;String id=r.optString("id"),state=r.optString("state"),label=MagicWebConnect4360.serviceLabel(r.optString("service"));if(label.isEmpty()||MagicWebConnect4360.normalize(id).isEmpty())continue;LinearLayout c=card(rows);c.addView(text(label,15,true));c.addView(muted("Тестовый клиент · Сайт · "+("new".equals(state)?"Новая":"accepted".equals(state)?"Принята":"rejected".equals(state)?"Отклонена":"Назначена")+" · "+r.optString("slot"),12));if("new".equals(state)){count++;for(String[] a:new String[][]{{"Принять","accept",""},{"Отклонить","reject",""},{"Назначить тестовому мастеру 1","assign","demo-1"},{"Назначить тестовому мастеру 2","assign","demo-2"}}){c.addView(secondary(a[0],()->{try{JSONObject q=new JSONObject();q.put("op",a[1]);q.put("channel",channel[0]);q.put("id",id);if(!a[2].isEmpty())q.put("slot",a[2]);if(liveSend4361!=null)liveSend4361.accept(q);}catch(Exception ignored){}}));}}JSONArray journal=r.optJSONArray("journal");if(journal!=null)c.addView(muted("Журнал: "+journal.length()+" событий",12));}status.setText("Новых заявок: "+count+" · связь активна");});},"MagicLive4361").start();};
+        liveSend4361=send;
+        Runnable poll=new Runnable(){public void run(){if(!alive.getAsBoolean())return;if(enabled[0]&&!busy[0])try{JSONObject q=new JSONObject();q.put("op","list");q.put("channel",channel[0]);send.accept(q);}catch(Exception ignored){}h.postDelayed(this,4000);}};
+        controls.addView(button("Подключить тестовый канал",()->{String k=MagicWebConnect4360.normalize(key.getText().toString());if(k.isEmpty()){key.setError("32 символа");return;}channel[0]=k;useHttp[0]=http.isChecked();prefs().edit().putString("live4361:"+account,k).apply();enabled[0]=true;key.setEnabled(false);http.setEnabled(false);status.setText("Подключение…");}));
+        controls.addView(secondary("Прежняя ручная проверка",()->{d.dismiss();openWebConnect4360();}));d.setOnDismissListener(x->{h.removeCallbacks(poll);liveSend4361=null;});d.show();h.post(poll);
+    }
+    private java.util.function.Consumer<JSONObject> liveSend4361;
     private void openWebConnect4360(){
         if(!webConnectAllowed4360()){toast("Доступно только владельцу");return;}
         final String account=uid48;final int epoch=accessEpoch493;
@@ -7634,7 +7653,7 @@ public class MainActivity extends Activity {
         if(settings39.isEmpty()){
             LinearLayout brand=horizontal(); brand.setBackground(shape(studioPrimary4317(),16)); brand.setPadding(dp(12),dp(12),dp(12),dp(12));
             ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.masterpro_brand_mark); logo.setBackground(shape(0xfff4f7fc,14)); brand.addView(logo,new LinearLayout.LayoutParams(dp(48),dp(48)));
-            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия "+version434()+" Magic Web Connect",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
+            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия "+version434()+" Magic Live Connect",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
             LinearLayout accountGroup=settingsGroup39("Google Cloud");settingsRow39(accountGroup,4,"Учётная запись","Google · "+(cloudOwner48?"Владелец":"Мастер"));
             if(cloudOwner48)settingsRow39(accountGroup,4,"Управление доступом","Мастера, лицензии и блокировка");
             if(cloudOwner48){settingsRow39(accountGroup,4,"Облачное хранилище","Оценка и очистка переписки");settingsRow39(accountGroup,4,"Диагностика системы","Состояние сервисов и технический отчёт");}
