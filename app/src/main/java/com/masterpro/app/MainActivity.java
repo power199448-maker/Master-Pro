@@ -903,7 +903,7 @@ public class MainActivity extends Activity {
         baselineReady491=false;syncOwnerUid491="";lastLocal491.clear();pendingCloud491.clear();versionsCloud491.clear();conflicts435.clear();bases435.clear();
         deferredOrders491=null;deferredExpenses491=null;deferredClients491=null;
         orders=new JSONArray();expenses=new JSONArray();deletedClients411=new JSONObject();nextId=1;
-        returnChat4141="";returnAccount4141="";returnNew4141=false;returnDepth4141=-1;pendingChatScrollRoom466="";pendingChatScrollY466=-1;workerFilter495="*";tfScope=0;financeMaster173="";financeSection173=0;financeMonth173=Integer.MIN_VALUE;profiles495.clear();licenses496.clear();seen496.clear();history466.clear();ready473.clear();clearScroll4338();detailOrder451=-1;selectedClient="";settings39="";page="Главная";editing=false;
+        returnChat4141="";returnAccount4141="";returnNew4141=false;returnDepth4141=-1;pendingChatScrollRoom466="";pendingChatScrollY466=-1;workerFilter495="*";tfScope=0;financeMaster173="";financeSection173=0;financeMonth173=Integer.MIN_VALUE;financeJournalFilter173=0;profiles495.clear();licenses496.clear();seen496.clear();history466.clear();ready473.clear();clearScroll4338();detailOrder451=-1;selectedClient="";settings39="";page="Главная";editing=false;
         cloudPrefs48().edit().remove("activeUid48").remove("activeScope48").putBoolean("accessOk48",false).apply();
     }
     private void setupCloud48(){
@@ -2566,7 +2566,7 @@ public class MainActivity extends Activity {
             TextView profitLabel459=muted("Чистый доход за месяц",14);profitLabel459.setGravity(Gravity.CENTER);profitLabel459.setTextColor(darkMode?0xffc7c7cc:0xff636366);banner.addView(profitLabel459,new LinearLayout.LayoutParams(-1,-2));dailyProfit444=text(balanceLabel497(t.profit(),"reward"),50,true);dailyProfit444.setGravity(Gravity.CENTER);dailyProfit444.setTextColor(t.profit()<0?RED:(darkMode?0xff6dd99a:GREEN));dailyProfit444.setMaxLines(2);dailyProfit444.setAutoSizeTextTypeUniformWithConfiguration(16,50,1,android.util.TypedValue.COMPLEX_UNIT_SP);banner.addView(dailyProfit444,new LinearLayout.LayoutParams(-1,dp(76)));
             LinearLayout columns=horizontal(),left=vertical(),right=vertical();columns.addView(left,new LinearLayout.LayoutParams(0,-2,1));columns.addView(right,new LinearLayout.LayoutParams(0,-2,1));hero.addView(columns);
             TextView revenueLabel459=muted("Заработано сегодня",13);revenueLabel459.setGravity(Gravity.LEFT);left.addView(revenueLabel459,new LinearLayout.LayoutParams(-1,-2));dailyAmount=text(balanceLabel497(todayNet4335(),"reward"),20,true);dailyAmount.setGravity(Gravity.LEFT);left.addView(dailyAmount,new LinearLayout.LayoutParams(-1,-2));TextView averageLabel476=muted("Средний чек",13);averageLabel476.setGravity(Gravity.RIGHT);right.addView(averageLabel476,new LinearLayout.LayoutParams(-1,-2));dailyAverage476=text(balanceLabel497(t.averageNet174(),"reward"),20,true);dailyAverage476.setGravity(Gravity.RIGHT);right.addView(dailyAverage476,new LinearLayout.LayoutParams(-1,-2));right.setMinimumHeight(dp(48));
-            hero.setOnClickListener(v->{push466();page="Финансы";expenseScreen42=false;detail443=false;financeMonth173=Integer.MIN_VALUE;tfScope=0;financeSection173=0;period="Месяц";savePeriod();render();});
+            hero.setOnClickListener(v->{push466();page="Финансы";expenseScreen42=false;detail443=false;financeMonth173=Integer.MIN_VALUE;tfScope=0;financeSection173=0;financeJournalFilter173=0;period="Месяц";savePeriod();render();});
         }
         if(homeVisible(2)){LinearLayout stats=card(content);stats.setPadding(dp(12),dp(2),dp(12),dp(2));homeStat457(stats,"Активные заказы",monthCount468(true),4,"Активные");line454(stats);homeStat457(stats,"Всего заявок за месяц",monthCount468(false),9,"Все заказы");}
         if(homeVisible(5)){
@@ -5108,7 +5108,7 @@ public class MainActivity extends Activity {
     private long bucketKey42(long time,int unit){Calendar c=Calendar.getInstance();c.setTimeInMillis(startOfDay(time));if(unit==Calendar.HOUR_OF_DAY){Calendar a=Calendar.getInstance();a.setTimeInMillis(time);c.set(Calendar.HOUR_OF_DAY,a.get(Calendar.HOUR_OF_DAY));}else if(unit==Calendar.MONTH)c.set(Calendar.DAY_OF_MONTH,1);else if(unit==Calendar.YEAR)c.set(Calendar.DAY_OF_YEAR,1);return c.getTimeInMillis();}
     private void bucket42(TreeMap<Long,double[]> map,Date d,int unit,double income,double cost){if(map==null||d==null)return;long key=bucketKey42(d.getTime(),unit);double[] v=map.get(key);if(v==null){v=new double[2];map.put(key,v);}v[0]+=income;v[1]+=cost;}
     
-    private void financeInfo42(int undated){if(!cloudOwner48){dialog4().setTitle("Как считаются финансы").setMessage("Средний чек: чистый заработок за выбранный период / количество выполненных заказов. При отсутствии выполненных заказов — 0 ₽. Заработок — вознаграждение по условиям сотрудничества. При гибкой ставке сначала из суммы каждого заказа вычитаются его расходы, затем ставка выбирается по чистому доходу и применяется ко всей этой сумме. Порог включается в новую ставку. Текущие условия не меняют условия уже закрытых заказов. Неподтверждённые суммы не заменяются нулём.").setPositiveButton("Закрыть",null).show();return;}dialog4().setTitle("Как считаются финансы").setMessage("Выручка: выполненные заказы и оплаченные отказы. Расходы по заказам учитываются независимо от статуса. Удалённые заказы исключены. Период определяется датой завершения или отказа; для активных заказов — датой заказа. Налоги учитываются при внесении в расходы. Не дублируйте расходы по заказам. Средний чек: чистый заработок за выбранный период / количество выполненных заказов. При отсутствии выполненных заказов — 0 ₽. Вознаграждения мастеров вычитаются из заработка владельца. Общие дополнительные расходы относятся к владельцу, не распределяются между мастерами. Средний чек учитывает все составляющие чистого заработка за выбранный период, включая дополнительные расходы и оплаченные отказы. График включает только записи с корректной датой."+(undated>0?"\nЗаказов без даты: "+undated+" (учитываются за всё время).":"")).setPositiveButton("Закрыть",null).show();}
+    private void financeInfo42(int undated){if(!cloudOwner48){dialog4().setTitle("Как считаются финансы").setMessage("Средний заработок: чистый заработок за выбранный период / количество выполненных заказов. При отсутствии выполненных заказов — 0 ₽. Заработок — вознаграждение по условиям сотрудничества. При гибкой ставке сначала из суммы каждого заказа вычитаются его расходы, затем ставка выбирается по чистому доходу и применяется ко всей этой сумме. Порог включается в новую ставку. Текущие условия не меняют условия уже закрытых заказов. Неподтверждённые суммы не заменяются нулём.").setPositiveButton("Закрыть",null).show();return;}dialog4().setTitle("Как считаются финансы").setMessage("Выручка: выполненные заказы и оплаченные отказы. Расходы по заказам учитываются независимо от статуса. Удалённые заказы исключены. Период определяется датой завершения или отказа; для активных заказов — датой заказа. Налоги учитываются при внесении в расходы. Не дублируйте расходы по заказам. Средний заработок: чистый заработок за выбранный период / количество выполненных заказов. При отсутствии выполненных заказов — 0 ₽. Вознаграждения мастеров вычитаются из заработка владельца. Общие дополнительные расходы относятся к владельцу, не распределяются между мастерами. Средний заработок учитывает все составляющие чистого заработка за выбранный период, включая дополнительные расходы и оплаченные отказы. График включает только записи с корректной датой."+(undated>0?"\nЗаказов без даты: "+undated+" (учитываются за всё время).":"")).setPositiveButton("Закрыть",null).show();}
     
     private void widget462(LinearLayout row,String label,String value,int kind,int color,int tint,Runnable action,boolean left){
         LinearLayout tile=vertical();tile.setPadding(dp(12),dp(10),dp(12),dp(10));tile.setBackground(shape(surface,20));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);lp.setMargins(left?0:dp(4),dp(4),left?dp(4):0,dp(4));row.addView(tile,lp);
@@ -5119,7 +5119,7 @@ public class MainActivity extends Activity {
         protected void onDraw(Canvas c){super.onDraw(c);c.save();float z=Math.min(getWidth(),getHeight())/32f;c.translate(getWidth()/2f,getHeight()/2f);c.scale(z,z);p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.8f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);if(kind==0||kind==1){int d=kind==0?-1:1;c.drawLine(-6*d,6*d,6*d,-6*d,p);c.drawLine(6*d,-6*d,0,-6*d,p);c.drawLine(6*d,-6*d,6*d,0,p);}else if(kind==2){c.drawCircle(0,0,9,p);c.drawLine(-4,0,-1,3,p);c.drawLine(-1,3,5,-4,p);}else{c.drawRoundRect(-10,-7,10,7,2,2,p);c.drawRoundRect(3,-3,10,3,1,1,p);c.drawPoint(6,0,p);}c.restore();}
     }
     
-    private int financeSection173=0,financeMonth173=Integer.MIN_VALUE;
+    private int financeSection173=0,financeMonth173=Integer.MIN_VALUE,financeJournalFilter173=0;
     private String financeMaster173="";
     private boolean financeOrder173(JSONObject o){return !cloudOwner48||tfScope==0||financeMaster173.equals(tfMaster(o));}
     private boolean financeExtra173(){return !cloudOwner48||tfScope==0||financeMaster173.isEmpty();}
@@ -5282,6 +5282,17 @@ public class MainActivity extends Activity {
                 if("call".equals(action)){callClient(o.optString("phone"));break;}if("route".equals(action)){if("Выезд на дом".equals(o.optString("type"))&&!o.optString("address").trim().isEmpty())openAddress(o.optString("address"));else toast("Адрес выезда не указан");break;}openOrder451(index);break;
         }
     }
+    private boolean financeJournalMatch479(MagicDailyFinance.Entry e){
+        if(!cloudOwner48||financeJournalFilter173==0)return true;
+        return financeJournalFilter173==1?e.master.isEmpty():!e.master.isEmpty();
+    }
+    private MagicDailyFinance.Day financeJournalDay479(MagicDailyFinance.Day src){
+        if(src==null)return new MagicDailyFinance.Day();
+        if(!cloudOwner48||financeJournalFilter173==0)return src;
+        MagicDailyFinance.Day out=new MagicDailyFinance.Day();
+        for(MagicDailyFinance.Entry e:src.entries)if(financeJournalMatch479(e))out.add(e,true);
+        return out;
+    }
     private void dailyReports479(long[] range){
         if(!cloudAllowed48)return;
         final java.time.ZoneId zone=java.time.ZoneId.systemDefault();
@@ -5297,33 +5308,26 @@ public class MainActivity extends Activity {
             MagicDailyFinance.Day day=days.get(key);if(day==null){day=new MagicDailyFinance.Day();days.put(key,day);}
             day.add(dailyEntry490(o,state,rows),cloudOwner48);
         }
-        Calendar selected=financeCalendar173();boolean current=selected.get(Calendar.YEAR)==today.getYear()&&selected.get(Calendar.MONTH)==today.getMonthValue()-1;
-        if(current){MagicDailyFinance.Day d=days.get(today);if(d==null)d=new MagicDailyFinance.Day();
-            LinearLayout c=card(content);financeLine451(c,"Итоги за сегодня",count452(d.entries.size()),DARK,null);line452(c);
-            LinearLayout row=horizontal();c.addView(row);
-            dailyMetric479(row,cloudOwner48?"Мой доход":"Мой заработок",balanceLabel497(d.earned,"reward"),d.earned<0?RED:GREEN);
-            dailyMetric479(row,cloudOwner48?"От команды":"Владельцу",dailyShareLabel479(d.share),link456());
-            if(cloudOwner48){financeLine451(c,"Личные / без назначения",money(d.personal),DARK,null);dailyTeam479(c,d);}
-            else if(dailyShareRight479()&&Double.isFinite(d.share)){final double sum=d.share;c.addView(secondary("Копировать отчисления",()->{if(cloudAllowed48&&dailyShareRight479())copyValue("Сумма отчислений",java.math.BigDecimal.valueOf(sum).setScale(2,java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString());}));}
+        content.addView(text("Финансовый журнал",18,true));
+        if(cloudOwner48)financeTabs173(new String[]{"Все","Личные","Команда"},financeJournalFilter173,n->{financeJournalFilter173=n;render();});
+        LinearLayout list=card(content);int shown=0;
+        for(Map.Entry<java.time.LocalDate,MagicDailyFinance.Day> e:days.entrySet()){
+            MagicDailyFinance.Day d=financeJournalDay479(e.getValue());if(d.entries.isEmpty())continue;
+            if(shown++>0)line452(list);java.time.LocalDate date=e.getKey();
+            String dateText=date.format(java.time.format.DateTimeFormatter.ofPattern("d MMMM",new Locale("ru","RU")));
+            String label=(date.equals(today)?"Сегодня, ":date.equals(today.minusDays(1))?"Вчера, ":"")+dateText;
+            LinearLayout header=horizontal();header.setGravity(Gravity.CENTER_VERTICAL);header.setMinimumHeight(dp(54));
+            LinearLayout left=vertical();left.addView(text(label,14,true));left.addView(muted(count452(d.entries.size()),12));header.addView(left,new LinearLayout.LayoutParams(0,-2,1));
+            LinearLayout right=vertical();right.setGravity(Gravity.END);TextView income=text(balanceLabel497(d.earned,"reward"),16,true);income.setTextColor(d.earned<0?RED:GREEN);right.addView(income);
+            if(!cloudOwner48||financeJournalFilter173==0){TextView share=text((cloudOwner48?"От команды: ":"Владельцу: ")+dailyShareLabel479(d.share),12,false);share.setTextColor(link456());right.addView(share);}            
+            header.addView(right,new LinearLayout.LayoutParams(-2,-2));
+            TextView arrow=text("  ⌄",16,false);arrow.setTextColor(MUTED);header.addView(arrow);list.addView(header);
+            LinearLayout details=vertical();details.setVisibility(View.GONE);list.addView(details);header.setContentDescription(label+", подробнее");
+            header.setOnClickListener(v->{boolean open=details.getVisibility()!=View.VISIBLE;if(open&&details.getChildCount()==0)dailyDetails479(details,d);details.setVisibility(open?View.VISIBLE:View.GONE);arrow.setText(open?"  ⌃":"  ⌄");});
         }
-        content.addView(text("Ежедневные отчёты",18,true));
-        if(days.isEmpty())content.addView(muted("Нет выполненных заказов с датой закрытия за выбранный месяц",13));
-        else{
-            LinearLayout list=card(content);int index=0;
-            for(Map.Entry<java.time.LocalDate,MagicDailyFinance.Day> e:days.entrySet()){
-                if(index++>0)line452(list);MagicDailyFinance.Day d=e.getValue();java.time.LocalDate date=e.getKey();
-                String dateText=date.format(java.time.format.DateTimeFormatter.ofPattern("d MMMM",new Locale("ru","RU")));
-                String label=(date.equals(today)?"Сегодня, ":date.equals(today.minusDays(1))?"Вчера, ":"")+dateText;
-                LinearLayout header=horizontal();header.setGravity(Gravity.CENTER_VERTICAL);header.setMinimumHeight(dp(54));
-                LinearLayout left=vertical();left.addView(text(label,14,true));left.addView(muted(count452(d.entries.size()),12));header.addView(left,new LinearLayout.LayoutParams(0,-2,1));
-                LinearLayout right=vertical();right.setGravity(Gravity.END);TextView income=text(balanceLabel497(d.earned,"reward"),16,true);income.setTextColor(d.earned<0?RED:GREEN);right.addView(income);TextView share=text((cloudOwner48?"От команды: ":"Владельцу: ")+dailyShareLabel479(d.share),12,false);share.setTextColor(link456());right.addView(share);header.addView(right,new LinearLayout.LayoutParams(-2,-2));
-                TextView arrow=text("  ⌄",16,false);arrow.setTextColor(MUTED);header.addView(arrow);list.addView(header);
-                LinearLayout details=vertical();details.setVisibility(View.GONE);list.addView(details);header.setContentDescription(label+", подробнее");
-                header.setOnClickListener(v->{boolean open=details.getVisibility()!=View.VISIBLE;if(open&&details.getChildCount()==0)dailyDetails479(details,d);details.setVisibility(open?View.VISIBLE:View.GONE);arrow.setText(open?"  ⌃":"  ⌄");});
-            }
-        }
-        if(missing>0)content.addView(muted("Без сохранённой даты закрытия: "+missing+". В дневные отчёты не включены.",12));
-        content.addView(muted("Только выполненные заказы по дате закрытия. Месячные итоги могут включать оплаченные отказы и другие расходы. Отчисления — начисления, не подтверждение перевода. Если начисление не найдено в реестре, доля команды не подменяется нулём.",12));
+        if(shown==0){content.removeView(list);content.addView(muted(cloudOwner48&&financeJournalFilter173!=0?"Нет записей для выбранного фильтра":"Нет выполненных заказов с датой закрытия за выбранный месяц",13));}
+        if(missing>0)content.addView(muted("Без сохранённой даты закрытия: "+missing+". В журнал не включены.",12));
+        content.addView(muted("Журнал показывает только выполненные заказы по дате закрытия. Месячные итоги могут включать оплаченные отказы и дополнительные расходы.",12));
     }
     // Split the existing monthly net, including its original cost/refusal treatment.
     private void dailyOwnerMonth479(LinearLayout parent,long[] range,Totals42 totals){
@@ -5334,8 +5338,8 @@ public class MainActivity extends Activity {
             double reward=a==null?0:a.optLong("reward")/100.0;
             team+=received(o)-o.optDouble("expense",0)-reward;
         }
-        line452(parent);financeLine451(parent,"Личный доход / общие расходы",money(totals.profit()-team),DARK,null);
-        financeLine451(parent,"Результат заказов команды",money(team),link456(),null);
+        line452(parent);financeLine451(parent,"Личный результат",money(totals.profit()-team),DARK,null);
+        financeLine451(parent,"Команда",money(team),link456(),null);
     }
     private void dailyTeam479(LinearLayout parent,MagicDailyFinance.Day day){
         LinkedHashMap<String,MagicDailyFinance.Day> team=new LinkedHashMap<>();
@@ -5360,20 +5364,20 @@ public class MainActivity extends Activity {
         if(cloudOwner48){financeTabs173(new String[]{"Все","Выбор по мастеру"},tfScope,n->{if(n==0){tfScope=0;render();}else financeChooseMaster173();});if(tfScope!=0){LinearLayout c=card(content);c.addView(muted("Исполнитель",12));c.addView(secondary(financeMasters173().getOrDefault(financeMaster173,"Мастер")+"  ▾",()->financeChooseMaster173()));}}
         int unit=Calendar.DAY_OF_YEAR;TreeMap<Long,double[]> data=new TreeMap<>();Totals42 t=totals42(r,financeSection173==1?data:null,unit);
         int green=darkMode?0xff6dd99a:GREEN,red=darkMode?0xffff6961:RED;
-        LinearLayout hero=card(content);pearl496(hero);hero.setPadding(dp(12),dp(12),dp(12),dp(12));hero.addView(center456("Чистый заработок",14,false));TextView profit=center456(balanceLabel497(t.profit(),"reward"),40,true);profit.setTextColor(t.profit()<0?red:green);profit.setMaxLines(2);profit.setAutoSizeTextTypeUniformWithConfiguration(16,40,1,android.util.TypedValue.COMPLEX_UNIT_SP);hero.addView(profit,new LinearLayout.LayoutParams(-1,dp(58)));hero.addView(center456(cloudOwner48&&tfScope!=0&&!financeMaster173.isEmpty()?"Прибыль владельца по заказам мастера":"За выбранный месяц",12,false));
+        LinearLayout hero=card(content);pearl496(hero);hero.setPadding(dp(12),dp(12),dp(12),dp(12));hero.addView(center456("Чистый заработок за месяц",14,false));TextView profit=center456(balanceLabel497(t.profit(),"reward"),40,true);profit.setTextColor(t.profit()<0?red:green);profit.setMaxLines(2);profit.setAutoSizeTextTypeUniformWithConfiguration(16,40,1,android.util.TypedValue.COMPLEX_UNIT_SP);hero.addView(profit,new LinearLayout.LayoutParams(-1,dp(58)));hero.addView(center456(cloudOwner48&&tfScope!=0&&!financeMaster173.isEmpty()?"Прибыль владельца по заказам мастера":"Финансовый итог выбранного месяца",12,false));
         line452(hero);LinearLayout tiles=horizontal();hero.addView(tiles);
-        dailyMetric479(tiles,"Взято с клиентов",balanceLabel497(t.revenue,"price"),DARK);
-        dailyMetric479(tiles,"Средний чек",balanceLabel497(t.averageNet174(),"reward"),DARK);
-        LinearLayout counts=card(content);financeLine451(counts,"Выполнено заказов",String.valueOf(t.completed),DARK,null);line452(counts);financeLine451(counts,"Расходы",balanceLabel497(t.costs(),"cost"),red,cloudOwner48?()->financeDetails173(r):null);
+        dailyMetric479(tiles,"Заказы",String.valueOf(t.completed),DARK);
+        dailyMetric479(tiles,"Средний заработок",balanceLabel497(t.averageNet174(),"reward"),DARK);
+        LinearLayout counts=card(content);financeLine451(counts,"Взято с клиентов",balanceLabel497(t.revenue,"price"),DARK,null);line452(counts);financeLine451(counts,"Расходы",balanceLabel497(t.costs(),"cost"),red,cloudOwner48?()->financeDetails173(r):null);
         if(!cloudOwner48&&balanceRight497("reward")&&balanceRight497("price")&&balanceRight497("cost")){double ownerShare=0;int included=0,unknown=0;for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(!orderIncluded443(o,r)||!(completed458(o)||refused(o)))continue;double g=balanceValue497(o,"price"),c=balanceValue497(o,"cost"),w=balanceValue497(o,"reward");if(commissionPolicyVisible427(o)&&Double.isFinite(g)&&Double.isFinite(c)&&Double.isFinite(w)){ownerShare+=Math.max(0,g-c-w);included++;}else unknown++;}line452(counts);financeLine451(counts,unknown==0?"Отчисления владельцу":"Отчисления (доступные данные)",included==0&&unknown>0?"Нет данных":money(ownerShare),red,null);}
         if(cloudOwner48)dailyOwnerMonth479(counts,r,t);
         if(!cloudOwner48)dailyCommission479(content);
         boolean analytics=balanceRight497("price")&&balanceRight497("cost")&&Double.isFinite(t.revenue)&&Double.isFinite(t.costs());
         if(!cloudOwner48&&!analytics){dailyReports479(r);content.addView(secondary("ⓘ  Как считаются финансы",()->financeInfo42(t.undated)));return;}
         if(!cloudOwner48&&financeSection173==2)financeSection173=0;
-        financeTabs173(cloudOwner48?new String[]{"Обзор","Аналитика","Расходы"}:new String[]{"Обзор","Аналитика"},financeSection173,n->{financeSection173=n;render();});
-        if(financeSection173==0){dailyReports479(r);if(cloudOwner48&&balanceRight497("reward")&&analytics&&Double.isFinite(t.profit())){LinearLayout c=card(content);c.addView(text("Распределение средств",17,true));LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);double fraction=t.revenue>0?t.profit()/t.revenue:Double.NaN;row.addView(new FinanceRing173(fraction),new LinearLayout.LayoutParams(dp(100),dp(100)));LinearLayout labels=vertical();labels.setPadding(dp(12),0,0,0);financeLine451(labels,"Чистый заработок",money(t.profit()),green,null);financeLine451(labels,"Расходы",money(t.costs()),red,null);if(cloudOwner48&&t.teamRewards!=0)financeLine451(labels,"Вознаграждения",money(t.teamRewards),MUTED,null);row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));c.addView(row);}}
-        else if(financeSection173==1&&analytics){LinearLayout chart=card(content);chart.addView(text("Движение финансов",18,true));chart.addView(muted("Выручка и расходы · по дням",12));ArrayList<Long> keys=new ArrayList<>();Calendar c=financeCalendar173();while(c.getTimeInMillis()<r[1]){keys.add(c.getTimeInMillis());c.add(Calendar.DAY_OF_YEAR,1);}chart.addView(new FinanceChart42(keys,data,unit),new LinearLayout.LayoutParams(-1,dp(165)));chart.addView(muted("Синий — выручка    Красный — расходы",12));if(cloudOwner48){Calendar current=financeCalendar173(),today=Calendar.getInstance();boolean currentMonth=current.get(Calendar.YEAR)==today.get(Calendar.YEAR)&&current.get(Calendar.MONTH)==today.get(Calendar.MONTH);Calendar prev=(Calendar)current.clone();prev.add(Calendar.MONTH,-1);long prevStart=prev.getTimeInMillis();long[] rr=r.clone();Calendar prevEnd=(Calendar)prev.clone();prevEnd.add(Calendar.MONTH,1);if(currentMonth){int days=Math.min(today.get(Calendar.DAY_OF_MONTH),prev.getActualMaximum(Calendar.DAY_OF_MONTH));prev.add(Calendar.DAY_OF_MONTH,days);prevEnd=prev;Calendar end=(Calendar)current.clone();end.add(Calendar.DAY_OF_MONTH,days);rr[1]=end.getTimeInMillis();}Totals42 now=currentMonth?totals42(rr,null,unit):t,p=totals42(new long[]{prevStart,prevEnd.getTimeInMillis()},null,unit);LinearLayout compare=card(content);compare.addView(text("Сравнение периодов",17,true));compare.addView(muted(formatDate(new Date(prevStart),"dd.MM.yyyy")+" — "+formatDate(new Date(prevEnd.getTimeInMillis()-1),"dd.MM.yyyy")+(currentMonth?" · одинаковое число дней":""),12));compare42(compare,"Выручка",now.revenue,p.revenue);compare42(compare,"Расходы",now.costs(),p.costs());compare42(compare,"Прибыль",now.profit(),p.profit());}}
+        financeTabs173(cloudOwner48?new String[]{"Журнал","Аналитика","Расходы"}:new String[]{"Журнал","Аналитика"},financeSection173,n->{financeSection173=n;render();});
+        if(financeSection173==0){dailyReports479(r);} 
+        else if(financeSection173==1&&analytics){LinearLayout chart=card(content);chart.addView(text("Движение финансов",18,true));chart.addView(muted("Выручка и расходы · по дням",12));ArrayList<Long> keys=new ArrayList<>();Calendar c=financeCalendar173();while(c.getTimeInMillis()<r[1]){keys.add(c.getTimeInMillis());c.add(Calendar.DAY_OF_YEAR,1);}chart.addView(new FinanceChart42(keys,data,unit),new LinearLayout.LayoutParams(-1,dp(165)));chart.addView(muted("Синий — выручка    Красный — расходы",12));if(cloudOwner48){Calendar current=financeCalendar173(),today=Calendar.getInstance();boolean currentMonth=current.get(Calendar.YEAR)==today.get(Calendar.YEAR)&&current.get(Calendar.MONTH)==today.get(Calendar.MONTH);Calendar prev=(Calendar)current.clone();prev.add(Calendar.MONTH,-1);long prevStart=prev.getTimeInMillis();long[] rr=r.clone();Calendar prevEnd=(Calendar)prev.clone();prevEnd.add(Calendar.MONTH,1);if(currentMonth){int days=Math.min(today.get(Calendar.DAY_OF_MONTH),prev.getActualMaximum(Calendar.DAY_OF_MONTH));prev.add(Calendar.DAY_OF_MONTH,days);prevEnd=prev;Calendar end=(Calendar)current.clone();end.add(Calendar.DAY_OF_MONTH,days);rr[1]=end.getTimeInMillis();}Totals42 now=currentMonth?totals42(rr,null,unit):t,p=totals42(new long[]{prevStart,prevEnd.getTimeInMillis()},null,unit);LinearLayout compare=card(content);compare.addView(text("Сравнение периодов",17,true));compare.addView(muted(formatDate(new Date(prevStart),"dd.MM.yyyy")+" — "+formatDate(new Date(prevEnd.getTimeInMillis()-1),"dd.MM.yyyy")+(currentMonth?" · одинаковое число дней":""),12));compare42(compare,"Выручка",now.revenue,p.revenue);compare42(compare,"Расходы",now.costs(),p.costs());compare42(compare,"Прибыль",now.profit(),p.profit());}if(cloudOwner48&&balanceRight497("reward")&&Double.isFinite(t.profit())){LinearLayout ring=card(content);ring.addView(text("Распределение средств",17,true));LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);double fraction=t.revenue>0?t.profit()/t.revenue:Double.NaN;row.addView(new FinanceRing173(fraction),new LinearLayout.LayoutParams(dp(100),dp(100)));LinearLayout labels=vertical();labels.setPadding(dp(12),0,0,0);financeLine451(labels,"Чистый заработок",money(t.profit()),green,null);financeLine451(labels,"Расходы",money(t.costs()),red,null);if(t.teamRewards!=0)financeLine451(labels,"Вознаграждения",money(t.teamRewards),MUTED,null);row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));ring.addView(row);}}
         else if(financeSection173==2&&cloudOwner48){LinearLayout c=card(content);c.addView(text("Расходы за месяц",17,true));financeLine451(c,"По заказам",money(t.orderCosts),red,()->financeDetails173(r));line452(c);financeLine451(c,"Дополнительные",money(t.extraCosts),red,financeExtra173()?()->financeExtraScreen173():null);if(!financeExtra173())c.addView(muted("Общие расходы учитываются у владельца",12));if(financeExtra173())content.addView(button("+ Добавить расход",()->editExpense(-1)));}
         content.addView(secondary("ⓘ  Как считаются финансы",()->financeInfo42(t.undated)));
     }
