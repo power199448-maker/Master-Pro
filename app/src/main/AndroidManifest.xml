@@ -30,10 +30,6 @@
         <activity android:name=".MagicClientConnectShare4327" android:exported="true" android:label="Мастер PRO · Привязать клиента" android:excludeFromRecents="true">
             <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
         </activity>
-        <activity android:name=".MagicPersonalActivity4331" android:exported="false" android:windowSoftInputMode="adjustResize" />
-        <receiver android:name=".MagicPersonalReminder4331" android:exported="false">
-            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.TIME_SET"/></intent-filter>
-        </receiver>
         <activity android:name=".MagicDropActivity4320" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".MainActivity" android:theme="@style/MasterProBrandLaunch"
             android:exported="true" android:windowSoftInputMode="adjustResize">

@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 212" in config and "versionName '4.35.2'" in config
+assert "versionCode 214" in config and "versionName '4.35.4'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -120,7 +120,7 @@ print('Smart Compact structural checks passed: separate service and closure date
 assert 'if("Выполнен".equals(statuses[which])&&isActive(latest.optString("status"))){dialog.dismiss();quickFinish475' in main
 
 # Crystal Design: visual-only grouping, no stripe, status and title separate.
-for snippet in ('header.addView(number','titleRow.addView(deviceIcon','cleanAction4318(new NavIcon(7,BLUE)','cleanAction4318(new NavIcon(5,BLUE)','cleanPill4318(','amounts.setBackground(shape(studioInput4317(),MagicDesign.INPUT_RADIUS))','crystalWorksLabel438(works)','arrow.setText(expand?'):
+for snippet in ('header.addView(number','titleRow.addView(deviceIcon','cleanAction4318(new NavIcon(7,BLUE)','cleanAction4318(new NavIcon(5,BLUE)','cleanPill4318(','businessMetric4354("Расход"','crystalWorksLabel438(works)','arrow.setText(expand?'):
     assert snippet in express, snippet
 assert express.index('if(!active)compactDates437') < express.index('if(studioCard4317("works")&&completed458(o))smartWorks436')
 print('Crystal Design structural checks passed.')
@@ -224,7 +224,7 @@ for token in ('BG=studioPalette4317.bg;surface=studioPalette4317.surface;DARK=st
     assert token in main,token
 for token in ('studioCard4317("phone")','studioCard4317("source")','studioCard4317("income")','studioCard4317("actions")&&relayAllowed4314','studioCard4317("works")&&completed458','balanceRight497("reward")','balanceRight497("cost")','canStartRepair432(o)','canFinish475(o)'):
     assert token in express,token
-assert 'if(studioCard4317("closed"))dates.addView(right' in main
+assert 'if(studioCard4317("closed")){' in main and 'dates.addView(businessDate4354(right,closed>0),rp)' in main
 appearance=main.split('private void appearance469(){',1)[1].split('private void reminderSetting482(',1)[0]
 assert 'FirebaseFirestore' not in appearance and 'dialog4()' not in appearance and 'AlertDialog' not in appearance
 assert 'e.remove("density").remove("font")' in appearance
@@ -234,7 +234,7 @@ print('Design Studio structural checks passed: five presets, scoped display, bra
 clean=main.split('// Magic Clean Actions:',1)[1].split('private void expressList431(',1)[0]
 for token in ('dp(compactWork?28:32),dp(compactWork?28:32),Gravity.CENTER','dp(compactWork?16:18),dp(compactWork?16:18),Gravity.CENTER','hit.setContentDescription(label)','hit.setOnClickListener','number.getPaint().measureText','actions.getChildCount()*dp(48)','available<required+actionWidth','a.width=stack?LayoutParams.MATCH_PARENT:0','b.gravity=stack?Gravity.END:Gravity.CENTER_VERTICAL','pill.setMinimumHeight(dp(compactWork?(editable?38:28):(editable?48:34)))','label.setSingleLine(false)','TextView arrow=compactText437("▾"'):
     assert token in clean,token
-for token in ('phone.addView(copy,new LinearLayout.LayoutParams(dp(48),dp(48)))','phone.addView(call,new LinearLayout.LayoutParams(dp(48),dp(48)))','phone.addView(share,new LinearLayout.LayoutParams(dp(48),dp(48)))','info.addView(new CleanContacts4344(contactLines,phoneNumber,phone)','if(!studioCard4317("phone")&&canRelay)','meta.addView(share,new LinearLayout.LayoutParams(dp(48),dp(48)))','mp.topMargin=0;mp.bottomMargin=0'):
+for token in ('phone.addView(copy,new LinearLayout.LayoutParams(dp(48),dp(48)))','phone.addView(call,new LinearLayout.LayoutParams(dp(48),dp(48)))','phone.addView(share,new LinearLayout.LayoutParams(dp(48),dp(48)))','info.addView(new CleanContacts4344(contactLines,phoneNumber,phone)','if(!studioCard4317("phone")&&canRelay)','meta.addView(share,new LinearLayout.LayoutParams(dp(48),dp(48)))','mp.topMargin=dp(2);mp.bottomMargin=0'):
     assert token in express,token
 assert 'boolean canRelay=studioCard4317("actions")&&relayAllowed4314(o,account,epoch)' in express
 assert express.index('phone.addView(copy')<express.index('phone.addView(call')<express.index('phone.addView(share')<express.index('LinearLayout meta=horizontal()')
@@ -383,42 +383,14 @@ assert 'setMinimumHeight(dp(48))' in compact_action and 'title.setSingleLine(fal
 assert 'new LinearLayout.LayoutParams(0,-2,1)' in compact_action
 print('Magic Compact detail: main panel, retained actions and permissions, expandable account/order-scoped details, flexible 48dp controls.')
 
-# Personal Space: independently scoped, owner only; no data written to cloud or order store.
-personal = (app / 'src/main/java/com/masterpro/app/MagicPersonalActivity4331.java').read_text()
-personal_store = (app / 'src/main/java/com/masterpro/app/MagicPersonalStore4331.java').read_text()
-personal_alarm = (app / 'src/main/java/com/masterpro/app/MagicPersonalReminder4331.java').read_text()
-assert 'if(!cloudOwner48||!cloudAllowed48||!localReady48||blocked36||!MagicPersonalReminder4331.owner(this,uid48))return;' in main
-assert 'if(cloudOwner48){settingsRow39(g,9,"Личное пространство"' in main
-for name in ('.MagicPersonalActivity4331','.MagicPersonalReminder4331'):
-    assert any(e.get(ns+'name')==name and e.get(ns+'exported')=='false' for e in a)
-assert 'addFlags(WindowManager.LayoutParams.FLAG_SECURE)' not in personal
-assert personal.count('clearFlags(WindowManager.LayoutParams.FLAG_SECURE)') == 4
-# No credential activity or screen replacement on ordinary pause/resume.
-for token in ('KeyguardManager', 'createConfirmDeviceCredentialIntent', 'BiometricPrompt', 'lockedScreen', 'unlocked', 'UNLOCK', 'PIN телефона'):
-    assert token not in personal, token
-assert 'return;}draw();MagicPersonalReminder4331.schedule(this,uid);}' in personal
-assert 'if(hasFocus)allowCapture();' in personal
-assert 'allowCapture();handler.removeCallbacks(guard)' in personal
-assert 'return owner()&&!isFinishing()&&!disposed&&!busy;' in personal
-pause = personal[personal.index('@Override protected void onPause()'):personal.index('@Override protected void onDestroy()')]
-assert 'draw()' not in pause and 'screen(' not in pause and 'editor=false' not in pause
-assert 'recordingInterrupted=true' in pause and 'if(recordingInterrupted){recordingInterrupted=false;draw();}' in personal
-assert 'if(req!=PICK&&req!=EXPORT&&req!=RESTORE)return;' in personal
-assert 'if(result!=RESULT_OK||data==null||data.getData()==null)return;' in personal
-assert 'android:exported="false"' in (app / 'src/main/AndroidManifest.xml').read_text()
-print('Personal Space open access: no extra credential gate, screenshot flags cleared on resume/focus and dialogs, ordinary pause preserves editor.')
-assert 'MagicDesignStudio4317.padding(density,n)' in personal and 'Studio423.font(font,size)' in personal
-assert 'cardShape()' in personal and 'menuRow(sections' in personal and 'tile(' not in personal
-assert 'class PersonalIcon extends View' in personal and 'RippleDrawable' in personal
-for token in ('soft','input','border','green','radius','density','font','outlined'):
-    assert f'.putExtra("{token}",' in main[main.index('startActivity(new Intent(this,MagicPersonalActivity4331.class)'):main.index('private void openDrop4320()')]
-    assert f'getIntExtra("{token}",' in personal or f'getBooleanExtra("{token}",' in personal
-print('Personal Space design: theme tokens, compact grouped rows, screenshot flags cleared on Activity and dialogs.')
-assert 'setAudioSource(MediaRecorder.AudioSource.MIC)' in personal and 'if(recorder!=null){finishRecording(false)' in personal
-assert 'FirebaseFirestore' not in personal and 'Firebase' not in personal_store.replace('No order or Firebase dependencies','')
-assert 'ATOMIC_MOVE' in personal_store and 'TOTAL_LIMIT' in personal_store and 'Workspace not empty' in personal_store
-assert 'ownerUid48' in personal_alarm and 'VISIBILITY_PRIVATE' in personal_alarm
-print('Magic Personal Space structural checks passed: owner, isolated storage, direct access, foreground audio, archive validation and private reminders.')
+# Retired feature: no activity, receiver, storage access, or UI route.
+assert not list((app/'src/main/java').rglob('MagicPersonal*.java'))
+assert 'MagicPersonal' not in main and 'openPersonal' not in main and 'Личное пространство' not in main
+assert not any('MagicPersonal' in e.get(ns+'name','') for e in a)
+assert 'personal4331' not in (app/'src/main/res/xml/attachment_paths413.xml').read_text()
+assert not (root/'tools/PersonalSpace4331Test.java').exists()
+assert 'LegacyRepairCleanup432.retireNotifications4353(this)' in main
+print('Retired feature: UI, activity, receiver, provider path and old test removed.')
 
 # Magic Address: stable hierarchy across active/closed cards, no truncation or new writes.
 assert express.index('c.addView(header)') < express.index('MagicExpress431.present(o.optString("address")') < express.index('contactLines.addView(identity') < express.index('LinearLayout client=expressInfo431(contactLines') < express.index('info.addView(new CleanContacts4344') < express.index('c.addView(titleRow)') < express.index('c.addView(meta,mp)') < express.index('if(!active)compactDates437')
@@ -462,7 +434,7 @@ print('Order Flow structural checks passed: local drafts, revision/role-bound co
 amounts=express.split('double net=balanceRight497("reward")?',1)[1].split('boolean canStart=',1)[0]
 assert 'cost=balanceRight497("cost")?balanceValue497(o,"cost"):Double.NaN' in amounts
 assert 'MagicExpress431.showCost(cost,showNet,completed458(o))' in amounts
-assert 'compactMuted437("Расход",11)' in amounts and 'balanceLabel497(cost,"cost")' in amounts
+assert 'businessMetric4354("Расход"' in amounts and 'balanceLabel497(cost,"cost")' in amounts
 assert 'balanceLabel497(net,"reward")' in amounts and 'studioCard4317("income")' in amounts
 for old in ('showGross','gross','Общий доход','balanceRight497("price")'):
     assert old not in amounts,old
@@ -561,15 +533,14 @@ print('Shared compact list: grouped contacts, adaptive narrow-width fallback, 48
 # Phone transfer: strictly local, owner-only, document picker, existing queues untouched.
 transfer=(app/'src/main/java/com/masterpro/app/MagicPhoneTransfer4348.java').read_text()
 bridge=(app/'src/main/java/com/masterpro/app/MagicPhoneTransferAndroid4348.java').read_text()
-assert 'MagicPersonalReminder4331.owner(this,uid48)' in main
+assert 'MagicPhoneTransferAndroid4348.owner(this,uid48)' in main and 'MagicSmartReminder.allowed(c,uid)' in bridge and 'FirebaseAuth.getInstance().getCurrentUser()' in bridge
 assert 'Intent.EXTRA_LOCAL_ONLY,true' in main and 'PHONE_EXPORT4348||requestCode==PHONE_IMPORT4348' in main
 assert 'baselineReady491||!pendingCloud491.isEmpty()||hasConflict435()' in main
-assert 'MagicPersonalStore4331.restore' in transfer and 'crc.getValue()==e.getCrc()' in transfer
+assert 'MagicPersonal' not in transfer+bridge and 'crc.getValue()==e.getCrc()' in transfer and 'size=copy(in,null,' in transfer
 assert 'Arrays.equals(account(uid)' in transfer and 'audioPath(n)' in transfer
-assert 'noConflicts(m,maps.get(g))' in bridge and 'personalEmpty(p)' in bridge
+assert 'noConflicts(m,maps.get(g))' in bridge and 'personalEmpty' not in bridge
 assert 'MagicPhoneTransfer4348.emptyTree(a)' in bridge and 'Collections.reverse(touched)' in bridge
-assert 'MagicPersonalReminder4331.resume(c,uid)' in bridge
-assert 'FirebaseFirestore' not in bridge and 'FirebaseStorage' not in bridge and 'masterpro_cloud48' not in bridge
+assert 'FirebaseFirestore' not in bridge and 'FirebaseStorage' not in bridge and bridge.count('masterpro_cloud48')==1
 print('Phone transfer: local SAF, verified owner, scoped archive, no overwrite conflicts, no cloud credentials.')
 
 # Magic Core: preserve account/access guards, server checks, atomic backup, and exact message grouping.
@@ -589,3 +560,14 @@ for name in ('build.yml','magic-auto-build.yml'):
     assert ('SDK manager executable: $manager' in w or '"$manager" --version' in w) and 'test -d "$sdk"' in w
     assert 'sleep 90' in w and 'assembleRelease' in w and 'apksigner' in w
 print('Magic Core structural checks passed: strict date cache, grouped chat data, scoped FCM coalescing, atomic daily backup, wave cleanup and release guards.')
+
+# Business Dashboard: same data/permission pathways, theme-aware header and four independent visual tiles.
+assert 'businessHeader4354(header)' in express and 'businessHeader4354(header)' in client
+assert 'businessMeta4354(service,"Тип услуги"' in express and 'businessMeta4354(executor,"Исполнитель"' in express
+assert 'businessMetric4354(active?' in express and 'businessMetric4354("Расход"' in express
+assert 'if(studioCard4317("income")&&(showNet||showCost))' in express
+assert 'businessDate4354(left,false)' in main and 'if(studioCard4317("closed"))' in main
+assert 'if(canMeta){service.setFocusable(true);executor.setFocusable(true)' in express
+visual=main.split('private void businessHeader4354(',1)[1].split('private void expressList431(',1)[0]
+assert 'setOnClickListener' not in visual and 'prefs()' not in visual and 'db48' not in visual
+print('Business Dashboard: shared themed card headers, separate type/executor and finance tiles, existing guarded actions and independent dates.')

@@ -13,7 +13,7 @@ final class MagicOrderAudio4325 {
     static final long MAX_BYTES = 128L * 1024 * 1024;
     static final int MAX_RECORDS = 100;
     static boolean valid(String uid,String order){return uid!=null&&!uid.isEmpty()&&order!=null&&!order.isEmpty();}
-    private static String hash(String value){try{return MagicPerformance498.hex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));}catch(Exception e){throw new IllegalStateException(e);}}
+    static String hash(String value){try{return MagicPerformance498.hex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));}catch(Exception e){throw new IllegalStateException(e);}}
     static File dir(File root,String uid,String order){if(!valid(uid,order))throw new IllegalArgumentException();return new File(new File(root,hash(uid)),hash(order));}
     static boolean savedName(String s){return s!=null&&s.matches("[0-9]{13}-[0-9a-f-]{36}\\.m4a");}
     static File[] list(File root,String uid,String order){File[] fs=dir(root,uid,order).listFiles(f->f.isFile()&&savedName(f.getName())&&f.length()>0);if(fs==null)return new File[0];Arrays.sort(fs,Comparator.comparing(File::getName).reversed());return fs;}
