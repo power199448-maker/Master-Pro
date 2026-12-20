@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 217" in config and "versionName '4.35.7'" in config
+assert "versionCode 218" in config and "versionName '4.35.8'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -359,9 +359,9 @@ print('Client Connect Avito only: single profile row, explicit share, legacy sto
 detail = main.split('private void renderOrder451(){',1)[1].split('// Dedicated completion dialog.',1)[0]
 core, extra = detail.split('LinearLayout details=vertical();',1)
 assert core.count('card(body)') == 2
-assert 'expressRow475(visit,6,"Адрес",address,18,false,true)' in core
-assert 'expressRow475(visit,5,"Телефон",n,15,true,true)' in core
-assert 'expressRow475(visit,11,"Тип техники",device,16,false,false)' in core
+assert 'expressRow475(visit,6,"Адрес",address,18,false,true,inlineAction4358' in core
+assert 'expressRow475(visit,5,"Телефон",n,15,true,true,phoneEdit4358)' in core
+assert 'expressRow475(visit,11,"Тип техники",device,16,false,false,inlineAction4358' in core
 assert 'fault.setOnLongClickListener' in core and 'visit.addView(fault)' in core
 assert 'boolean canMeta=cloudOwner48&&can48("ordersEdit")' in core and 'chooseType433(account,epoch,orderId,key,current)' in core
 assert 'chooseMaster493(orderId)' in core and 'relayAllowed4314(o,account,epoch)' in core
@@ -610,3 +610,18 @@ assert 'Суммы скрыты' in main and 'Magic Personal Space' not in main
 assert 'privacy4357' not in main.split('private String money(double n)',1)[1].split('// 4.4.3',1)[0]
 assert 'orders.put(' not in workspace and 'FirebaseFirestore' not in workspace
 print('Magic Workspace structural checks passed: local account scope, guarded navigation and draft, display-only money masking.')
+
+# Magic Inline Edit: only allowlisted metadata fields, no independent writes by masters.
+inline = main.split('private boolean inlineAllowed4358(',1)[1].split('private void renderOrder451(){',1)[0]
+assert 'MagicInline4358.allowed(field,cloudOwner48,can48("ordersEdit"),right495("editProblem495"))' in inline
+assert 'expressIndex431(account,epoch,id,key)' in inline and 'key.equals(orderKey432(shown))' in inline
+assert 'MagicInline4358.sameField(original,live.optString(field),created,live.optLong("createdAt"))' in inline
+assert 'revision!=live.optLong("teamRevision494",-1)' in inline and '!queue.equals(inlineQueue4358(live))' in inline
+assert 'parseDate(value)==null' in inline and 'MagicMultiContact430.join(ns)' in inline
+assert 'if(!owner){if(saveTeamForm496(' in inline and 'new JSONObject(live.toString())' in inline
+assert 'changed.put(field,value).put("updatedAt",System.currentTimeMillis())' in inline
+assert 'try{save();}catch(Exception e){orders.put(pos,live);throw e;}' in inline
+assert 'recordStatus(' not in inline and 'completedAt' not in inline and 'put("price"' not in inline and 'put("expense"' not in inline
+for field in ('date','address','phone','device','problem','name','source'):
+    assert f'inlineAction4358(o,account,epoch,orderId,key,"{field}")' in detail
+print('Magic Inline Edit: current identity, per-field permissions, stale value guard, existing save paths and visible callbacks checked.')
