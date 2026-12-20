@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 219" in config and "versionName '4.35.9'" in config
+assert "versionCode 220" in config and "versionName '4.36.0'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -635,3 +635,18 @@ assert 'if(index<0&&customFormAllowed4359()' in main
 for field in ('name','phone','address','source','type','date','device','problem','notes','status','assignee'):
     assert 'customFields.put("'+field+'"' in main
 print('Magic Custom Form: account-scoped layout, original controls, role guard, hidden fields and reset checked.')
+
+# Magic Web Connect: bounded synthetic-only test; no credentials / order writes.
+assert a.get(ns + "networkSecurityConfig") == "@xml/magic_web_demo_network"
+net=ET.parse(app/"src/main/res/xml/magic_web_demo_network.xml").getroot()
+assert net.find("base-config").get("cleartextTrafficPermitted")=="false"
+domains=net.findall("domain-config")
+assert len(domains)==1 and domains[0].get("cleartextTrafficPermitted")=="true"
+assert len(domains[0].findall("domain"))==1 and domains[0].find("domain").text=="masterpro.isp.regruhosting.ru" and domains[0].find("domain").get("includeSubdomains")=="false"
+web=(app/"src/main/java/com/masterpro/app/MagicWebConnect4360.java").read_text()
+assert "setInstanceFollowRedirects(false)" in web and "setConnectTimeout(8000)" in web and "4096" in web
+assert "Firebase" not in web.replace("No Firebase","") and "getIdToken" not in web
+section=main.split("private boolean webConnectAllowed4360()",1)[1].split("private void settings()",1)[0]
+assert "cloudOwner48&&cloudAllowed48&&localReady48&&!blocked36" in section and "current493(account,epoch)" in section
+assert "MagicWebConnect4360.request(op,id,http)" in section and "orders.put(" not in section and "save()" not in section
+print("Magic Web Connect checks passed: owner guard, isolated demo host, no order writes, bounded request.")

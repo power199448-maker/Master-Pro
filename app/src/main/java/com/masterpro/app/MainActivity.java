@@ -5893,7 +5893,7 @@ public class MainActivity extends Activity {
     
     private File dailyExport;
     private String settings39 = "";
-    private void openSettings39(String name) { if(name.equals("Magic Drop")){openDrop4320();return;} if(name.equals("Перенос на другой телефон")){openPhoneTransfer4348();return;} if(name.equals(settings39))return;
+    private void openSettings39(String name) { if(name.equals("Magic Web Connect")){openWebConnect4360();return;} if(name.equals("Magic Drop")){openDrop4320();return;} if(name.equals("Перенос на другой телефон")){openPhoneTransfer4348();return;} if(name.equals(settings39))return;
         if(name.equals("Резервное копирование")&&!can48("backupExport")&&!can48("backupImport")){toast("Резервное копирование запрещено лицензией");return;}
         if(name.equals("Корзина")&&!can48("ordersDelete")){toast("Корзина закрыта владельцем");return;}
         if(name.equals("Корзина"))trashClientTab4172=false;
@@ -7566,11 +7566,75 @@ public class MainActivity extends Activity {
         dialog4().setTitle(success?"Перенос завершён":"Перенос не завершён")
             .setMessage(message).setPositiveButton("Хорошо",(d,w)->{if(cloudAllowed48)render();}).show();
     }
+
+    // Magic Web Connect DEMO: no real order, customer record, Firebase writes or token.
+    private boolean webConnectAllowed4360(){
+        return cloudOwner48&&cloudAllowed48&&localReady48&&!blocked36&&!uid48.isEmpty()&&auth48!=null&&auth48.getCurrentUser()!=null&&uid48.equals(auth48.getCurrentUser().getUid())&&!isFinishing()&&!isDestroyed();
+    }
+    private void openWebConnect4360(){
+        if(!webConnectAllowed4360()){toast("Доступно только владельцу");return;}
+        final String account=uid48;final int epoch=accessEpoch493;
+        LinearLayout panel=vertical();panel.setPadding(dp(16),dp(10),dp(16),dp(12));
+        LinearLayout info=card(panel);info.addView(text("Проверка связи с сайтом",17,true));
+        info.addView(muted("1. Создай тест на сайте.\n2. Скопируй код и вставь сюда.\n3. Получи заявку, затем подтверди её.\n4. Проверь статус на сайте.",13));
+        info.addView(muted("Ни реальные заказы, ни клиенты, ни финансы не изменяются.",12));
+        LinearLayout controls=card(panel);EditText code=field(controls,"Код теста","");code.setSingleLine(true);code.setHint("32 символа из сайта");code.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);code.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(80)});
+        code.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        CheckBox httpMode=new CheckBox(this);httpMode.setText("HTTP — только тест без SSL");httpMode.setTextColor(MUTED);controls.addView(httpMode);
+        TextView status=muted("Ожидание кода теста",13);controls.addView(status);
+        LinearLayout preview=card(panel);preview.addView(text("Тестовая заявка · Сайт",16,true));preview.addView(muted("Клиент: Тестовый клиент",13));TextView stages=muted("",13);preview.addView(stages);preview.setVisibility(View.GONE);
+        android.widget.ScrollView scroll=new android.widget.ScrollView(this);scroll.addView(panel);
+        AlertDialog d=dialog4().setTitle("Magic Web Connect").setView(scroll).setNegativeButton("Закрыть",null).create();
+        Button[] receive={null},confirm={null};final boolean[] busy={false};final String[] received={""};
+        java.util.function.BooleanSupplier live=()->d.isShowing()&&webConnectAllowed4360()&&current493(account,epoch);
+        Runnable clear=()->{received[0]="";preview.setVisibility(View.GONE);if(confirm[0]!=null)confirm[0].setEnabled(false);status.setText("Ожидание получения заявки");};
+        code.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence a,int st,int count,int after){}public void onTextChanged(CharSequence a,int st,int before,int count){if(!busy[0])clear.run();}public void afterTextChanged(android.text.Editable e){}});
+        httpMode.setOnCheckedChangeListener((v,checked)->{if(!busy[0])clear.run();});
+        java.util.function.Consumer<String> send=op->{
+            if(!live.getAsBoolean()||busy[0])return;
+            final String id=MagicWebConnect4360.normalize(code.getText().toString());
+            if(id.isEmpty()){code.setError("Нужен код из 32 шестнадцатеричных символов");return;}
+            if(op.equals("confirm")&&!id.equals(received[0])){toast("Сначала получи заявку");return;}
+            final boolean http=httpMode.isChecked();
+            busy[0]=true;code.setEnabled(false);httpMode.setEnabled(false);receive[0].setEnabled(false);confirm[0].setEnabled(false);
+            status.setText((http?"HTTP · тест без шифрования":"HTTPS")+" · Запрос к REG.RU…");
+            new Thread(()->{
+                String message;String nextStage="",detail="";boolean valid=false;
+                try{
+                    MagicWebConnect4360.Reply reply=MagicWebConnect4360.request(op,id,http);
+                    JSONObject j=new JSONObject(reply.body);
+                    if(reply.status!=200||!"ok".equals(j.optString("status"))){
+                        String err=j.optString("code");
+                        if("not_found".equals(err))message="Тест не найден или срок действия истёк.";
+                        else if("receive_first".equals(err))message="Сначала получи заявку.";
+                        else if("store_unavailable".equals(err))message="Серверу недоступно тестовое хранилище.";
+                        else message="Сервер не подтвердил запрос (HTTP "+reply.status+").";
+                    }else{
+                        String stage=j.optString("stage"),receipt=j.optString("receipt"),service=MagicWebConnect4360.serviceLabel(j.optString("service_id"));long created=j.optLong("created_at",0),expiry=j.optLong("expires_at",0),got=j.optLong("received_at",0),done=j.optLong("confirmed_at",0);
+                        if(!"demo".equals(j.optString("mode"))||!id.equals(j.optString("request_id"))||!"website_demo".equals(j.optString("source"))||service.isEmpty()||!receipt.matches("DEMO-[0-9A-F]{12}")||created<=0||expiry-created!=86400||got<created||!("received".equals(stage)||"confirmed".equals(stage))||("confirmed".equals(stage)&&done<got)||("received".equals(stage)&&!j.isNull("confirmed_at"))||("confirm".equals(op)&&!"confirmed".equals(stage)))throw new IOException("Invalid response");
+                        valid=true;nextStage=stage;detail="Услуга: "+service+"\nКод: "+receipt+"\n✓ Сервер сохранил тест\n✓ Приложение получило тест\n"+("confirmed".equals(stage)?"✓ Сервер подтвердил приём":"○ Ожидается подтверждение");
+                        message="confirmed".equals(stage)?"Тест подтверждён сервером. Проверь статус на сайте.":"Тест получен с сервера. Нажми «Подтвердить получение».";
+                    }
+                }catch(Exception e){message=http?"Нет корректного ответа сервера. Проверь сайт и повтори.":"HTTPS не подтвердился. Проверь HTTPS сайта или выбери HTTP только для фиктивного теста.";}
+                final String finalMessage=message,finalStage=nextStage,finalDetail=detail;final boolean ok=valid;
+                runOnUiThread(()->{
+                    busy[0]=false;if(!live.getAsBoolean()){if(d.isShowing())d.dismiss();return;}
+                    code.setEnabled(true);httpMode.setEnabled(true);receive[0].setEnabled(true);status.setText(finalMessage);
+                    if(ok){received[0]=id;preview.setVisibility(View.VISIBLE);stages.setText(finalDetail);confirm[0].setEnabled(!"confirmed".equals(finalStage));}
+                    else{received[0]="";preview.setVisibility(View.GONE);confirm[0].setEnabled(false);}
+                });
+            },"MagicWebDemo4360").start();
+        };
+        receive[0]=button("Получить тестовую заявку",()->send.accept("receive"));controls.addView(receive[0]);
+        confirm[0]=secondary("Подтвердить получение",()->send.accept("confirm"));confirm[0].setEnabled(false);controls.addView(confirm[0]);
+        d.show();
+    }
+
     private void settings() {
         if(settings39.isEmpty()){
             LinearLayout brand=horizontal(); brand.setBackground(shape(studioPrimary4317(),16)); brand.setPadding(dp(12),dp(12),dp(12),dp(12));
             ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.masterpro_brand_mark); logo.setBackground(shape(0xfff4f7fc,14)); brand.addView(logo,new LinearLayout.LayoutParams(dp(48),dp(48)));
-            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия "+version434()+" Magic Custom Form",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
+            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия "+version434()+" Magic Web Connect",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
             LinearLayout accountGroup=settingsGroup39("Google Cloud");settingsRow39(accountGroup,4,"Учётная запись","Google · "+(cloudOwner48?"Владелец":"Мастер"));
             if(cloudOwner48)settingsRow39(accountGroup,4,"Управление доступом","Мастера, лицензии и блокировка");
             if(cloudOwner48){settingsRow39(accountGroup,4,"Облачное хранилище","Оценка и очистка переписки");settingsRow39(accountGroup,4,"Диагностика системы","Состояние сервисов и технический отчёт");}
@@ -7579,7 +7643,7 @@ public class MainActivity extends Activity {
             settingsRow39(g,0,"Оформление","Тема и главный экран");
             if(customFormAllowed4359())settingsRow39(g,0,"Настройка формы заказа","Порядок и видимость полей");
             g=settingsGroup39("Управление"); settingsRow39(g,3,"Напоминания","Уведомления о заказах"); if(can48("clientsView"))settingsRow39(g,3,"Определитель клиентов","Magic Call Intelligence · только своя база"); settingsRow39(g,3,"Распознавание речи","Magic Voice Intelligence · Whisper"); if(can48("ordersDelete"))settingsRow39(g,8,"Корзина","Заказы: "+trashOrders403().size()+" · Клиенты: "+clientCount411(true)); g=settingsGroup39("Данные и безопасность"); if(can48("backupExport")||can48("backupImport"))settingsRow39(g,4,"Резервное копирование","Создание и восстановление копий"); settingsRow39(g,5,"Безопасность","Защита и сохранность данных");
-            if(cloudAllowed48&&localReady48&&!blocked36){g=settingsGroup39("Рабочие инструменты");settingsRow39(g,9,"Magic Drop","Обмен файлами и текстом с ПК");if(cloudOwner48){settingsRow39(g,9,"Перенос на другой телефон","Локальные записи, привязки и настройки");}}
+            if(cloudAllowed48&&localReady48&&!blocked36){g=settingsGroup39("Рабочие инструменты");settingsRow39(g,9,"Magic Drop","Обмен файлами и текстом с ПК");if(cloudOwner48){settingsRow39(g,9,"Magic Web Connect","Тест заявок с сайта");settingsRow39(g,9,"Перенос на другой телефон","Локальные записи, привязки и настройки");}}
             g=settingsGroup39("Информация"); settingsRow39(g,7,"О приложении","Версия и информация о программе"); return;
         }
         if(settings39.startsWith("tf496/")){tfPage();return;}
