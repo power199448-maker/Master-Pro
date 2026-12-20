@@ -30,7 +30,7 @@ final class MagicClientConnect4327 {
             if(!"https".equalsIgnoreCase(uri.getScheme())||uri.getHost()==null||uri.getRawUserInfo()!=null||uri.getPort()!=-1||uri.getRawFragment()!=null)return null;
             String host=uri.getHost().toLowerCase(Locale.ROOT), path=uri.getRawPath();
             if(path==null||path.length()>512)return null;
-            if((host.equals("avito.ru")||host.equals("www.avito.ru")||host.equals("m.avito.ru"))&&path.matches("/user/[A-Za-z0-9_-]{1,128}/profile/?"))return new Link(0,"https://www.avito.ru"+path.replaceFirst("/$",""));
+            if((host.equals("avito.ru")||host.equals("www.avito.ru")||host.equals("m.avito.ru"))&&(path.matches("/user/[A-Za-z0-9_-]{1,128}/profile/?")||path.matches("/brands/i[0-9]{1,32}/?")))return new Link(0,"https://www.avito.ru"+path.replaceFirst("/$",""));
         }catch(Exception ignored){}
         return null;
     }

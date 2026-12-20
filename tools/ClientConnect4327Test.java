@@ -7,6 +7,16 @@ public final class ClientConnect4327Test {
   good("https://www.avito.ru/user/abc123/profile?src=sharing",0,"https://www.avito.ru/user/abc123/profile");
   good("https://m.avito.ru/user/abc/profile/",0,"https://www.avito.ru/user/abc/profile");
   good("avito.ru/user/abc/profile",0,"https://www.avito.ru/user/abc/profile");
+  // Employer profile share format, using a synthetic ID.
+  String brand="https://www.avito.ru/brands/i1234567890";
+  good(brand+"?src=sharing",0,brand);
+  good("https://m.avito.ru/brands/i1234567890/",0,brand);
+  good("avito.ru/brands/i1234567890",0,brand);
+  ok(MagicClientConnect4327.extract("Профиль пользователя\n"+brand+"?src=sharing").url.equals(brand));
+  ok(MagicClientConnect4327.extract(brand+" "+brand+"?src=sharing").url.equals(brand));
+  ok(MagicClientConnect4327.extract(brand+" https://www.avito.ru/user/abc/profile")==null);
+  ok(MagicClientConnect4327.extract(brand+" https://www.avito.ru/brands/i2")==null);
+  for(String invalid:new String[]{"https://www.avito.ru/brands/", "https://www.avito.ru/brands/i", "https://www.avito.ru/brands/123", "https://www.avito.ru/brands/ijunk", "https://www.avito.ru/brands/i123/extra", "https://www.avito.ru/brands/i%31", "https://www.avito.ru/brands/i"+"1".repeat(33), "http://www.avito.ru/brands/i123", "https://www.avito.ru.evil.test/brands/i123", "https://evil.test@www.avito.ru/brands/i123", "https://www.avito.ru:443/brands/i123", "https://www.avito.ru/brands/i123#fragment"})bad(invalid);
   bad("@example_user");
   bad("t.me/example_user");
   bad("https://telegram.me/example_user/");
