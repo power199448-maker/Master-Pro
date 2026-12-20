@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 218" in config and "versionName '4.35.8'" in config
+assert "versionCode 219" in config and "versionName '4.35.9'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -625,3 +625,13 @@ assert 'recordStatus(' not in inline and 'completedAt' not in inline and 'put("p
 for field in ('date','address','phone','device','problem','name','source'):
     assert f'inlineAction4358(o,account,epoch,orderId,key,"{field}")' in detail
 print('Magic Inline Edit: current identity, per-field permissions, stale value guard, existing save paths and visible callbacks checked.')
+
+# Magic Custom Form: a local UI preference only, and only for an authorized new-order editor.
+custom = main.split('private String customFormKey4359()',1)[1].split('private void editOrder(int index, JSONObject client)',1)[0]
+assert 'sha48(uid48)' in custom and 'can48("ordersCreate")' in custom
+assert 'removeView(v);target.addView(v' in custom and 'startDragAndDrop' in custom
+assert 'extraFields.setVisibility(View.GONE)' in custom and 'scoped.edit().remove(key)' in custom
+assert 'if(index<0&&customFormAllowed4359()' in main
+for field in ('name','phone','address','source','type','date','device','problem','notes','status','assignee'):
+    assert 'customFields.put("'+field+'"' in main
+print('Magic Custom Form: account-scoped layout, original controls, role guard, hidden fields and reset checked.')

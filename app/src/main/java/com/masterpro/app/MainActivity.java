@@ -2340,7 +2340,7 @@ public class MainActivity extends Activity {
             Button back=action453("‹ Настройки",()->onBackPressed());back.setTextColor(link456());back.setTextSize(13);back.setPadding(0,0,dp(8),0);teamBar.addView(back,new LinearLayout.LayoutParams(-2,dp(44)));
             TextView teamTitle=text(title,21,true);teamTitle.setGravity(Gravity.CENTER_VERTICAL);teamBar.addView(teamTitle,new LinearLayout.LayoutParams(0,-2,1));header.addView(teamBar);
         } else if(page.equals("Настройки")&&settings39.startsWith("team496/"))header.addView(center456(title,24,true),new LinearLayout.LayoutParams(-1,-2));
-        else if(page.equals("Настройки")&&(systemCenter434()||settings39.equals("Оформление")||settings39.equals("Главный экран"))){LinearLayout r=horizontal();View back=chatTool415(4,"Назад",()->onBackPressed());r.addView(back,new LinearLayout.LayoutParams(dp(40),dp(44)));r.addView(text(title,22,true),new LinearLayout.LayoutParams(0,-2,1));header.addView(r);}
+        else if(page.equals("Настройки")&&(systemCenter434()||settings39.equals("Оформление")||settings39.equals("Главный экран")||settings39.equals("Настройка формы заказа"))){LinearLayout r=horizontal();View back=chatTool415(4,"Назад",()->onBackPressed());r.addView(back,new LinearLayout.LayoutParams(dp(40),dp(44)));r.addView(text(title,22,true),new LinearLayout.LayoutParams(0,-2,1));header.addView(r);}
         else header.addView(text(title,24,true));
         root.addView(header);
 
@@ -4191,6 +4191,58 @@ public class MainActivity extends Activity {
             });
         });
     }
+    // Magic Custom Form: reparent the original views; draft, save, contact and finance callbacks stay unchanged.
+    private String customFormKey4359(){return MagicCustomForm4359.KEY+"_"+sha48(uid48);}
+    private boolean customFormAllowed4359(){return cloudOwner48&&cloudAllowed48&&localReady48&&!blocked36&&!uid48.isEmpty()&&can48("ordersCreate");}
+    private View directField4359(LinearLayout parent,View field){View v=field;while(v.getParent()!=parent){if(!(v.getParent() instanceof View))throw new IllegalStateException("Order field parent");v=(View)v.getParent();}return v;}
+    private void moveFormView4359(View v,LinearLayout target){if(v.getParent() instanceof ViewGroup)((ViewGroup)v.getParent()).removeView(v);target.addView(v,new LinearLayout.LayoutParams(-1,-2));}
+    private void customForm4359(LinearLayout form,LinearLayout clientCard,LinearLayout location,LinearLayout repair,LinearLayout statusCard,Map<String,View[]> fields){
+        String raw=prefs().getString(customFormKey4359(),"");if(raw.isEmpty())return;
+        MagicCustomForm4359.Layout layout=MagicCustomForm4359.parse(raw);
+        // Keep the contact chooser and all phone-related controls, including repeat-client information.
+        LinearLayout main=card(form);compactCard4221(main);form.removeView(main);form.addView(main,privacy4357?2:0);
+        LinearLayout heading=(LinearLayout)clientCard.getChildAt(0);((TextView)heading.getChildAt(1)).setText("Данные заказа");moveFormView4359(heading,main);
+        LinearLayout extra=card(form);compactCard4221(extra);form.removeView(extra);form.addView(extra,form.indexOfChild(main)+1);
+        LinearLayout extraFields=vertical();TextView toggle=text("Показать дополнительные поля · "+layout.hidden.size()+"  ›",13,true);toggle.setTextColor(BLUE);toggle.setGravity(Gravity.CENTER_VERTICAL);toggle.setMinHeight(dp(44));extra.addView(toggle);extra.addView(extraFields);extraFields.setVisibility(View.GONE);
+        toggle.setOnClickListener(v->{boolean show=extraFields.getVisibility()!=View.VISIBLE;if(!show){hideKeyboard();extraFields.clearFocus();form.requestFocus();}extraFields.setVisibility(show?View.VISIBLE:View.GONE);toggle.setText((show?"Скрыть":"Показать")+" дополнительные поля · "+layout.hidden.size()+(show?"  ⌄":"  ›"));});
+        for(boolean hidden:new boolean[]{false,true}){
+            LinearLayout dest=hidden?extraFields:main;ArrayList<String> ids=new ArrayList<>();for(String id:layout.order)if(layout.hidden.contains(id)==hidden&&fields.containsKey(id))ids.add(id);
+            for(int i=0;i<ids.size();i++){
+                String id=ids.get(i);String next=i+1<ids.size()?ids.get(i+1):"";
+                if(MagicCustomForm4359.pair(id,next)){
+                    LinearLayout row=orderRow4221(dest);for(View v:fields.get(id))moveFormView4359(v,orderColumn4221(row,1,false));for(View v:fields.get(next))moveFormView4359(v,orderColumn4221(row,1,true));i++;
+                }else{LinearLayout group=vertical();group.setPadding(0,0,0,dp(2));dest.addView(group,new LinearLayout.LayoutParams(-1,-2));for(View v:fields.get(id))moveFormView4359(v,group);}
+            }
+        }
+        extra.setVisibility(layout.hidden.isEmpty()?View.GONE:View.VISIBLE);
+        for(LinearLayout old:new LinearLayout[]{clientCard,location,repair,statusCard})form.removeView(old);
+        // The conditional refusal card and fixed finance footer are not customizable.
+    }
+    private TextView customArrow4359(String glyph,String description,boolean enabled,Runnable action){TextView v=text(glyph,19,true);v.setTextColor(enabled?BLUE:MUTED);v.setGravity(Gravity.CENTER);v.setEnabled(enabled);v.setContentDescription(description);v.setOnClickListener(x->{if(enabled)action.run();});return v;}
+    private void customFormSettings4359(){
+        if(!customFormAllowed4359())return;
+        final String account=uid48;final SharedPreferences scoped=prefs();final String key=customFormKey4359();
+        final MagicCustomForm4359.Layout[] state={MagicCustomForm4359.parse(scoped.getString(key,""))};
+        final java.util.function.BooleanSupplier live=()->account.equals(uid48)&&customFormAllowed4359()&&"Настройка формы заказа".equals(settings39);
+        LinearLayout panel=card(content);compactCard4221(panel);panel.addView(text("Порядок и видимость полей",16,true));panel.addView(muted("Удерживай ручку или используй стрелки. Скрытые поля доступны в разделе «Дополнительно».",12));
+        LinearLayout rows=vertical();panel.addView(rows);TextView summary=muted("",12);panel.addView(summary);
+        final Runnable[] draw={null};
+        java.util.function.Consumer<MagicCustomForm4359.Layout> apply=next->{if(!live.getAsBoolean())return;if(!scoped.edit().putString(key,next.encode()).commit()){toast("Не удалось сохранить настройку");return;}state[0]=next;draw[0].run();};
+        draw[0]=()->{rows.removeAllViews();MagicCustomForm4359.Layout current=state[0];for(int i=0;i<current.order.size();i++){
+            final int position=i;final String id=current.order.get(i);final boolean required=MagicCustomForm4359.REQUIRED.contains(id);
+            LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);row.setMinimumHeight(dp(48));
+            TextView grip=text("⠿",20,true);grip.setGravity(Gravity.CENTER);grip.setTextColor(MUTED);grip.setContentDescription("Перетащить "+MagicCustomForm4359.label(id));row.addView(grip,new LinearLayout.LayoutParams(dp(30),dp(48)));
+            grip.setOnLongClickListener(v->live.getAsBoolean()&&v.startDragAndDrop(android.content.ClipData.newPlainText("form4359",id),new View.DragShadowBuilder(row),id,0));
+            row.setOnDragListener((v,event)->{Object local=event.getLocalState();if(!(local instanceof String)||!MagicCustomForm4359.DEFAULT.contains(local)||!live.getAsBoolean())return false;switch(event.getAction()){case DragEvent.ACTION_DRAG_STARTED:return true;case DragEvent.ACTION_DRAG_ENTERED:row.setBackground(shape(soft455(0),8));return true;case DragEvent.ACTION_DRAG_EXITED:case DragEvent.ACTION_DRAG_ENDED:row.setBackground(null);return true;case DragEvent.ACTION_DROP:String from=(String)local;row.setBackground(null);rows.post(()->apply.accept(state[0].move(from,state[0].order.indexOf(id))));return true;default:return true;}});
+            LinearLayout labels=vertical();labels.addView(text(MagicCustomForm4359.label(id),14,true));if(required)labels.addView(muted("Всегда видно",11));row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+            row.addView(customArrow4359("↑","Выше: "+MagicCustomForm4359.label(id),i>0,()->apply.accept(state[0].move(id,position-1))),new LinearLayout.LayoutParams(dp(40),dp(48)));
+            row.addView(customArrow4359("↓","Ниже: "+MagicCustomForm4359.label(id),i+1<current.order.size(),()->apply.accept(state[0].move(id,position+1))),new LinearLayout.LayoutParams(dp(40),dp(48)));
+            CheckBox check=new CheckBox(this);check.setButtonTintList(android.content.res.ColorStateList.valueOf(required?MUTED:BLUE));check.setChecked(!current.hidden.contains(id));check.setEnabled(!required);check.setContentDescription("Показывать "+MagicCustomForm4359.label(id));row.addView(check,new LinearLayout.LayoutParams(dp(44),dp(48)));check.setOnCheckedChangeListener((b,checked)->apply.accept(state[0].toggle(id)));
+            rows.addView(row,new LinearLayout.LayoutParams(-1,-2));if(i+1<current.order.size()){View line=new View(this);line.setBackgroundColor(darkMode?0xff394353:0xffe4e9f0);rows.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));}
+        }summary.setText("В основной форме: "+(current.order.size()-current.hidden.size())+" из "+current.order.size()+" · сохранено на этом телефоне");};
+        draw[0].run();
+        panel.addView(action453("Восстановить стандартную форму",()->{if(!live.getAsBoolean())return;if(scoped.edit().remove(key).commit()){state[0]=MagicCustomForm4359.parse("");draw[0].run();toast("Стандартная форма восстановлена");}else toast("Не удалось сохранить настройку");}));
+    }
     private void editOrder(int index, JSONObject client) { editOrder(index,client,false); }
     private void editOrder(int index, JSONObject client, boolean finishOrder498) {
         final boolean masterForm=!cloudOwner48;
@@ -4480,7 +4532,18 @@ public class MainActivity extends Activity {
 
         form.removeView(refusalCard);form.addView(refusalCard);
 
-
+        if(index<0&&customFormAllowed4359()&&!prefs().getString(customFormKey4359(),"").isEmpty()){
+            Map<String,View[]> customFields=new LinkedHashMap<>();
+            ArrayList<View> phoneViews=new ArrayList<>();for(int k=clientCard.indexOfChild(phoneContainer);k<=clientCard.indexOfChild(repeat);k++)phoneViews.add(clientCard.getChildAt(k));
+            customFields.put("phone",phoneViews.toArray(new View[0]));
+            customFields.put("name",new View[]{directField4359(clientCard,name)});
+            customFields.put("address",new View[]{addressCol4221});customFields.put("source",new View[]{sourceCol4221});
+            customFields.put("type",new View[]{directField4359(location454,type)});
+            customFields.put("date",new View[]{dateCol4221});customFields.put("device",new View[]{deviceCol4221});
+            customFields.put("problem",new View[]{directField4359(orderCard,problem)});customFields.put("notes",new View[]{directField4359(orderCard,notes)});
+            customFields.put("status",new View[]{statusInput498});customFields.put("assignee",new View[]{assigneeRow4981});
+            customForm4359(form,clientCard,location454,orderCard,statusCard455,customFields);
+        }
         if(index<0){
             draftCapture=()->{if(!editing||editorView181!=editor||!teamAccountForm.equals(uid48)||!cloudAllowed48||!cloudOwner48)return;try{JSONObject d=new JSONObject();
                 d.put("name",name.getText().toString());d.put("phone",collectPhones(phones));d.put("address",address.getText().toString());d.put("type",type.getSelectedItem().toString());d.put("device",device.getSelectedItem().toString());d.put("problem",problem.getText().toString());d.put("date",date.getText().toString());d.put("status",status.getSelectedItem().toString());d.put("source",source.getSelectedItem().toString());d.put("price",price.getText().toString());d.put("priceSpecified",price.length()>0);d.put("expense",expense.getText().toString());d.put("notes",notes.getText().toString());d.put("refusalReason",refusalReason.getSelectedItem().toString());d.put("refusalComment",refusalComment.getText().toString());d.put("refusalPaid",refusalPaid.getText().toString());
@@ -5842,7 +5905,7 @@ public class MainActivity extends Activity {
         LinearLayout row=horizontal(); row.setPadding(0,dp(10),0,dp(10)); row.setMinimumHeight(dp(48));
         android.util.TypedValue ripple=new android.util.TypedValue(); if(getTheme().resolveAttribute(android.R.attr.selectableItemBackground,ripple,true)) row.setBackgroundResource(ripple.resourceId);
         View icon=new SettingsIcon39(kind);icon.setBackground(shape(darkMode?0xff293e60:kind==3?0xfffff2dc:kind==4?0xffe7f3eb:0xffe5ecfa,8)); row.addView(icon,new LinearLayout.LayoutParams(dp(30),dp(30)));
-        LinearLayout labels=vertical(); labels.setPadding(dp(12),0,dp(8),0); labels.addView(text(name,16,true)); if(name.equals("Резервное копирование")){long last=lastBackup44();long age=System.currentTimeMillis()-last;TextView status=text(last==0?"Резервная копия отсутствует":formatDate(new Date(last),"dd.MM.yyyy HH:mm"),13,true);status.setTextColor(last==0||age>=7*86400000L?attentionColor44(7):age>=86400000L?attentionColor44(3):GREEN);labels.addView(status);if(last>0)labels.addView(muted("Последняя успешная копия",12));}else if(name.equals("Корзина")||name.equals("Оформление")||name.equals("Magic Drop")) labels.addView(muted(description,12)); row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout labels=vertical(); labels.setPadding(dp(12),0,dp(8),0); labels.addView(text(name,16,true)); if(name.equals("Резервное копирование")){long last=lastBackup44();long age=System.currentTimeMillis()-last;TextView status=text(last==0?"Резервная копия отсутствует":formatDate(new Date(last),"dd.MM.yyyy HH:mm"),13,true);status.setTextColor(last==0||age>=7*86400000L?attentionColor44(7):age>=86400000L?attentionColor44(3):GREEN);labels.addView(status);if(last>0)labels.addView(muted("Последняя успешная копия",12));}else if(name.equals("Корзина")||name.equals("Оформление")||name.equals("Настройка формы заказа")||name.equals("Magic Drop")) labels.addView(muted(description,12)); row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
         TextView arrow=muted("›",26); row.addView(arrow); row.setContentDescription(name+". "+description); row.setFocusable(true); row.setOnClickListener(v->openSettings39(name)); group.addView(row);
     }
     private LinearLayout settingsGroup39(String name){ TextView label=muted(name,13); label.setPadding(dp(4),dp(10),0,dp(3)); content.addView(label); return card(content); }
@@ -7507,13 +7570,14 @@ public class MainActivity extends Activity {
         if(settings39.isEmpty()){
             LinearLayout brand=horizontal(); brand.setBackground(shape(studioPrimary4317(),16)); brand.setPadding(dp(12),dp(12),dp(12),dp(12));
             ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.masterpro_brand_mark); logo.setBackground(shape(0xfff4f7fc,14)); brand.addView(logo,new LinearLayout.LayoutParams(dp(48),dp(48)));
-            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия "+version434()+" Magic Inline Edit",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
+            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия "+version434()+" Magic Custom Form",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
             LinearLayout accountGroup=settingsGroup39("Google Cloud");settingsRow39(accountGroup,4,"Учётная запись","Google · "+(cloudOwner48?"Владелец":"Мастер"));
             if(cloudOwner48)settingsRow39(accountGroup,4,"Управление доступом","Мастера, лицензии и блокировка");
             if(cloudOwner48){settingsRow39(accountGroup,4,"Облачное хранилище","Оценка и очистка переписки");settingsRow39(accountGroup,4,"Диагностика системы","Состояние сервисов и технический отчёт");}
             settingsRow39(accountGroup,4,"Синхронизация",cloudOwner48?"Автоматически · Firebase Firestore":"Назначенные заявки · Team Sync");
             LinearLayout g=settingsGroup39("Персонализация");
             settingsRow39(g,0,"Оформление","Тема и главный экран");
+            if(customFormAllowed4359())settingsRow39(g,0,"Настройка формы заказа","Порядок и видимость полей");
             g=settingsGroup39("Управление"); settingsRow39(g,3,"Напоминания","Уведомления о заказах"); if(can48("clientsView"))settingsRow39(g,3,"Определитель клиентов","Magic Call Intelligence · только своя база"); settingsRow39(g,3,"Распознавание речи","Magic Voice Intelligence · Whisper"); if(can48("ordersDelete"))settingsRow39(g,8,"Корзина","Заказы: "+trashOrders403().size()+" · Клиенты: "+clientCount411(true)); g=settingsGroup39("Данные и безопасность"); if(can48("backupExport")||can48("backupImport"))settingsRow39(g,4,"Резервное копирование","Создание и восстановление копий"); settingsRow39(g,5,"Безопасность","Защита и сохранность данных");
             if(cloudAllowed48&&localReady48&&!blocked36){g=settingsGroup39("Рабочие инструменты");settingsRow39(g,9,"Magic Drop","Обмен файлами и текстом с ПК");if(cloudOwner48){settingsRow39(g,9,"Перенос на другой телефон","Локальные записи, привязки и настройки");}}
             g=settingsGroup39("Информация"); settingsRow39(g,7,"О приложении","Версия и информация о программе"); return;
@@ -7521,7 +7585,8 @@ public class MainActivity extends Activity {
         if(settings39.startsWith("tf496/")){tfPage();return;}
         if(settings39.startsWith("team496/")){if(cloudOwner48)teamPage496();return;}
         if(settings39.equals("Управление доступом")){if(cloudOwner48)adminSettings48();return;}
-        if(!systemCenter434()&&!settings39.equals("Оформление")&&!settings39.equals("Главный экран"))content.addView(settings39.equals("Облачное хранилище")?action453("‹ Все настройки",()->onBackPressed()):secondary("‹ Все настройки",()->onBackPressed()));
+        if(!systemCenter434()&&!settings39.equals("Оформление")&&!settings39.equals("Главный экран")&&!settings39.equals("Настройка формы заказа"))content.addView(settings39.equals("Облачное хранилище")?action453("‹ Все настройки",()->onBackPressed()):secondary("‹ Все настройки",()->onBackPressed()));
+        if(settings39.equals("Настройка формы заказа")){customFormSettings4359();return;}
         if(settings39.equals("Учётная запись")){accountSettings48();return;}
         if(settings39.equals("Управление доступом")){if(cloudOwner48)adminSettings48();return;}
         if(settings39.equals("Синхронизация")){cloudSyncSettings49();return;}
