@@ -49,7 +49,7 @@ public class ChatPushService413 extends FirebaseMessagingService {
     }
     private static final MagicCore4350.InFlight registration4350=new MagicCore4350.InFlight();
     static void register(Context c,String uid){
-        Context app=c.getApplicationContext();channel(app);
+        Context app=c.getApplicationContext();channel(app);MagicWebPush43610.channel(app);
         if(!allowed(app,uid))return;
         Object ticket=registration4350.begin(uid,android.os.SystemClock.elapsedRealtime(),30000L);
         if(ticket==null)return;
@@ -142,7 +142,7 @@ public class ChatPushService413 extends FirebaseMessagingService {
         try{return com.google.android.gms.tasks.Tasks.await(order.collection("finance496").document(kind).get(com.google.firebase.firestore.Source.SERVER),3,java.util.concurrent.TimeUnit.SECONDS).exists();}catch(Exception e){return false;}
     }
     @Override public void onMessageReceived(RemoteMessage message){
-        Map<String,String> d=message.getData();if("order274".equals(d.get("kind"))){orderPush274(d);return;}String uid=d.get("recipient"),room=d.get("room"),id=d.get("messageId");
+        Map<String,String> d=message.getData();if(MagicWebPush43610.KIND.equals(d.get("kind"))){MagicWebPush43610.receive(this,d);return;}if("order274".equals(d.get("kind"))){orderPush274(d);return;}String uid=d.get("recipient"),room=d.get("room"),id=d.get("messageId");
         if(!"chat413".equals(d.get("kind"))||uid==null||room==null||id==null||!allowed(this,uid))return;
         MagicLiveWidgets.invalidateChats(this,uid);
         android.content.SharedPreferences chatSettings=getSharedPreferences("chatNotify421",MODE_PRIVATE);String chatKey=uid+":"+room;if(chatSettings.getLong(chatKey,0)>System.currentTimeMillis())return;

@@ -734,7 +734,7 @@ public class MainActivity extends Activity {
         if(scope!=null&&!scope.equals(cloudOwner48?"owner":scopedPrefs48))return;
         for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(o!=null&&!deleted401(o)&&o.optLong("id")==id&&(intent.getStringExtra("remKey482")==null||intent.getStringExtra("remKey482").equals(o.optString("cloudId49"))||intent.getStringExtra("remKey482").equals("local_"+id)&&o.optString("cloudId49").isEmpty())){intent.removeExtra("remOrder35");intent.removeExtra(NotificationWorker.EXTRA);openOrder451(i);return;}}
     }
-    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(cloudAllowed48&&localReady48&&!blocked36){openWidget490(intent);openReminder35(intent);openNotice4972(intent);openChatPush413(intent);openCall4319(intent);openConnect4327(intent);}}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(cloudAllowed48&&localReady48&&!blocked36){openWidget490(intent);openReminder35(intent);openNotice4972(intent);openChatPush413(intent);openWebPush43610(intent);openCall4319(intent);openConnect4327(intent);}}
 
     private TextView dailyAmount, dailyProfit444, dailyDate, homeDate393;
     private LinearLayout recentHome392;
@@ -1149,7 +1149,7 @@ public class MainActivity extends Activity {
         if(localReady48&&!blocked36){if(changedRights||anotherProfile)MagicLiveWidgets.invalidateFinance(this,uid48);MagicSmartReminder.attach(this);if(online)MagicLiveWidgets.unblock(this,uid48);queueWidgets490();openWidget490(getIntent());openCall4319(getIntent());openConnect4327(getIntent());}
         if(localReady48&&online&&!owner){watchLicense48();startTeam493();}
         if(owner&&localReady48){if(!hasInternet48())ownerSyncMessage491="Без интернета · изменения сохранены локально";startOwnerSync491();cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);}
-        if(online&&localReady48){NotificationWorker.schedule(this);ChatPushService413.register(this,uid48);openChatPush413(getIntent());checkUpdate416(false);}
+        if(online&&localReady48){NotificationWorker.schedule(this);ChatPushService413.register(this,uid48);openChatPush413(getIntent());openWebPush43610(getIntent());checkUpdate416(false);}
         scheduleAccess493();
     }
     private void watchLicense48(){
@@ -1318,11 +1318,11 @@ public class MainActivity extends Activity {
         openCall4319(getIntent());openConnect4327(getIntent());
         openReminder35(getIntent());
         openNotice4972(getIntent());
-        openChatPush413(getIntent());
+        openChatPush413(getIntent());openWebPush43610(getIntent());
     }
 
     @Override
-    protected void onResume() { super.onResume(); paused473=false;if(startupPending497)cloudHandler48.post(this::startCloud497);resumeChatSound493(); cloudHandler48.removeCallbacks(studioClock423); if("По расписанию".equals(studioTheme423()))cloudHandler48.postDelayed(studioClock423,1000); presenceForeground412=true; if(statusWatch420!=null){voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.post(statusTick420);} scheduleVisibleRead4218(); startPresence412();if(auth48!=null&&auth48.getCurrentUser()!=null){cloudHandler48.removeCallbacks(cloudWatch48);cloudWatch48.run();}if(!cloudAllowed48||!localReady48)return;checkUpdate416(false); if(blocked36)return; MagicSmartReminder.attach(this);queueWidgets490();openWidget490(getIntent());openReminder35(getIntent());openCall4319(getIntent());openConnect4327(getIntent());if("Определитель клиентов".equals(settings39)&&"Настройки".equals(page))render(); autoBackup(); dailyHandler.removeCallbacks(dailyRefresh); dailyRefresh.run(); if(cloudOwner48){cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);} }
+    protected void onResume() { super.onResume(); paused473=false;if(startupPending497)cloudHandler48.post(this::startCloud497);resumeChatSound493(); cloudHandler48.removeCallbacks(studioClock423); if("По расписанию".equals(studioTheme423()))cloudHandler48.postDelayed(studioClock423,1000); presenceForeground412=true; if(statusWatch420!=null){voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.post(statusTick420);} scheduleVisibleRead4218(); startPresence412();if(auth48!=null&&auth48.getCurrentUser()!=null){cloudHandler48.removeCallbacks(cloudWatch48);cloudWatch48.run();}if(!cloudAllowed48||!localReady48)return;checkUpdate416(false); if(blocked36)return; MagicSmartReminder.attach(this);queueWidgets490();openWidget490(getIntent());openReminder35(getIntent());openCall4319(getIntent());openConnect4327(getIntent());openWebPush43610(getIntent());if("Определитель клиентов".equals(settings39)&&"Настройки".equals(page))render(); autoBackup(); dailyHandler.removeCallbacks(dailyRefresh); dailyRefresh.run(); if(cloudOwner48){cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);} }
 
     @Override
     protected void onPause() { stopAudioPlayer4325(); MagicChatSound493.end();cloudHandler48.removeCallbacks(studioClock423); if(previewDialog420!=null)previewDialog420.dismiss();publishStatus420(""); finishVoice412(false); stopVoicePlayer412(); presenceForeground412=false; voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.removeCallbacks(typingEnd420); stopPresence412(); paused473=true;invalidate473();cloudHandler48.removeCallbacks(ownerPulse491);if(dragging471)finishSwipe471(false);if(settling471&&settle471!=null)settle471.end(); if(draftCapture!=null)draftCapture.run();if(finishCapture4336!=null)finishCapture4336.run(); saveWorkspace4357(); dailyHandler.removeCallbacks(dailyRefresh); super.onPause(); }
@@ -2715,7 +2715,7 @@ public class MainActivity extends Activity {
     }
     private void dashboard() {
         recentDay392=formatDate(new Date(),"dd.MM.yyyy"); dailyAverage476=null;
-        if(webConnectAllowed4360())content.addView(secondary("Заявки с сайта",this::openWebLeads4369));
+        if(webConnectAllowed4360()){webCountButton43610=secondary(webCountLabel43610(),this::openWebLeads4369);content.addView(webCountButton43610);refreshWebCount43610();}
         if(homeVisible(1)&&(cloudOwner48||balanceRight497("reward")||balanceRight497("price")||balanceRight497("cost"))){
             Totals42 t=monthTotals468(); LinearLayout hero=vertical();hero.setPadding(dp(12),dp(8),dp(12),dp(12));content.addView(hero);
             LinearLayout banner=vertical();GradientDrawable pearl461=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{surface,Studio423.blend(surface,studioPalette4317.soft,55),studioPalette4317.soft});if(android.os.Build.VERSION.SDK_INT>=29)pearl461.setColors(new int[]{surface,Studio423.blend(surface,studioPalette4317.soft,55),studioPalette4317.soft},new float[]{0f,0.55f,1f});pearl461.setCornerRadius(dp(32));banner.setBackground(pearl461);banner.setPadding(dp(12),dp(24),dp(12),dp(24));LinearLayout.LayoutParams bannerParams=new LinearLayout.LayoutParams(-1,-2);bannerParams.setMargins(-dp(12),0,-dp(12),dp(12));hero.addView(banner,bannerParams);
@@ -6525,12 +6525,12 @@ public class MainActivity extends Activity {
     }
     private final Runnable ownerPulse491=new Runnable(){@Override public void run(){
         if(!cloudOwner48||!cloudAllowed48||!localReady48||blocked36||isFinishing()||isDestroyed())return;
-        if(!hasInternet48()){ownerSyncMessage491="Без интернета · изменения сохранены локально";refreshSyncLabel491();cloudHandler48.postDelayed(this,20000);return;}
+        if(!hasInternet48()){ownerSyncMessage491="Без интернета · изменения сохранены локально";refreshSyncLabel491();updateWebCount43610(uid48,-1);cloudHandler48.postDelayed(this,20000);return;}
         if(ownerRecovery4341.pending()&&!ownerSyncConflict491&&ownerRecovery4341.ready(elapsed493(),true,ownerSyncBusy491||teamApplyBusy494||resolving435||applyingCloud491||ownerSyncStarting491)){
             stopOwnerSync491();ownerRecovery4341.beginRetry();startOwnerSync491();
         }
         if(ownerOrders491==null&&!ownerSyncStarting491&&!ownerSyncConflict491&&!ownerRecovery4341.pending())startOwnerSync491();
-        applyDeferred491();sendPending491();startOwnerTeam494();processOwnerTeam494();webAckSweep4369();cloudHandler48.postDelayed(this,20000);
+        applyDeferred491();sendPending491();startOwnerTeam494();processOwnerTeam494();webAckSweep4369();refreshWebCount43610();cloudHandler48.postDelayed(this,20000);
     }};
     private Map<String,String> currentLocal491(){
         HashMap<String,String> map=new HashMap<>();
@@ -7607,28 +7607,57 @@ public class MainActivity extends Activity {
         JSONObject data=lead.getJSONObject("data");String id=lead.getString("request_id");boolean test=lead.optBoolean("test");MagicWebLeads4369.orderId(id,test);
         JSONObject o=new JSONObject();o.put("webLeadId4369",id);o.put("webLeadTest4369",test);o.put("name",data.getString("name"));o.put("phone",data.getString("phone"));o.put("address",data.getString("address"));o.put("device",webDevice4369(data.getString("device")));o.put("type",webType4369(data.getString("visit_type")));o.put("problem",(test?"[ТЕСТ — удалить после проверки]\n":"")+"Услуга: "+webService4369(data.getString("service_id"))+"\n"+data.getString("problem")+("agree".equals(data.optString("visit_type"))?"\nВид обслуживания согласовать с клиентом.":""));o.put("date",webDate4369(lead));o.put("status","Ожидает подтверждения");o.put("source","Сайт");return o;
     }
-    private void openWebLeads4369(){
+    private Button webCountButton43610;
+    private String webCountAccount43610="";
+    private int webCount43610=-1;
+    private long webCountAt43610=0;
+    private Object webCountFlight43610;
+    private String webCountLabel43610(){return uid48.equals(webCountAccount43610)&&webCount43610>=0?"Заявки с сайта · "+webCount43610:"Заявки с сайта";}
+    private void updateWebCount43610(String account,int count){if(!webInboxAllowed4369(account))return;webCountAccount43610=account;webCount43610=count;webCountAt43610=android.os.SystemClock.elapsedRealtime();if(webCountButton43610!=null&&webCountButton43610.isAttachedToWindow())webCountButton43610.setText(webCountLabel43610());}
+    private void refreshWebCount43610(){
+        String account=uid48;if(!webInboxAllowed4369(account)||paused473)return;
+        if(!account.equals(webCountAccount43610)){webCountAccount43610=account;webCount43610=-1;webCountFlight43610=null;webCountAt43610=0;}
+        if(!hasInternet48()){updateWebCount43610(account,-1);return;}
+        if(webCountFlight43610!=null||android.os.SystemClock.elapsedRealtime()-webCountAt43610<10000&&webCountAt43610!=0)return;
+        if(MagicWebKey4365.load(this,account).isEmpty())return;
+        Object flight=new Object();webCountFlight43610=flight;
+        webRequest4369(account,webQuery4369("health"),(r,e)->{if(webCountFlight43610!=flight)return;webCountFlight43610=null;updateWebCount43610(account,r==null?-1:r.optInt("production_pending",-1));});
+    }
+    private AlertDialog webInboxDialog43610;
+    private void openWebPush43610(Intent intent){
+        if(intent==null||!cloudAllowed48||!localReady48||blocked36)return;
+        String account=intent.getStringExtra(MagicWebPush43610.ACCOUNT),id=intent.getStringExtra(MagicWebPush43610.LEAD);
+        if(account==null||id==null)return;
+        boolean test=intent.getBooleanExtra(MagicWebPush43610.TEST,false);
+        intent.removeExtra(MagicWebPush43610.ACCOUNT);intent.removeExtra(MagicWebPush43610.LEAD);intent.removeExtra(MagicWebPush43610.TEST);
+        if(!MagicWebPush43610.validId(id)||!webInboxAllowed4369(account))return;
+        openWebLeads4369(id,test);
+    }
+    private void openWebLeads4369(){openWebLeads4369("",false);}
+    private void openWebLeads4369(String focus,boolean focusTest){
         final String account=uid48;if(!webInboxAllowed4369(account)){toast("Доступно владельцу");return;}
         if(MagicWebKey4365.load(this,account).isEmpty()){dialog4().setTitle("Подключение сайта").setMessage("Сначала подключи панель управления сайтом существующим ключом.").setNegativeButton("Закрыть",null).setPositiveButton("Подключить",(d,w)->openControl4363()).show();return;}
+        if(webInboxDialog43610!=null&&webInboxDialog43610.isShowing())webInboxDialog43610.dismiss();
         LinearLayout p=vertical();p.setPadding(dp(12),dp(8),dp(12),dp(8));TextView status=muted("Загрузка…",13);p.addView(status);
         LinearLayout rows=vertical();ScrollView scroll=new ScrollView(this);scroll.addView(rows);p.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         AlertDialog dialog=dialog4().setTitle("Заявки с сайта").setView(p).setNegativeButton("Закрыть",null).create();
-        final boolean[] testing={false},busy={false};final int[] offset={0};final String[] lastPage={""};Runnable[] load={null};
+        webInboxDialog43610=dialog;final String[] focused={focus};final boolean[] testing={focusTest},busy={false};final int[] offset={0};final String[] lastPage={""};Runnable[] load={null};
         Button refresh=secondary("Обновить",()->{if(busy[0])return;offset[0]=0;lastPage[0]="";load[0].run();});p.addView(refresh);
-        Button mode=secondary("Проверочный режим",()->{if(busy[0])return;testing[0]=!testing[0];offset[0]=0;lastPage[0]="";rows.removeAllViews();load[0].run();});p.addView(mode);
+        Button mode=secondary("Проверочный режим",()->{if(busy[0])return;if(!focused[0].isEmpty())focused[0]="";else testing[0]=!testing[0];offset[0]=0;lastPage[0]="";rows.removeAllViews();load[0].run();});p.addView(mode);
         Button create=secondary("Создать проверочную заявку",()->{if(busy[0]||!testing[0])return;try{JSONObject q=webQuery4369("test_create").put("request_id",UUID.randomUUID().toString().replace("-",""));busy[0]=true;webRequest4369(account,q,(r,e)->{busy[0]=false;if(!dialog.isShowing())return;if(!webInboxAllowed4369(account)){dialog.dismiss();return;}if(r==null){status.setText(e);return;}offset[0]=0;load[0].run();});}catch(Exception e){busy[0]=false;}});p.addView(create);
-        load[0]=()->{if(!dialog.isShowing()||busy[0]||!webInboxAllowed4369(account))return;busy[0]=true;boolean test=testing[0];if(lastPage[0].isEmpty())status.setText("Загрузка…");create.setVisibility(test?View.VISIBLE:View.GONE);mode.setText(test?"К реальным заявкам":"Проверочный режим");try{
-            JSONObject q=webQuery4369(test?"test_list":"list").put("status","pending").put("limit",30).put("offset",offset[0]);
-            webRequest4369(account,q,(r,e)->{busy[0]=false;if(!dialog.isShowing())return;if(!webInboxAllowed4369(account)){dialog.dismiss();return;}if(r==null){lastPage[0]="";rows.removeAllViews();status.setText(e+" · Обнови список");return;}JSONArray items=r.optJSONArray("items");if(items==null){status.setText("Некорректный ответ сервера");return;}status.setText((test?"Проверочные · ":"Входящие · ")+r.optInt("total")+" · "+(r.optInt("total")>0?(offset[0]+1)+"–"+(offset[0]+items.length()):"Нет заявок"));
+        Button pushTest=secondary("Проверить PUSH",()->{if(busy[0]||!testing[0])return;try{JSONObject q=webQuery4369("push_test_create").put("request_id",UUID.randomUUID().toString().replace("-",""));busy[0]=true;webRequest4369(account,q,(r,e)->{busy[0]=false;if(!dialog.isShowing())return;if(r==null){status.setText(e);return;}toast("Проверочная заявка создана. Сверни приложение и дождись PUSH");dialog.dismiss();});}catch(Exception e){busy[0]=false;status.setText("Ошибка запроса");}});p.addView(pushTest);
+        load[0]=()->{if(!dialog.isShowing()||busy[0]||!webInboxAllowed4369(account))return;busy[0]=true;boolean test=testing[0];if(lastPage[0].isEmpty())status.setText("Загрузка…");create.setVisibility(test&&focused[0].isEmpty()?View.VISIBLE:View.GONE);pushTest.setVisibility(test&&focused[0].isEmpty()?View.VISIBLE:View.GONE);mode.setText(!focused[0].isEmpty()?"К списку":test?"К реальным заявкам":"Проверочный режим");try{
+            boolean single=!focused[0].isEmpty();JSONObject q=single?webQuery4369(test?"test_get":"get").put("request_id",focused[0]):webQuery4369(test?"test_list":"list").put("status","pending").put("limit",30).put("offset",offset[0]);
+            webRequest4369(account,q,(r,e)->{busy[0]=false;if(!dialog.isShowing())return;if(!webInboxAllowed4369(account)){dialog.dismiss();return;}if(r==null){lastPage[0]="";rows.removeAllViews();status.setText(e+" · Обнови список");return;}JSONObject item=single?r.optJSONObject("item"):null;JSONArray items=single?new JSONArray():r.optJSONArray("items");if(single&&item!=null&&"pending".equals(item.optString("status")))items.put(item);if(!single&&!test)updateWebCount43610(account,r.optInt("total",-1));if(items==null){status.setText("Некорректный ответ сервера");return;}status.setText(single?(items.length()>0?"Заявка из уведомления":"Заявка уже обработана или недоступна"):(test?"Проверочные · ":"Входящие · ")+r.optInt("total")+" · "+(r.optInt("total")>0?(offset[0]+1)+"–"+(offset[0]+items.length()):"Нет заявок"));
                 StringBuilder localKeys=new StringBuilder();for(int k=0;k<items.length();k++){JSONObject x=items.optJSONObject(k);try{if(x!=null&&teamIndex494(webId4369(x))>=0)localKeys.append(x.optString("request_id"));}catch(Exception ignored){}}String pageKey=test+":"+offset[0]+":"+r.toString()+":"+localKeys;if(pageKey.equals(lastPage[0]))return;lastPage[0]=pageKey;rows.removeAllViews();
                 for(int i=0;i<items.length();i++){JSONObject lead=items.optJSONObject(i);if(lead==null||lead.optBoolean("test")!=test)continue;JSONObject data=lead.optJSONObject("data");if(data==null)continue;String oid;try{oid=webId4369(lead);}catch(Exception ex){continue;}
                     LinearLayout card=card(rows);card.addView(text(data.optString("name"),17,true));card.addView(text(data.optString("phone"),14,false));if(!data.optString("address").isEmpty())card.addView(text(data.optString("address"),14,false));card.addView(muted(webDevice4369(data.optString("device"))+" · "+webType4369(data.optString("visit_type"))+" · "+webDate4369(lead),12));card.addView(text(webService4369(data.optString("service_id")),14,true));card.addView(text(data.optString("problem"),14,false));
                     boolean exists=teamIndex494(oid)>=0;if(!lead.optString("claim_order_id","").isEmpty())card.addView(muted("Начато сохранение. Можно продолжить или проверить запись.",12));card.addView(button(exists?"Проверить сохранение":"Принять",()->{if(busy[0]||testing[0]!=test)return;webAccept4369(account,lead,dialog,load[0],status,busy);}));
                     if(!exists&&lead.optString("claim_order_id","").isEmpty())card.addView(secondary("Отклонить",()->{if(busy[0]||testing[0]!=test)return;dialog4().setTitle("Отклонить заявку?").setMessage("Заявка не будет перенесена в базу заказов.").setNegativeButton("Отмена",null).setPositiveButton("Отклонить",(d,w)->webReject4369(account,lead,dialog,load[0],status,busy)).show();}));
                 }
-                if(offset[0]>0)rows.addView(secondary("Предыдущие",()->{if(busy[0])return;offset[0]=Math.max(0,offset[0]-30);load[0].run();}));if(offset[0]+items.length()<r.optInt("total"))rows.addView(secondary("Следующие",()->{if(busy[0])return;offset[0]+=30;load[0].run();}));
+                if(!single&&offset[0]>0)rows.addView(secondary("Предыдущие",()->{if(busy[0])return;offset[0]=Math.max(0,offset[0]-30);load[0].run();}));if(!single&&offset[0]+items.length()<r.optInt("total"))rows.addView(secondary("Следующие",()->{if(busy[0])return;offset[0]+=30;load[0].run();}));
             });}catch(Exception e){busy[0]=false;status.setText("Ошибка запроса");}};
-        Runnable poll=new Runnable(){public void run(){if(!dialog.isShowing())return;if(!webInboxAllowed4369(account)){dialog.dismiss();return;}if(!busy[0])load[0].run();cloudHandler48.postDelayed(this,12000);}};dialog.setOnDismissListener(d->cloudHandler48.removeCallbacks(poll));dialog.show();if(dialog.getWindow()!=null)dialog.getWindow().setLayout(-1,Math.max(dp(200),Math.min(getResources().getDisplayMetrics().heightPixels-dp(80),dp(680))));load[0].run();cloudHandler48.postDelayed(poll,12000);webAckSweep4369();
+        Runnable poll=new Runnable(){public void run(){if(!dialog.isShowing())return;if(!webInboxAllowed4369(account)){dialog.dismiss();return;}if(!busy[0])load[0].run();cloudHandler48.postDelayed(this,12000);}};dialog.setOnDismissListener(d->{cloudHandler48.removeCallbacks(poll);if(webInboxDialog43610==dialog)webInboxDialog43610=null;});dialog.show();if(dialog.getWindow()!=null)dialog.getWindow().setLayout(-1,Math.max(dp(200),Math.min(getResources().getDisplayMetrics().heightPixels-dp(80),dp(680))));load[0].run();cloudHandler48.postDelayed(poll,12000);webAckSweep4369();
     }
     private void webAccept4369(String account,JSONObject lead,AlertDialog dialog,Runnable refresh,TextView status,boolean[] busy){
         if(!webInboxAllowed4369(account)||!ownerSyncReady491||ownerSyncConflict491){status.setText("Дождись синхронизации Firebase");return;}
