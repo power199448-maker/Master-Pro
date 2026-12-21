@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 241" in config and "versionName '4.38.0'" in config
+assert "versionCode 242" in config and "versionName '4.39.0'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -716,7 +716,7 @@ print('Magic Web Compact: compact finance summary, inline actions and shared tab
 # 4.38.0: owner-only settings badge; reuse authoritative production pending count.
 settings_row=main.split('private void settingsRow39(',1)[1].split('private LinearLayout settingsGroup39(',1)[0]
 badge_ui=main.split('private void renderWebSettingsBadge4380(',1)[1].split('private Dialog webInboxDialog43610;',1)[0]
-assert 'if("Заявки с сайта".equals(name))' in settings_row
+assert 'if("Заявки с сайта".equals(name)||"Отзывы с сайта".equals(name))' in settings_row
 assert settings_row.index('row.addView(badge,badgeParams)') < settings_row.index('row.addView(arrow)')
 assert 'badge.addOnAttachStateChangeListener' in settings_row and 'refreshWebCount43610();' in settings_row
 assert 'webInboxAllowed4369(uid48)&&uid48.equals(webCountAccount43610)' in badge_ui
@@ -726,3 +726,11 @@ assert 'webQuery4369("health")' in badge_ui and 'webCountFlight43610!=null' in b
 assert 'webRequest4369(' not in settings_row and 'postDelayed' not in badge_ui
 assert 'updateWebCount43610(account,pending)' in main
 print('Magic Web Indicator: owner-scoped positive production count, live attached settings row, existing throttled health path, no extra polling.')
+
+# Magic Reviews PRO independent moderation and notification channel
+assert 'mp_reviews_count4390' in settings_row and 'reviewRefreshCount4390();' in main
+assert 'reviewQuery4390("count")' in main and 'reviewQuery4390("list"' in main
+assert 'Intent.ACTION_SENDTO,Uri.parse("smsto:"+phone)' in main and 'sms_body' in main
+assert 'reviewAction4390(d,account,r,"discussion"' in main and 'reviewAction4390(d,account,r,"reject"' in main
+assert 'openReviewPush4390' in main
+print("Magic Reviews PRO: separate owner-scoped badge, moderation, native SMS draft and push routing checked.")
