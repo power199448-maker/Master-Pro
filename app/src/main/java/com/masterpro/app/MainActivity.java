@@ -5929,7 +5929,24 @@ public class MainActivity extends Activity {
         android.util.TypedValue ripple=new android.util.TypedValue(); if(getTheme().resolveAttribute(android.R.attr.selectableItemBackground,ripple,true)) row.setBackgroundResource(ripple.resourceId);
         View icon=new SettingsIcon39(kind);icon.setBackground(shape(darkMode?0xff293e60:kind==3?0xfffff2dc:kind==4?0xffe7f3eb:0xffe5ecfa,8)); row.addView(icon,new LinearLayout.LayoutParams(dp(30),dp(30)));
         LinearLayout labels=vertical(); labels.setPadding(dp(12),0,dp(8),0); labels.addView(text(name,16,true)); if(name.equals("Резервное копирование")){long last=lastBackup44();long age=System.currentTimeMillis()-last;TextView status=text(last==0?"Резервная копия отсутствует":formatDate(new Date(last),"dd.MM.yyyy HH:mm"),13,true);status.setTextColor(last==0||age>=7*86400000L?attentionColor44(7):age>=86400000L?attentionColor44(3):GREEN);labels.addView(status);if(last>0)labels.addView(muted("Последняя успешная копия",12));}else if(name.equals("Корзина")||name.equals("Оформление")||name.equals("Настройка формы заказа")||name.equals("Magic Drop")) labels.addView(muted(description,12)); row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
-        TextView arrow=muted("›",26); row.addView(arrow); row.setContentDescription(name+". "+description); row.setFocusable(true); row.setOnClickListener(v->openSettings39(name)); group.addView(row);
+        row.setContentDescription(name+". "+description);
+        if("Заявки с сайта".equals(name)){
+            TextView badge=new TextView(this);
+            badge.setTag("mp_web_count4380");
+            badge.setTextColor(WHITE);badge.setTextSize(studioText423(12));
+            badge.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+            badge.setGravity(Gravity.CENTER);badge.setIncludeFontPadding(false);
+            badge.setMinWidth(dp(24));badge.setMinimumHeight(dp(24));
+            badge.setPadding(dp(6),dp(2),dp(6),dp(2));badge.setBackground(shape(studioPrimary4317(),14));
+            badge.setSingleLine(true);badge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            LinearLayout.LayoutParams badgeParams=new LinearLayout.LayoutParams(-2,-2);badgeParams.rightMargin=dp(8);
+            row.addView(badge,badgeParams);renderWebSettingsBadge4380(badge);
+            badge.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+                @Override public void onViewAttachedToWindow(View v){renderWebSettingsBadge4380(badge);refreshWebCount43610();}
+                @Override public void onViewDetachedFromWindow(View v){}
+            });
+        }
+        TextView arrow=muted("›",26); row.addView(arrow); row.setFocusable(true); row.setOnClickListener(v->openSettings39(name)); group.addView(row);
     }
     private LinearLayout settingsGroup39(String name){ TextView label=muted(name,13); label.setPadding(dp(4),dp(10),0,dp(3)); content.addView(label); return card(content); }
     // Profile photos are stored separately from permissions and order data.
@@ -7618,10 +7635,22 @@ public class MainActivity extends Activity {
     private long webCountAt43610=0;
     private Object webCountFlight43610;
     private String webCountLabel43610(){return uid48.equals(webCountAccount43610)&&webCount43610>=0?"Заявки с сайта · "+webCount43610:"Заявки с сайта";}
-    private void updateWebCount43610(String account,int count){if(!webInboxAllowed4369(account))return;webCountAccount43610=account;webCount43610=count;webCountAt43610=android.os.SystemClock.elapsedRealtime();if(webCountButton43610!=null&&webCountButton43610.isAttachedToWindow())webCountButton43610.setText(webCountLabel43610());}
+    private void renderWebSettingsBadge4380(TextView badge){
+        int pending=webInboxAllowed4369(uid48)&&uid48.equals(webCountAccount43610)?webCount43610:-1;
+        badge.setVisibility(pending>0?View.VISIBLE:View.GONE);
+        badge.setText(pending>0?String.valueOf(pending):"");
+        if(badge.getParent() instanceof View){((View)badge.getParent()).setContentDescription(pending>0?"Заявки с сайта. Новых заявок: "+pending:"Заявки с сайта. Входящие заявки · Magic Web");}
+    }
+    private void refreshWebSettingsBadge4380(){
+        View root=findViewById(android.R.id.content);
+        if(root==null)return;
+        View badge=root.findViewWithTag("mp_web_count4380");
+        if(badge instanceof TextView)renderWebSettingsBadge4380((TextView)badge);
+    }
+    private void updateWebCount43610(String account,int count){if(!webInboxAllowed4369(account))return;webCountAccount43610=account;webCount43610=count;webCountAt43610=android.os.SystemClock.elapsedRealtime();if(webCountButton43610!=null&&webCountButton43610.isAttachedToWindow())webCountButton43610.setText(webCountLabel43610());refreshWebSettingsBadge4380();}
     private void refreshWebCount43610(){
-        String account=uid48;if(!webInboxAllowed4369(account)||paused473)return;
-        if(!account.equals(webCountAccount43610)){webCountAccount43610=account;webCount43610=-1;webCountFlight43610=null;webCountAt43610=0;}
+        String account=uid48;if(!webInboxAllowed4369(account)){refreshWebSettingsBadge4380();return;}if(paused473)return;
+        if(!account.equals(webCountAccount43610)){webCountAccount43610=account;webCount43610=-1;webCountFlight43610=null;webCountAt43610=0;refreshWebSettingsBadge4380();}
         if(!hasInternet48()){updateWebCount43610(account,-1);return;}
         if(webCountFlight43610!=null||android.os.SystemClock.elapsedRealtime()-webCountAt43610<10000&&webCountAt43610!=0)return;
         if(MagicWebKey4365.load(this,account).isEmpty())return;
