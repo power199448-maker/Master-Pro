@@ -734,7 +734,7 @@ public class MainActivity extends Activity {
         if(scope!=null&&!scope.equals(cloudOwner48?"owner":scopedPrefs48))return;
         for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(o!=null&&!deleted401(o)&&o.optLong("id")==id&&(intent.getStringExtra("remKey482")==null||intent.getStringExtra("remKey482").equals(o.optString("cloudId49"))||intent.getStringExtra("remKey482").equals("local_"+id)&&o.optString("cloudId49").isEmpty())){intent.removeExtra("remOrder35");intent.removeExtra(NotificationWorker.EXTRA);openOrder451(i);return;}}
     }
-    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(cloudAllowed48&&localReady48&&!blocked36){openWidget490(intent);openReminder35(intent);openNotice4972(intent);openChatPush413(intent);openWebPush43610(intent);openReviewPush4390(intent);openCall4319(intent);openConnect4327(intent);}}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(cloudAllowed48&&localReady48&&!blocked36){openWidget490(intent);openReminder35(intent);openNotice4972(intent);openChatPush413(intent);openWebPush43610(intent);openCall4319(intent);openConnect4327(intent);}}
 
     private TextView dailyAmount, dailyProfit444, dailyDate, homeDate393;
     private LinearLayout recentHome392;
@@ -1149,7 +1149,7 @@ public class MainActivity extends Activity {
         if(localReady48&&!blocked36){if(changedRights||anotherProfile)MagicLiveWidgets.invalidateFinance(this,uid48);MagicSmartReminder.attach(this);if(online)MagicLiveWidgets.unblock(this,uid48);queueWidgets490();openWidget490(getIntent());openCall4319(getIntent());openConnect4327(getIntent());}
         if(localReady48&&online&&!owner){watchLicense48();startTeam493();}
         if(owner&&localReady48){if(!hasInternet48())ownerSyncMessage491="Без интернета · изменения сохранены локально";startOwnerSync491();cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);}
-        if(online&&localReady48){NotificationWorker.schedule(this);ChatPushService413.register(this,uid48);openChatPush413(getIntent());openWebPush43610(getIntent());openReviewPush4390(getIntent());checkUpdate416(false);}
+        if(online&&localReady48){NotificationWorker.schedule(this);ChatPushService413.register(this,uid48);openChatPush413(getIntent());openWebPush43610(getIntent());checkUpdate416(false);}
         scheduleAccess493();
     }
     private void watchLicense48(){
@@ -1318,11 +1318,11 @@ public class MainActivity extends Activity {
         openCall4319(getIntent());openConnect4327(getIntent());
         openReminder35(getIntent());
         openNotice4972(getIntent());
-        openChatPush413(getIntent());openWebPush43610(getIntent());openReviewPush4390(getIntent());
+        openChatPush413(getIntent());openWebPush43610(getIntent());
     }
 
     @Override
-    protected void onResume() { super.onResume(); paused473=false;if(startupPending497)cloudHandler48.post(this::startCloud497);if(webResumeRefresh4374!=null)webResumeRefresh4374.run();resumeChatSound493(); cloudHandler48.removeCallbacks(studioClock423); if("По расписанию".equals(studioTheme423()))cloudHandler48.postDelayed(studioClock423,1000); presenceForeground412=true; if(statusWatch420!=null){voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.post(statusTick420);} scheduleVisibleRead4218(); startPresence412();if(auth48!=null&&auth48.getCurrentUser()!=null){cloudHandler48.removeCallbacks(cloudWatch48);cloudWatch48.run();}if(!cloudAllowed48||!localReady48)return;checkUpdate416(false); if(blocked36)return; MagicSmartReminder.attach(this);queueWidgets490();openWidget490(getIntent());openReminder35(getIntent());openCall4319(getIntent());openConnect4327(getIntent());openWebPush43610(getIntent());openReviewPush4390(getIntent());if("Определитель клиентов".equals(settings39)&&"Настройки".equals(page))render(); autoBackup(); dailyHandler.removeCallbacks(dailyRefresh); dailyRefresh.run(); if(cloudOwner48){cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);} }
+    protected void onResume() { super.onResume(); paused473=false;if(startupPending497)cloudHandler48.post(this::startCloud497);if(webResumeRefresh4374!=null)webResumeRefresh4374.run();resumeChatSound493(); cloudHandler48.removeCallbacks(studioClock423); if("По расписанию".equals(studioTheme423()))cloudHandler48.postDelayed(studioClock423,1000); presenceForeground412=true; if(statusWatch420!=null){voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.post(statusTick420);} scheduleVisibleRead4218(); startPresence412();if(auth48!=null&&auth48.getCurrentUser()!=null){cloudHandler48.removeCallbacks(cloudWatch48);cloudWatch48.run();}if(!cloudAllowed48||!localReady48)return;checkUpdate416(false); if(blocked36)return; MagicSmartReminder.attach(this);queueWidgets490();openWidget490(getIntent());openReminder35(getIntent());openCall4319(getIntent());openConnect4327(getIntent());openWebPush43610(getIntent());if("Определитель клиентов".equals(settings39)&&"Настройки".equals(page))render(); autoBackup(); dailyHandler.removeCallbacks(dailyRefresh); dailyRefresh.run(); if(cloudOwner48){cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);} }
 
     @Override
     protected void onPause() { stopAudioPlayer4325(); MagicChatSound493.end();cloudHandler48.removeCallbacks(studioClock423); if(previewDialog420!=null)previewDialog420.dismiss();publishStatus420(""); finishVoice412(false); stopVoicePlayer412(); presenceForeground412=false; voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.removeCallbacks(typingEnd420); stopPresence412(); paused473=true;invalidate473();cloudHandler48.removeCallbacks(ownerPulse491);if(dragging471)finishSwipe471(false);if(settling471&&settle471!=null)settle471.end(); if(draftCapture!=null)draftCapture.run();if(finishCapture4336!=null)finishCapture4336.run(); saveWorkspace4357(); dailyHandler.removeCallbacks(dailyRefresh); super.onPause(); }
@@ -5916,7 +5916,7 @@ public class MainActivity extends Activity {
     
     private File dailyExport;
     private String settings39 = "";
-    private void openSettings39(String name) { if(name.equals("Отзывы с сайта")){openReviews4390();return;} if(name.equals("Управление сайтом")){openControl4363();return;} if(name.equals("Заявки с сайта")||name.equals("Magic Web Connect")){openWebLeads4369();return;} if(name.equals("Magic Drop")){openDrop4320();return;} if(name.equals("Перенос на другой телефон")){openPhoneTransfer4348();return;} if(name.equals(settings39))return;
+    private void openSettings39(String name) { if(name.equals("Управление сайтом")){openControl4363();return;} if(name.equals("Заявки с сайта")||name.equals("Magic Web Connect")){openWebLeads4369();return;} if(name.equals("Magic Drop")){openDrop4320();return;} if(name.equals("Перенос на другой телефон")){openPhoneTransfer4348();return;} if(name.equals(settings39))return;
         if(name.equals("Резервное копирование")&&!can48("backupExport")&&!can48("backupImport")){toast("Резервное копирование запрещено лицензией");return;}
         if(name.equals("Корзина")&&!can48("ordersDelete")){toast("Корзина закрыта владельцем");return;}
         if(name.equals("Корзина"))trashClientTab4172=false;
@@ -5930,10 +5930,9 @@ public class MainActivity extends Activity {
         View icon=new SettingsIcon39(kind);icon.setBackground(shape(darkMode?0xff293e60:kind==3?0xfffff2dc:kind==4?0xffe7f3eb:0xffe5ecfa,8)); row.addView(icon,new LinearLayout.LayoutParams(dp(30),dp(30)));
         LinearLayout labels=vertical(); labels.setPadding(dp(12),0,dp(8),0); labels.addView(text(name,16,true)); if(name.equals("Резервное копирование")){long last=lastBackup44();long age=System.currentTimeMillis()-last;TextView status=text(last==0?"Резервная копия отсутствует":formatDate(new Date(last),"dd.MM.yyyy HH:mm"),13,true);status.setTextColor(last==0||age>=7*86400000L?attentionColor44(7):age>=86400000L?attentionColor44(3):GREEN);labels.addView(status);if(last>0)labels.addView(muted("Последняя успешная копия",12));}else if(name.equals("Корзина")||name.equals("Оформление")||name.equals("Настройка формы заказа")||name.equals("Magic Drop")) labels.addView(muted(description,12)); row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
         row.setContentDescription(name+". "+description);
-        if("Заявки с сайта".equals(name)||"Отзывы с сайта".equals(name)){
-            final boolean reviews="Отзывы с сайта".equals(name);
+        if("Заявки с сайта".equals(name)){
             TextView badge=new TextView(this);
-            badge.setTag(reviews?"mp_reviews_count4390":"mp_web_count4380");
+            badge.setTag("mp_web_count4380");
             badge.setTextColor(WHITE);badge.setTextSize(studioText423(12));
             badge.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
             badge.setGravity(Gravity.CENTER);badge.setIncludeFontPadding(false);
@@ -5941,9 +5940,9 @@ public class MainActivity extends Activity {
             badge.setPadding(dp(6),dp(2),dp(6),dp(2));badge.setBackground(shape(studioPrimary4317(),14));
             badge.setSingleLine(true);badge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             LinearLayout.LayoutParams badgeParams=new LinearLayout.LayoutParams(-2,-2);badgeParams.rightMargin=dp(8);
-            row.addView(badge,badgeParams);if(reviews)reviewRenderBadge4390(badge);else renderWebSettingsBadge4380(badge);
+            row.addView(badge,badgeParams);renderWebSettingsBadge4380(badge);
             badge.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
-                @Override public void onViewAttachedToWindow(View v){if(reviews){reviewRenderBadge4390(badge);reviewRefreshCount4390();}else{renderWebSettingsBadge4380(badge);refreshWebCount43610();}}
+                @Override public void onViewAttachedToWindow(View v){renderWebSettingsBadge4380(badge);refreshWebCount43610();}
                 @Override public void onViewDetachedFromWindow(View v){}
             });
         }
@@ -6548,12 +6547,12 @@ public class MainActivity extends Activity {
     }
     private final Runnable ownerPulse491=new Runnable(){@Override public void run(){
         if(!cloudOwner48||!cloudAllowed48||!localReady48||blocked36||isFinishing()||isDestroyed())return;
-        if(!hasInternet48()){ownerSyncMessage491="Без интернета · изменения сохранены локально";refreshSyncLabel491();updateWebCount43610(uid48,-1);reviewSetCount4390(uid48,-1);cloudHandler48.postDelayed(this,20000);return;}
+        if(!hasInternet48()){ownerSyncMessage491="Без интернета · изменения сохранены локально";refreshSyncLabel491();updateWebCount43610(uid48,-1);cloudHandler48.postDelayed(this,20000);return;}
         if(ownerRecovery4341.pending()&&!ownerSyncConflict491&&ownerRecovery4341.ready(elapsed493(),true,ownerSyncBusy491||teamApplyBusy494||resolving435||applyingCloud491||ownerSyncStarting491)){
             stopOwnerSync491();ownerRecovery4341.beginRetry();startOwnerSync491();
         }
         if(ownerOrders491==null&&!ownerSyncStarting491&&!ownerSyncConflict491&&!ownerRecovery4341.pending())startOwnerSync491();
-        applyDeferred491();sendPending491();startOwnerTeam494();processOwnerTeam494();webAckSweep4369();refreshWebCount43610();reviewRefreshCount4390();cloudHandler48.postDelayed(this,20000);
+        applyDeferred491();sendPending491();startOwnerTeam494();processOwnerTeam494();webAckSweep4369();refreshWebCount43610();cloudHandler48.postDelayed(this,20000);
     }};
     private Map<String,String> currentLocal491(){
         HashMap<String,String> map=new HashMap<>();
@@ -7611,130 +7610,6 @@ public class MainActivity extends Activity {
     }
 
     // Stage 4: inbox. Public intake remains closed until worker/FCM and deployment checks.
-    // Magic Reviews PRO — owner-only, independent of the lead inbox.
-    private int reviewCount4390=-1;
-    private String reviewAccount4390="";
-    private Object reviewFlight4390;
-    private long reviewCountAt4390,reviewRequestSeq4390,reviewAppliedSeq4390;
-    private Dialog reviewDialog4390;
-    private JSONObject reviewQuery4390(String op,Object... pairs){
-        try{JSONObject q=new JSONObject().put("op",op);for(int i=0;i<pairs.length;i+=2)q.put((String)pairs[i],pairs[i+1]);return q;}catch(Exception e){throw new IllegalStateException(e);}
-    }
-    private void reviewRequest4390(String account,JSONObject q,WebResult4369 cb){
-        if(!webInboxAllowed4369(account)){cb.done(null,"Нет доступа");return;}
-        String key=MagicWebKey4365.load(this,account);
-        if(key.isEmpty()){cb.done(null,"Подключи управление сайтом");return;}
-        final long seq=++reviewRequestSeq4390;
-        new Thread(()->{JSONObject result=null;String error="";try{result=MagicReviews4390.request(key,q);}catch(Exception e){String msg=e.getMessage();error="HTTP 409".equals(msg)?"Запись изменилась или операция недоступна. Обнови список.":"Нет подтверждения сервера: "+(msg!=null&&msg.matches("HTTP [0-9]{3}")?msg:"проверь связь");}
-            final JSONObject r=result;final String err=error;runOnUiThread(()->{if(webInboxAllowed4369(account)){if(r!=null&&seq>=reviewAppliedSeq4390){reviewAppliedSeq4390=seq;reviewSetCount4390(account,r.optInt("pending",-1));}cb.done(r,err);}else cb.done(null,"Доступ изменился");});},"magic-reviews").start();
-    }
-    private void reviewRenderBadge4390(TextView badge){
-        int n=webInboxAllowed4369(uid48)&&uid48.equals(reviewAccount4390)?reviewCount4390:-1;
-        badge.setVisibility(n>0?View.VISIBLE:View.GONE);badge.setText(n>0?String.valueOf(n):"");
-        if(badge.getParent() instanceof View)((View)badge.getParent()).setContentDescription(n>0?"Отзывы с сайта. Новых: "+n:"Отзывы с сайта");
-    }
-    private void reviewSetCount4390(String account,int n){
-        if(!webInboxAllowed4369(account))return;reviewAccount4390=account;reviewCount4390=n;reviewCountAt4390=android.os.SystemClock.elapsedRealtime();
-        View root=findViewById(android.R.id.content);if(root!=null){View badge=root.findViewWithTag("mp_reviews_count4390");if(badge instanceof TextView)reviewRenderBadge4390((TextView)badge);}
-    }
-    private void reviewRefreshCount4390(){
-        String account=uid48;if(!webInboxAllowed4369(account)||paused473)return;
-        if(!account.equals(reviewAccount4390)){reviewAccount4390=account;reviewCountAt4390=0;reviewCount4390=-1;reviewFlight4390=null;}
-        if(!hasInternet48()){reviewSetCount4390(account,-1);return;}
-        if(reviewFlight4390!=null||(reviewCountAt4390>0&&android.os.SystemClock.elapsedRealtime()-reviewCountAt4390<10000)||MagicWebKey4365.load(this,account).isEmpty())return;
-        Object ticket=new Object();reviewFlight4390=ticket;
-        reviewRequest4390(account,reviewQuery4390("count"),(r,e)->{if(reviewFlight4390!=ticket)return;reviewFlight4390=null;if(r==null)reviewSetCount4390(account,-1);});
-    }
-    private String reviewState4390(String state){switch(state){case "pending":return "Новые";case "discussion":return "Обсуждение";case "published":return "Опубликованные";default:return "Отклонённые";}}
-    private String reviewSource4390(String source){switch(source){case "site":return "Сайт";case "telegram":return "Telegram";case "max":return "MAX";default:return "Авито";}}
-    private String reviewStars4390(int n){n=Math.max(0,Math.min(5,n));StringBuilder s=new StringBuilder();for(int i=0;i<5;i++)s.append(i<n?"★":"☆");return s.toString();}
-    private boolean reviewLive4390(Dialog d,String account){return d.isShowing()&&webInboxAllowed4369(account);}
-    private void reviewWatch4390(Dialog d,String account,Runnable refresh){
-        Runnable check=new Runnable(){public void run(){if(!d.isShowing())return;if(!webInboxAllowed4369(account)){d.dismiss();return;}if(!paused473&&refresh!=null)refresh.run();cloudHandler48.postDelayed(this,refresh==null?3000:20000);}};
-        d.setOnDismissListener(v->{cloudHandler48.removeCallbacks(check);if(reviewDialog4390==d)reviewDialog4390=null;});cloudHandler48.postDelayed(check,refresh==null?3000:20000);
-    }
-    private void openReviews4390(){openReviews4390("pending",0);}
-    private void openReviews4390(String filter,int offset){
-        final String account=uid48;if(!webInboxAllowed4369(account)){toast("Только владелец");return;}
-        if(MagicWebKey4365.load(this,account).isEmpty()){toast("Подключи управление сайтом");return;}
-        if(reviewDialog4390!=null)reviewDialog4390.dismiss();
-        Dialog d=new HapticDialog4231(this);reviewDialog4390=d;LinearLayout p=webPanel4371(false);
-        LinearLayout head=horizontal();head.setGravity(Gravity.CENTER_VERTICAL);TextView title=text("Отзывы с сайта",20,true);head.addView(title,new LinearLayout.LayoutParams(0,-2,1));head.addView(webSmallAction4371("Закрыть",d::dismiss));p.addView(head);
-        p.addView(secondary(reviewState4390(filter)+"  ▾",()->dialog4().setTitle("Отзывы").setItems(new String[]{"Новые","Обсуждение","Опубликованные","Отклонённые"},(x,i)->{if(reviewLive4390(d,account))openReviews4390(new String[]{"pending","discussion","published","rejected"}[i],0);}).show()));
-        LinearLayout actions=horizontal();actions.addView(webSmallAction4371("Пригласить клиента",()->{if(reviewLive4390(d,account))reviewInvite4390(d,account);}),new LinearLayout.LayoutParams(0,-2,1));
-        TextView status=compactMuted437("Загрузка…",12);p.addView(actions);p.addView(status);
-        ScrollView scroll=new ScrollView(this);LinearLayout list=vertical();scroll.addView(list);p.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        final boolean[] busy={false};final String[] fingerprint={""};
-        Runnable load=()->{if(!reviewLive4390(d,account)||busy[0])return;busy[0]=true;
-            reviewRequest4390(account,reviewQuery4390("list","filter",filter,"offset",offset),(r,e)->{busy[0]=false;if(!reviewLive4390(d,account))return;if(r==null){status.setText(e);return;}
-                JSONArray rows=r.optJSONArray("items");int total=r.optInt("total");status.setText("Новых: "+r.optInt("pending")+" · В разделе: "+total);
-                String fp=String.valueOf(rows)+":"+total;if(fp.equals(fingerprint[0]))return;fingerprint[0]=fp;list.removeAllViews();
-                if(rows==null||rows.length()==0)list.addView(muted("Нет отзывов",14));
-                else for(int i=0;i<rows.length();i++){JSONObject item=rows.optJSONObject(i);if(item==null)continue;LinearLayout c=card(list);c.setPadding(dp(12),dp(8),dp(12),dp(8));c.addView(text(reviewStars4390(item.optInt("rating"))+"   "+item.optString("name"),15,true));c.addView(compactMuted437(reviewSource4390(item.optString("source"))+" · "+webStamp4371(item.optLong("created_at")),11));TextView preview=text(item.optString("body"),14,false);preview.setMaxLines(3);preview.setEllipsize(android.text.TextUtils.TruncateAt.END);c.addView(preview);c.setOnClickListener(v->{if(reviewLive4390(d,account))openReviewDetail4390(item.optString("id"),filter,offset);});}
-                if(offset>0)list.addView(secondary("Предыдущие",()->openReviews4390(filter,Math.max(0,offset-30))));
-                if(offset+30<total)list.addView(secondary("Следующие",()->openReviews4390(filter,offset+30)));
-            });};
-        actions.addView(webSmallAction4371("Обновить",load),new LinearLayout.LayoutParams(0,-2,1));
-        webOpenDialog4371(d,p,false);reviewWatch4390(d,account,load);load.run();
-    }
-    private void openReviewDetail4390(String id,String filter,int offset){
-        String account=uid48;if(!webInboxAllowed4369(account)||!MagicReviewPush4390.validId(id))return;
-        if(reviewDialog4390!=null)reviewDialog4390.dismiss();
-        Dialog d=new HapticDialog4231(this);reviewDialog4390=d;LinearLayout p=webPanel4371(false);p.addView(secondary("‹ Отзывы",()->openReviews4390(filter,offset)));TextView status=muted("Загрузка…",13);p.addView(status);
-        ScrollView scroll=new ScrollView(this);LinearLayout body=vertical();scroll.addView(body);p.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        webOpenDialog4371(d,p,false);reviewWatch4390(d,account,null);
-        reviewRequest4390(account,reviewQuery4390("get","id",id),(result,error)->{
-            if(!reviewLive4390(d,account))return;if(result==null){status.setText(error);return;}
-            JSONObject r=result.optJSONObject("review");if(r==null)return;String state=r.optString("status");status.setText(reviewState4390(state)+" · "+webStamp4371(r.optLong("created_at")));
-            LinearLayout c=card(body);c.addView(text(reviewStars4390(r.optInt("rating")),22,true));c.addView(text(r.optString("name"),18,true));c.addView(compactMuted437(reviewSource4390(r.optString("source")),12));c.addView(text(r.optString("body"),15,false));c.addView(compactMuted437("Телефон (не проверен): "+r.optString("phone"),12));
-            if(!r.isNull("lead_id"))c.addView(compactMuted437("Заявка: "+r.optString("lead_id"),11));
-            if(r.optBoolean("verified_order"))c.addView(compactMuted437("Заказ подтверждён владельцем",12));
-            JSONObject reason=r.optJSONObject("reason");if(reason!=null)c.addView(text("Причина: "+reason.optString("note"),13,false));
-            if(!r.optString("reply","").isEmpty())c.addView(text("Ответ: "+r.optString("reply"),13,false));
-            JSONArray hist=r.optJSONArray("history");if(hist!=null&&hist.length()>0)c.addView(webSmallAction4371("История модерации",()->{if(!reviewLive4390(d,account))return;StringBuilder log=new StringBuilder();for(int i=0;i<hist.length();i++){JSONObject h=hist.optJSONObject(i);if(h==null)continue;String a=h.optString("action");String label="submit".equals(a)?"Получен":"discussion".equals(a)?"Обсуждение":"approve".equals(a)?"Одобрен":"reject".equals(a)?"Отклонён":"restore".equals(a)?"Возвращён":"Ответ мастера";log.append(webStamp4371(h.optLong("at"))).append(" · ").append(label).append("\n");}dialog4().setTitle("История").setMessage(log.toString()).setPositiveButton("Закрыть",null).show();}));
-            final boolean[] busy={false};
-            if("pending".equals(state)||"discussion".equals(state)){
-                c.addView(button("Одобрить",()->{if(busy[0]||!reviewLive4390(d,account))return;CheckBox verified=new CheckBox(this);verified.setText("Я проверил, что заказ действительно состоялся");dialog4().setTitle("Опубликовать отзыв?").setMessage("Проверь, что имя и текст не содержат чужих личных данных. Оценка не является причиной отказа.").setView(verified).setNegativeButton("Отмена",null).setPositiveButton("Опубликовать",(x,w)->reviewAction4390(d,account,r,"approve",status,busy,()->openReviews4390(filter,offset),"verified_order",verified.isChecked())).show();}));
-                if("pending".equals(state))c.addView(secondary("Отказать / обсудить",()->{if(busy[0]||!reviewLive4390(d,account))return;dialog4().setTitle("Обсудить отзыв").setMessage("Проверь номер клиента: "+r.optString("phone")+". Откроется SMS с исходным отзывом. Отзыв перейдёт в обсуждение, не будет окончательно отклонён.").setNegativeButton("Отмена",null).setPositiveButton("Открыть SMS",(x,w)->reviewAction4390(d,account,r,"discussion",status,busy,()->{openReviews4390("discussion",0);reviewSms4390(account,r);})).show();}));
-                else{
-                    c.addView(secondary("Написать SMS",()->{if(reviewLive4390(d,account))dialog4().setTitle("Проверь номер").setMessage(r.optString("phone")+" — номер не подтверждён автоматически.").setNegativeButton("Отмена",null).setPositiveButton("Открыть",(x,w)->reviewSms4390(account,r)).show();}));
-                    c.addView(secondary("Отклонить окончательно",()->reviewReject4390(d,account,r,status,busy,filter,offset)));
-                }
-            }else{
-                if("published".equals(state))c.addView(secondary("Ответить на сайте",()->{if(!reviewLive4390(d,account))return;LinearLayout box=vertical();EditText reply=field(box,"Публичный ответ",r.optString("reply",""));dialog4().setTitle("Ответ мастера").setView(box).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",(x,w)->reviewAction4390(d,account,r,"reply",status,busy,()->openReviewDetail4390(id,filter,offset),"reply",reply.getText().toString())).show();}));
-                c.addView(secondary("Вернуть на модерацию",()->{if(reviewLive4390(d,account))dialog4().setTitle("Вернуть отзыв?").setMessage("Отзыв будет снят с публикации, если был опубликован.").setNegativeButton("Отмена",null).setPositiveButton("Вернуть",(x,w)->reviewAction4390(d,account,r,"restore",status,busy,()->openReviews4390("pending",0))).show();}));
-            }
-        });
-    }
-    private void reviewAction4390(Dialog d,String account,JSONObject r,String action,TextView status,boolean[] busy,Runnable success,Object... extra){
-        if(busy[0]||!reviewLive4390(d,account))return;busy[0]=true;JSONObject q=reviewQuery4390(action,"id",r.optString("id"),"revision",r.optInt("revision"));
-        try{for(int i=0;i<extra.length;i+=2)q.put((String)extra[i],extra[i+1]);}catch(Exception e){busy[0]=false;return;}
-        status.setText("Сохраняем…");reviewRequest4390(account,q,(result,error)->{busy[0]=false;if(!reviewLive4390(d,account))return;if(result==null){status.setText(error);return;}success.run();});
-    }
-    private void reviewSms4390(String account,JSONObject r){
-        if(!webInboxAllowed4369(account))return;String phone=r.optString("phone");if(!phone.matches("\\+[1-9][0-9]{10,14}")){toast("Некорректный номер");return;}
-        String message="Здравствуйте! Вы оставили отзыв на сайте Мастер PRO.\n\nВаша оценка: "+r.optInt("rating")+" из 5.\nВаш отзыв: «"+r.optString("body")+"».\n\nХотел бы уточнить обстоятельства и разобраться в ситуации. Ответьте, пожалуйста, когда будет удобно.";
-        try{startActivity(new Intent(Intent.ACTION_SENDTO,Uri.parse("smsto:"+phone)).putExtra("sms_body",message));}catch(Exception e){toast("SMS-приложение недоступно. Попробуй из Обсуждения.");}
-    }
-    private void reviewReject4390(Dialog d,String account,JSONObject r,TextView status,boolean[] busy,String filter,int offset){
-        if(!reviewLive4390(d,account)||busy[0])return;String[] codes={"unconfirmed","fake","spam","abuse","duplicate","other"};String[] labels={"Обращение не подтверждено","Поддельный отзыв","Спам","Оскорбления / личные данные","Дубликат","Другая обоснованная причина"};
-        LinearLayout box=vertical();Spinner reasons=new Spinner(this);reasons.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,labels));box.addView(reasons);EditText note=field(box,"Обоснование отказа","");
-        AlertDialog a=dialog4().setTitle("Причина отказа").setView(box).setNegativeButton("Отмена",null).setPositiveButton("Отклонить",null).show();
-        a.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{String n=note.getText().toString().trim();if(n.isEmpty()){note.setError("Укажи обоснование");return;}a.dismiss();reviewAction4390(d,account,r,"reject",status,busy,()->openReviews4390(filter,offset),"reason",codes[reasons.getSelectedItemPosition()],"note",n);});
-    }
-    private void reviewInvite4390(Dialog parent,String account){reviewInvite4390(parent,account,"","");}
-    private void reviewInvite4390(Dialog parent,String account,String prePhone,String preLead){
-        LinearLayout box=vertical();EditText phone=field(box,"Телефон клиента",prePhone);Spinner channel=new Spinner(this);channel.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"Telegram","MAX","Авито","Сайт"}));box.addView(channel);if(!preLead.isEmpty())channel.setSelection(3);EditText lead=field(box,"ID заявки (только для сайта)",preLead);
-        AlertDialog d=dialog4().setTitle("Приглашение на 72 часа").setView(box).setNegativeButton("Отмена",null).setPositiveButton("Создать",null).show();
-        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{if(!reviewLive4390(parent,account)){d.dismiss();return;}String number=phone.getText().toString();String source=new String[]{"telegram","max","avito","site"}[channel.getSelectedItemPosition()];d.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
-            reviewRequest4390(account,reviewQuery4390("invite","phone",number,"source",source,"lead_id",lead.getText().toString()),(r,e)->{if(!d.isShowing())return;d.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);if(!reviewLive4390(parent,account)){d.dismiss();return;}if(r==null){toast(e);return;}d.dismiss();String url=r.optString("url");dialog4().setTitle("Ссылка для клиента").setMessage(url).setNegativeButton("Закрыть",null).setPositiveButton("Копировать",(x,w)->{if(webInboxAllowed4369(account)){android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);cm.setPrimaryClip(android.content.ClipData.newPlainText("Приглашение на отзыв",url));toast("Ссылка скопирована");}}).show();});});
-    }
-    private void openReviewPush4390(Intent intent){
-        if(intent==null||!cloudAllowed48||!localReady48||blocked36)return;String account=intent.getStringExtra(MagicReviewPush4390.ACCOUNT),id=intent.getStringExtra(MagicReviewPush4390.LEAD);
-        if(account==null||id==null)return;intent.removeExtra(MagicReviewPush4390.ACCOUNT);intent.removeExtra(MagicReviewPush4390.LEAD);
-        if(webInboxAllowed4369(account)&&MagicReviewPush4390.validId(id))openReviewDetail4390(id,"pending",0);
-    }
-
     private boolean webInboxAllowed4369(String account){return webConnectAllowed4360()&&account.equals(uid48)&&can48("ordersCreate");}
     private JSONObject webQuery4369(String op){try{return new JSONObject().put("op",op);}catch(Exception e){throw new IllegalStateException(e);}}
     private interface WebResult4369{void done(JSONObject result,String error);}
@@ -7881,7 +7756,6 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,dp(48),1);right.leftMargin=dp(4);right.topMargin=dp(4);right.bottomMargin=dp(4);actions.addView(accept,right);body.addView(actions);
             }else body.addView(accept);
         }
-        if(!test&&"accepted".equals(state)&&data!=null)body.addView(secondary("Пригласить оставить отзыв",()->{if(dialog.isShowing()&&webInboxAllowed4369(account))reviewInvite4390(dialog,account,data.optString("phone"),lead.optString("request_id"));}));
         if(!pending&&"accepted".equals(state)){if(exists)body.addView(button("Перейти к заказу",()->{if(!webInboxAllowed4369(account))return;int i=teamIndex494(orderId);if(i>=0){dialog.dismiss();openOrder451(i);}else status.setText("Заказ недоступен");}));else meta.addView(compactMuted437("Заказ не найден в текущей базе",12));}
         if(!pending&&"rejected".equals(state)&&data!=null&&!test){body.addView(secondary("Вернуть во входящие",()->{if(busy[0]||!webInboxAllowed4369(account))return;dialog4().setTitle("Вернуть обращение?").setMessage("Оно снова появится во входящих. Новый PUSH не отправляется.").setNegativeButton("Отмена",null).setPositiveButton("Вернуть",(d,w)->{if(!dialog.isShowing()||busy[0])return;try{busy[0]=true;webRequest4369(account,webQuery4369("restore").put("request_id",lead.optString("request_id")),(r,e)->{busy[0]=false;if(!dialog.isShowing())return;if(r!=null)refresh.run();else status.setText(e);});}catch(Exception e){busy[0]=false;status.setText("Ошибка запроса");}}).show();}));}
         body.addView(meta);
@@ -8159,7 +8033,7 @@ public class MainActivity extends Activity {
             settingsRow39(g,0,"Оформление","Тема и главный экран");
             if(customFormAllowed4359())settingsRow39(g,0,"Настройка формы заказа","Порядок и видимость полей");
             g=settingsGroup39("Управление"); settingsRow39(g,3,"Напоминания","Уведомления о заказах"); if(can48("clientsView"))settingsRow39(g,3,"Определитель клиентов","Magic Call Intelligence · только своя база"); settingsRow39(g,3,"Распознавание речи","Magic Voice Intelligence · Whisper"); if(can48("ordersDelete"))settingsRow39(g,8,"Корзина","Заказы: "+trashOrders403().size()+" · Клиенты: "+clientCount411(true)); g=settingsGroup39("Данные и безопасность"); if(can48("backupExport")||can48("backupImport"))settingsRow39(g,4,"Резервное копирование","Создание и восстановление копий"); settingsRow39(g,5,"Безопасность","Защита и сохранность данных");
-            if(cloudAllowed48&&localReady48&&!blocked36){g=settingsGroup39("Рабочие инструменты");settingsRow39(g,9,"Magic Drop","Обмен файлами и текстом с ПК");if(cloudOwner48){settingsRow39(g,9,"Заявки с сайта","Входящие заявки · Magic Web");settingsRow39(g,9,"Отзывы с сайта","Magic Reviews PRO");settingsRow39(g,9,"Управление сайтом","Magic Web Control · цены и контакты");settingsRow39(g,9,"Перенос на другой телефон","Локальные записи, привязки и настройки");}}
+            if(cloudAllowed48&&localReady48&&!blocked36){g=settingsGroup39("Рабочие инструменты");settingsRow39(g,9,"Magic Drop","Обмен файлами и текстом с ПК");if(cloudOwner48){settingsRow39(g,9,"Заявки с сайта","Входящие заявки · Magic Web");settingsRow39(g,9,"Управление сайтом","Magic Web Control · цены и контакты");settingsRow39(g,9,"Перенос на другой телефон","Локальные записи, привязки и настройки");}}
             g=settingsGroup39("Информация"); settingsRow39(g,7,"О приложении","Версия и информация о программе"); return;
         }
         if(settings39.startsWith("tf496/")){tfPage();return;}
