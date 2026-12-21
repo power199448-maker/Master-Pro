@@ -861,7 +861,7 @@ public class MainActivity extends Activity {
 
     private final String[] sources = {
         "Авито", "Рекомендация",
-        "Повторный клиент", "Другое", ""
+        "Повторный клиент", "Сайт", "Другое", ""
     };
 
     // 4.8: An authenticated master never sees the owner's legacy SharedPreferences.
@@ -2715,6 +2715,7 @@ public class MainActivity extends Activity {
     }
     private void dashboard() {
         recentDay392=formatDate(new Date(),"dd.MM.yyyy"); dailyAverage476=null;
+        if(webConnectAllowed4360())content.addView(secondary("Заявки с сайта",this::openWebLeads4369));
         if(homeVisible(1)&&(cloudOwner48||balanceRight497("reward")||balanceRight497("price")||balanceRight497("cost"))){
             Totals42 t=monthTotals468(); LinearLayout hero=vertical();hero.setPadding(dp(12),dp(8),dp(12),dp(12));content.addView(hero);
             LinearLayout banner=vertical();GradientDrawable pearl461=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{surface,Studio423.blend(surface,studioPalette4317.soft,55),studioPalette4317.soft});if(android.os.Build.VERSION.SDK_INT>=29)pearl461.setColors(new int[]{surface,Studio423.blend(surface,studioPalette4317.soft,55),studioPalette4317.soft},new float[]{0f,0.55f,1f});pearl461.setCornerRadius(dp(32));banner.setBackground(pearl461);banner.setPadding(dp(12),dp(24),dp(12),dp(24));LinearLayout.LayoutParams bannerParams=new LinearLayout.LayoutParams(-1,-2);bannerParams.setMargins(-dp(12),0,-dp(12),dp(12));hero.addView(banner,bannerParams);
@@ -4269,6 +4270,8 @@ public class MainActivity extends Activity {
         duplicateDraft=null;
 
         if (old == null) return;
+        final String webId4369=index<0?old.optString("webLeadId4369"):"";
+        final boolean webForm4369=webId4369.matches("[a-f0-9]{32}"), webTest4369=webForm4369&&old.optBoolean("webLeadTest4369");
         final String teamIdForm=old.optString("cloudId49"),teamAccountForm=uid48,teamOwnerForm=old.optString("teamOwner494");
         final long teamRevForm=old.optLong("teamRevision494",-1);
         final JSONObject teamDraftForm=masterForm?teamEntry494(teamIdForm):null;
@@ -4300,7 +4303,7 @@ public class MainActivity extends Activity {
 
         LinearLayout header=horizontal();header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(dp(12),dp(2),dp(12),dp(3));
         TextView back=text("Отмена",14,true);back.setMinHeight(dp(48));back.setGravity(Gravity.CENTER_VERTICAL);back.setTextColor(BLUE);back.setOnClickListener(v->confirmExitEditor());
-        String editorTitle=index<0?(client==null?"Новый заказ":"Повторный заказ"):"Заказ "+orderNumber(old);
+        String editorTitle=index<0?(webForm4369?(webTest4369?"Тестовая заявка":"Заявка с сайта"):(client==null?"Новый заказ":"Повторный заказ")):"Заказ "+orderNumber(old);
         TextView title4221=text(editorTitle,18,true);title4221.setGravity(Gravity.CENTER);title4221.setMaxLines(2);title4221.setAutoSizeTextTypeUniformWithConfiguration(12,18,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         TextView topSave451=text(finishOrder498?("Выполнен".equals(old.optString("status"))?"Сохранить изменения":"Закрыть заказ"):"Сохранить",14,true);topSave451.setTextColor(BLUE);topSave451.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);topSave451.setMinHeight(dp(48));topSave451.setMaxLines(2);
         int side4221=finishOrder498?96:78;
@@ -4351,7 +4354,7 @@ public class MainActivity extends Activity {
         };
         Spinner source=orderSpinner4221(sourceCol4221,"Источник клиента",sources,old.optString("source"));
 
-        if (index < 0) {
+        if (index < 0&&!webForm4369) {
             TextView existing4981=text("Мои клиенты",13,true);existing4981.setTextColor(BLUE);existing4981.setGravity(Gravity.CENTER_VERTICAL);existing4981.setMinHeight(dp(44));existing4981.setOnClickListener(v->chooseClient(name,phoneContainer,phones,address,source));clientHeading4981.addView(existing4981,new LinearLayout.LayoutParams(-2,-2));
         }
 
@@ -4421,10 +4424,12 @@ public class MainActivity extends Activity {
         final String[] assignment4981={masterForm?uid48:index<0&&!restoringAssignment4981?uid48:old.optString("assignedUid493",""),masterForm?"Я (мастер)":index<0&&!restoringAssignment4981?"Я (владелец)":old.optString("assignedName493","")};
         if(fromChat4140!=null&&cloudOwner48){assignment4981[0]=fromChat4140;assignment4981[1]=chatNames411.getOrDefault(fromChat4140,"Мастер");}
         final String[] formStatuses=masterForm?(!isActive(old.optString("status"))?new String[]{old.optString("status")}:Arrays.copyOf(statuses,7)):statuses;
-        Spinner status=orderSpinner4221(statusInput498,"Статус заказа",formStatuses,old.optString("status"));
+        Spinner status=orderSpinner4221(statusInput498,"Статус заказа",formStatuses,webForm4369?"Ожидает подтверждения":old.optString("status"));
+        if(webForm4369){status.setEnabled(false);source.setSelection(Arrays.asList(sources).indexOf("Сайт"));source.setEnabled(false);form.addView(muted("Время выезда предварительное. Подтверди его с клиентом.",12));}
         TextView assigneeCaption4221=muted("Исполнитель",12);compactLabel4221(assigneeCaption4221);assigneeRow4981.addView(assigneeCaption4221);
         TextView assigneeText4981=text(assigneeLabel4981(assignment4981,masterForm),14,true);assigneeText4981.setTextColor(BLUE);assigneeText4981.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);assigneeText4981.setSingleLine(true);assigneeText4981.setEllipsize(android.text.TextUtils.TruncateAt.END);assigneeText4981.setPadding(dp(8),0,dp(4),0);assigneeText4981.setBackground(shape(darkMode?0xff30353e:0xfff4f5f8,9));assigneeRow4981.addView(assigneeText4981,new LinearLayout.LayoutParams(-1,dp(44)));
-        if(!masterForm){View.OnClickListener pickAssignee4221=v->{if(assigneeText4981.isEnabled())chooseAssignee4981(assignment4981,assigneeText4981,teamAccountForm);};assigneeRow4981.setOnClickListener(pickAssignee4221);assigneeText4981.setOnClickListener(pickAssignee4221);}
+        if(webTest4369){assignment4981[0]=uid48;assignment4981[1]="Я (владелец)";assigneeText4981.setText(assigneeLabel4981(assignment4981,false));assigneeText4981.setEnabled(false);}
+        if(!masterForm&&!webTest4369){View.OnClickListener pickAssignee4221=v->{if(assigneeText4981.isEnabled())chooseAssignee4981(assignment4981,assigneeText4981,teamAccountForm);};assigneeRow4981.setOnClickListener(pickAssignee4221);assigneeText4981.setOnClickListener(pickAssignee4221);}
 
         if(finishOrder498&&Arrays.asList(formStatuses).contains("Выполнен"))status.setSelection(Arrays.asList(formStatuses).indexOf("Выполнен"));
         if (!masterForm && refusalEditIndex == index) { status.setSelection(Arrays.asList(statuses).indexOf("Отказ от ремонта")); refusalEditIndex = -2; }
@@ -4532,7 +4537,7 @@ public class MainActivity extends Activity {
 
         form.removeView(refusalCard);form.addView(refusalCard);
 
-        if(index<0&&customFormAllowed4359()&&!prefs().getString(customFormKey4359(),"").isEmpty()){
+        if(index<0&&!webForm4369&&customFormAllowed4359()&&!prefs().getString(customFormKey4359(),"").isEmpty()){
             Map<String,View[]> customFields=new LinkedHashMap<>();
             ArrayList<View> phoneViews=new ArrayList<>();for(int k=clientCard.indexOfChild(phoneContainer);k<=clientCard.indexOfChild(repeat);k++)phoneViews.add(clientCard.getChildAt(k));
             customFields.put("phone",phoneViews.toArray(new View[0]));
@@ -4547,6 +4552,7 @@ public class MainActivity extends Activity {
         if(index<0){
             draftCapture=()->{if(!editing||editorView181!=editor||!teamAccountForm.equals(uid48)||!cloudAllowed48||!cloudOwner48)return;try{JSONObject d=new JSONObject();
                 d.put("name",name.getText().toString());d.put("phone",collectPhones(phones));d.put("address",address.getText().toString());d.put("type",type.getSelectedItem().toString());d.put("device",device.getSelectedItem().toString());d.put("problem",problem.getText().toString());d.put("date",date.getText().toString());d.put("status",status.getSelectedItem().toString());d.put("source",source.getSelectedItem().toString());d.put("price",price.getText().toString());d.put("priceSpecified",price.length()>0);d.put("expense",expense.getText().toString());d.put("notes",notes.getText().toString());d.put("refusalReason",refusalReason.getSelectedItem().toString());d.put("refusalComment",refusalComment.getText().toString());d.put("refusalPaid",refusalPaid.getText().toString());
+                if(webForm4369){d.put("webLeadId4369",webId4369);d.put("webLeadTest4369",webTest4369);}
                 d.put("assignedUid493",assignment4981[0]);d.put("assignedName493",assignment4981[1]);JSONArray rawPhones=new JSONArray();for(EditText input:phones)rawPhones.put(input.getText().toString());d.put("rawPhones4336",rawPhones);
                 if(old.optJSONArray("calc37")!=null)d.put("calc37",old.optJSONArray("calc37"));
                 if(workFinance4222[0]!=null){JSONArray draftWorks=workFinance4222[0].draft();if(draftWorks!=null)d.put("workDraft4222",draftWorks);}
@@ -4586,10 +4592,13 @@ public class MainActivity extends Activity {
         final boolean[] allowDuplicate={false}, duplicateDialog181={false};
         final String editorAccount181=uid48;
         final java.util.function.BooleanSupplier liveEditor181=()->editing&&editorView181==editor&&editor.isAttachedToWindow()&&editorAccount181.equals(uid48)&&cloudAllowed48&&!blocked36;
+        final boolean[] webClaim4369={false,false};
         final Runnable[] saveAction=new Runnable[1];
         saveAction[0]=() -> {
             if(!liveEditor181.getAsBoolean()||duplicateDialog181[0])return;
             if(!can48(index<0?"ordersCreate":"ordersEdit")){toast("Сохранение запрещено лицензией");return;}
+            if(webForm4369&&(!webConnectAllowed4360()||!ownerSyncReady491||!hasInternet48()||ownerSyncConflict491)){toast("Для создания заказа с сайта нужна связь с Firebase");return;}
+            if(webForm4369){String webOrderId=MagicWebLeads4369.orderId(webId4369,webTest4369);if(teamIndex494(webOrderId)>=0||versionsCloud491.getOrDefault("o:"+webOrderId,0L)>0||pendingCloud491.containsKey("o:"+webOrderId)){toast("Заказ уже существует или сохраняется. Открой входящие заявки для проверки.");return;}}
             if(!masterForm&&archived4241(profiles495.get(assignment4981[0]))&&(index<0||!assignment4981[0].equals(old.optString("assignedUid493")))){toast("Мастер в корзине. Выберите другого исполнителя.");return;}
             if(workFinance4222[0]!=null&&!workFinance4222[0].apply(true)){expandFinance498.run();return;}
 
@@ -4617,9 +4626,10 @@ public class MainActivity extends Activity {
                 // This field is the planned service date, never the actual closure timestamp.
                 o.put("date",chosenDate441);
                 if(index<0){o.remove("status");o.remove("completedAt");}
-                recordStatus(o, status.getSelectedItem().toString());
+                recordStatus(o, webForm4369?"Ожидает подтверждения":status.getSelectedItem().toString());
                 if (refused(o)) { o.put("refusalReason",refusalReason.getSelectedItem().toString()); o.put("refusalComment",refusalComment.getText().toString()); o.put("refusalPaid",number(refusalPaid)); }
-                o.put("source", source.getSelectedItem().toString());
+                o.put("source", webForm4369?"Сайт":source.getSelectedItem().toString());
+                if(webForm4369){o.put("cloudId49",MagicWebLeads4369.orderId(webId4369,webTest4369));o.put("webLeadId4369",webId4369);o.put("webLeadTest4369",webTest4369);}
                 if(index>=0&&!visitTotalValid4355(old,number(price),number(expense))){toast("Итог меньше уже учтённых сумм визитов. Сначала исправь визиты.");return;}
                 o.put("price", number(price));
                 o.put("priceSpecified", !price.getText().toString().trim().isEmpty());
@@ -4630,6 +4640,13 @@ public class MainActivity extends Activity {
                 o.put("updatedAt", System.currentTimeMillis());
 
                 if(index<0 && !allowDuplicate[0]){int match=duplicateIndex(o);if(match>=0){JSONObject existing=orders.optJSONObject(match);duplicateDialog181[0]=true;AlertDialog duplicate181=dialog4().setTitle("Возможный дубликат").setMessage(orderNumber(existing)+" • "+existing.optString("name")+"\n"+existing.optString("problem")).setNegativeButton("Отмена",null).setNeutralButton("Открыть заказ",(d,w)->{if(!liveEditor181.getAsBoolean())return;if(draftCapture!=null)draftCapture.run();draftCapture=null;editOrder(match);}).setPositiveButton("Создать новый",(d,w)->{duplicateDialog181[0]=false;if(!liveEditor181.getAsBoolean())return;allowDuplicate[0]=true;saveAction[0].run();}).create();duplicate181.setOnDismissListener(d->duplicateDialog181[0]=false);duplicate181.show();return;}}
+                // Reserve only on explicit Save, after validation. The PHP row stays pending until Firebase commit.
+                if(webForm4369&&!webClaim4369[0]){
+                    if(webClaim4369[1])return;
+                    webClaim4369[1]=true;topSave451.setEnabled(false);
+                    JSONObject q=webQuery4369(webTest4369?"test_claim":"claim").put("request_id",webId4369).put("order_id",MagicWebLeads4369.orderId(webId4369,webTest4369));
+                    webRequest4369(editorAccount181,q,(result,error)->{webClaim4369[1]=false;if(!liveEditor181.getAsBoolean())return;topSave451.setEnabled(true);if(result==null){toast("Не удалось зарезервировать заявку: "+error);return;}webClaim4369[0]=true;saveAction[0].run();});return;
+                }
                 if (index < 0) {
                     o.put("id", nextId++);
                     o.put("createdAt", System.currentTimeMillis());
@@ -4648,7 +4665,8 @@ public class MainActivity extends Activity {
                 if(index<0){draftCapture=null;prefs().edit().remove("draft34").putString("lastType34",o.optString("type")).commit();}
                 hideKeyboard();
                 render();
-                toast("Заказ сохранён");
+                toast(webForm4369?"Заказ сохранён локально. Подтверждение после синхронизации":"Заказ сохранён");
+                if(webForm4369)webAckSweep4369();
                 if(index<0&&returnNew4141)restoreChat4141();
 
             } catch (Exception e) {
@@ -5871,7 +5889,7 @@ public class MainActivity extends Activity {
         JSONObject original=orders.optJSONObject(index); if(original==null)return;
         try {
             duplicateDraft=new JSONObject(original.toString());
-            duplicateDraft.remove("visits4355");duplicateDraft.remove("visitMoney4355");duplicateDraft.remove("id"); duplicateDraft.remove("createdAt"); duplicateDraft.remove("updatedAt"); duplicateDraft.remove("completedAt"); duplicateDraft.remove("refusalReason"); duplicateDraft.remove("refusalComment"); duplicateDraft.remove("refusalPaid");
+            duplicateDraft.remove("webLeadId4369");duplicateDraft.remove("webLeadTest4369");duplicateDraft.remove("visits4355");duplicateDraft.remove("visitMoney4355");duplicateDraft.remove("id"); duplicateDraft.remove("createdAt"); duplicateDraft.remove("updatedAt"); duplicateDraft.remove("completedAt"); duplicateDraft.remove("refusalReason"); duplicateDraft.remove("refusalComment"); duplicateDraft.remove("refusalPaid");
             duplicateDraft.put("date",formatDate(new Date(),"dd.MM.yyyy HH:mm"));
             duplicateDraft.put("status","Новый"); duplicateDraft.put("expense",0); duplicateDraft.put("warranty", ""); duplicateDraft.remove("scheduledDate"); duplicateDraft.remove("warrantyTerm37");duplicateDraft.remove("warrantyUnit37");duplicateDraft.remove("warrantyParent37");duplicateDraft.remove("calc37");
             editOrder(-1);
@@ -5893,7 +5911,7 @@ public class MainActivity extends Activity {
     
     private File dailyExport;
     private String settings39 = "";
-    private void openSettings39(String name) { if(name.equals("Управление сайтом")){openControl4363();return;} if(name.equals("Magic Web Connect")){openLive4361();return;} if(name.equals("Magic Drop")){openDrop4320();return;} if(name.equals("Перенос на другой телефон")){openPhoneTransfer4348();return;} if(name.equals(settings39))return;
+    private void openSettings39(String name) { if(name.equals("Управление сайтом")){openControl4363();return;} if(name.equals("Заявки с сайта")||name.equals("Magic Web Connect")){openWebLeads4369();return;} if(name.equals("Magic Drop")){openDrop4320();return;} if(name.equals("Перенос на другой телефон")){openPhoneTransfer4348();return;} if(name.equals(settings39))return;
         if(name.equals("Резервное копирование")&&!can48("backupExport")&&!can48("backupImport")){toast("Резервное копирование запрещено лицензией");return;}
         if(name.equals("Корзина")&&!can48("ordersDelete")){toast("Корзина закрыта владельцем");return;}
         if(name.equals("Корзина"))trashClientTab4172=false;
@@ -6512,7 +6530,7 @@ public class MainActivity extends Activity {
             stopOwnerSync491();ownerRecovery4341.beginRetry();startOwnerSync491();
         }
         if(ownerOrders491==null&&!ownerSyncStarting491&&!ownerSyncConflict491&&!ownerRecovery4341.pending())startOwnerSync491();
-        applyDeferred491();sendPending491();startOwnerTeam494();processOwnerTeam494();cloudHandler48.postDelayed(this,20000);
+        applyDeferred491();sendPending491();startOwnerTeam494();processOwnerTeam494();webAckSweep4369();cloudHandler48.postDelayed(this,20000);
     }};
     private Map<String,String> currentLocal491(){
         HashMap<String,String> map=new HashMap<>();
@@ -6866,6 +6884,7 @@ public class MainActivity extends Activity {
             if(!persistQueue491()){refreshSyncLabel491();return;}
             refreshConfirm4336();ownerSyncMessage491=!conflicts435.isEmpty()?"Есть конфликтующие записи":pendingCloud491.isEmpty()?"Все изменения отправлены":"Отправляем изменения…";prefs().edit().putLong("syncConfirmed434",System.currentTimeMillis()).apply();
             refreshSyncLabel491();
+            webAckSweep4369();
             cloudHandler48.post(()->sendPending491());
         });
     }
@@ -7390,6 +7409,7 @@ public class MainActivity extends Activity {
         return out.toString();
     }
     private void autoResolve435(String key){
+        if(key.startsWith("o:")&&pendingCloud491.getOrDefault(key,-1L)==0L){try{JSONObject first=new JSONObject(currentLocal491().get(key));if(first.optString("webLeadId4369").matches("[a-f0-9]{32}"))return;}catch(Exception ignored){}}
         if(!bases435.containsKey(key)||resolving435||!cloudOwner48||ownerSyncConflict491||ownerRecovery4341.pending())return;
         final String account=uid48,local=currentLocal491().get(key);final Long base=pendingCloud491.get(key);if(base==null)return;
         resolving435=true;docForKey491(key).get(Source.SERVER).addOnCompleteListener(task->{resolving435=false;
@@ -7567,6 +7587,82 @@ public class MainActivity extends Activity {
             .setMessage(message).setPositiveButton("Хорошо",(d,w)->{if(cloudAllowed48)render();}).show();
     }
 
+    // Stage 4: inbox. Public intake remains closed until worker/FCM and deployment checks.
+    private boolean webInboxAllowed4369(String account){return webConnectAllowed4360()&&account.equals(uid48)&&can48("ordersCreate");}
+    private JSONObject webQuery4369(String op){try{return new JSONObject().put("op",op);}catch(Exception e){throw new IllegalStateException(e);}}
+    private interface WebResult4369{void done(JSONObject result,String error);}
+    private void webRequest4369(String account,JSONObject body,WebResult4369 callback){
+        if(!webInboxAllowed4369(account)){callback.done(null,"Нет доступа владельца");return;}
+        String key=MagicWebKey4365.load(this,account);
+        if(key.isEmpty()){callback.done(null,"Сначала подключи Управление сайтом");return;}
+        new Thread(()->{JSONObject result=null;String error="";try{result=MagicWebLeads4369.request(key,body);}catch(Exception e){String msg=e.getMessage();error=msg!=null&&msg.matches("HTTP [0-9]{3}")?msg:"Нет связи с сервером";}final JSONObject r=result;final String err=error;runOnUiThread(()->{if(webInboxAllowed4369(account))callback.done(r,err);else callback.done(null,"Доступ изменился");});},"web-inbox-4369").start();
+    }
+    private String webService4369(String value){switch(value){case "repair-pc":return "Ремонт компьютера";case "repair-laptop":return "Ремонт ноутбука";case "1":return "Диагностика компьютера или ноутбука";case "22":return "Выезд мастера по Симферополю";case "2":return "Установка Windows 10/11 с драйверами";case "5":return "Удаление вирусов и вредоносных программ";case "8":return "Восстановление загрузки Windows без переустановки";case "9":return "Установка и настройка программ";case "15":return "Обновление и настройка BIOS/UEFI";case "16":return "Оптимизация и ускорение компьютера или ноутбука";case "3":return "Чистка компьютера с заменой термопасты";case "4":return "Чистка ноутбука с разборкой и заменой термопасты";case "6":return "Установка или замена SSD / HDD";case "7":return "Установка или увеличение оперативной памяти";case "11":return "Сборка компьютера из комплектующих";case "17":return "Замена матрицы ноутбука";case "18":return "Замена клавиатуры ноутбука";case "19":return "Замена блока питания компьютера";case "21":return "Замена аккумулятора ноутбука";case "10":return "Настройка роутера, Wi-Fi и интернета";case "12":return "Удалённая компьютерная помощь";case "13":return "Настройка и подключение принтеров, сканеров и МФУ";case "14":return "Восстановление данных с HDD, SSD и флешек";case "20":return "Резервное копирование и перенос данных";case "other":return "Другая услуга";default:return "Другая услуга";}}
+    private String webDevice4369(String value){switch(value){case "pc":return "ПК";case "laptop":return "Ноутбук";case "printer":return "Принтер";case "network":return "Сетевое оборудование";default:return "Другое";}}
+    private String webType4369(String value){return "remote".equals(value)?"Удалённо":"Выезд на дом";}
+    private String webTime4369(String value){switch(value){case "morning":return "09:00";case "afternoon":return "13:00";case "evening":return "18:00";default:return "12:00";}}
+    private String webDate4369(JSONObject lead){try{return java.time.LocalDate.parse(lead.getString("requested_date")).format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"))+" "+webTime4369(lead.getJSONObject("data").optString("visit_time"));}catch(Exception e){return formatDate(new Date(),"dd.MM.yyyy HH:mm");}}
+    private String webId4369(JSONObject lead){return MagicWebLeads4369.orderId(lead.optString("request_id"),lead.optBoolean("test"));}
+    private JSONObject webOrderDraft4369(JSONObject lead)throws Exception{
+        JSONObject data=lead.getJSONObject("data");String id=lead.getString("request_id");boolean test=lead.optBoolean("test");MagicWebLeads4369.orderId(id,test);
+        JSONObject o=new JSONObject();o.put("webLeadId4369",id);o.put("webLeadTest4369",test);o.put("name",data.getString("name"));o.put("phone",data.getString("phone"));o.put("address",data.getString("address"));o.put("device",webDevice4369(data.getString("device")));o.put("type",webType4369(data.getString("visit_type")));o.put("problem",(test?"[ТЕСТ — удалить после проверки]\n":"")+"Услуга: "+webService4369(data.getString("service_id"))+"\n"+data.getString("problem")+("agree".equals(data.optString("visit_type"))?"\nВид обслуживания согласовать с клиентом.":""));o.put("date",webDate4369(lead));o.put("status","Ожидает подтверждения");o.put("source","Сайт");return o;
+    }
+    private void openWebLeads4369(){
+        final String account=uid48;if(!webInboxAllowed4369(account)){toast("Доступно владельцу");return;}
+        if(MagicWebKey4365.load(this,account).isEmpty()){dialog4().setTitle("Подключение сайта").setMessage("Сначала подключи панель управления сайтом существующим ключом.").setNegativeButton("Закрыть",null).setPositiveButton("Подключить",(d,w)->openControl4363()).show();return;}
+        LinearLayout p=vertical();p.setPadding(dp(12),dp(8),dp(12),dp(8));TextView status=muted("Загрузка…",13);p.addView(status);
+        LinearLayout rows=vertical();ScrollView scroll=new ScrollView(this);scroll.addView(rows);p.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        AlertDialog dialog=dialog4().setTitle("Заявки с сайта").setView(p).setNegativeButton("Закрыть",null).create();
+        final boolean[] testing={false},busy={false};final int[] offset={0};final String[] lastPage={""};Runnable[] load={null};
+        Button refresh=secondary("Обновить",()->{if(busy[0])return;offset[0]=0;lastPage[0]="";load[0].run();});p.addView(refresh);
+        Button mode=secondary("Проверочный режим",()->{if(busy[0])return;testing[0]=!testing[0];offset[0]=0;lastPage[0]="";rows.removeAllViews();load[0].run();});p.addView(mode);
+        Button create=secondary("Создать проверочную заявку",()->{if(busy[0]||!testing[0])return;try{JSONObject q=webQuery4369("test_create").put("request_id",UUID.randomUUID().toString().replace("-",""));busy[0]=true;webRequest4369(account,q,(r,e)->{busy[0]=false;if(!dialog.isShowing())return;if(!webInboxAllowed4369(account)){dialog.dismiss();return;}if(r==null){status.setText(e);return;}offset[0]=0;load[0].run();});}catch(Exception e){busy[0]=false;}});p.addView(create);
+        load[0]=()->{if(!dialog.isShowing()||busy[0]||!webInboxAllowed4369(account))return;busy[0]=true;boolean test=testing[0];if(lastPage[0].isEmpty())status.setText("Загрузка…");create.setVisibility(test?View.VISIBLE:View.GONE);mode.setText(test?"К реальным заявкам":"Проверочный режим");try{
+            JSONObject q=webQuery4369(test?"test_list":"list").put("status","pending").put("limit",30).put("offset",offset[0]);
+            webRequest4369(account,q,(r,e)->{busy[0]=false;if(!dialog.isShowing())return;if(!webInboxAllowed4369(account)){dialog.dismiss();return;}if(r==null){lastPage[0]="";rows.removeAllViews();status.setText(e+" · Обнови список");return;}JSONArray items=r.optJSONArray("items");if(items==null){status.setText("Некорректный ответ сервера");return;}status.setText((test?"Проверочные · ":"Входящие · ")+r.optInt("total")+" · "+(r.optInt("total")>0?(offset[0]+1)+"–"+(offset[0]+items.length()):"Нет заявок"));
+                StringBuilder localKeys=new StringBuilder();for(int k=0;k<items.length();k++){JSONObject x=items.optJSONObject(k);try{if(x!=null&&teamIndex494(webId4369(x))>=0)localKeys.append(x.optString("request_id"));}catch(Exception ignored){}}String pageKey=test+":"+offset[0]+":"+r.toString()+":"+localKeys;if(pageKey.equals(lastPage[0]))return;lastPage[0]=pageKey;rows.removeAllViews();
+                for(int i=0;i<items.length();i++){JSONObject lead=items.optJSONObject(i);if(lead==null||lead.optBoolean("test")!=test)continue;JSONObject data=lead.optJSONObject("data");if(data==null)continue;String oid;try{oid=webId4369(lead);}catch(Exception ex){continue;}
+                    LinearLayout card=card(rows);card.addView(text(data.optString("name"),17,true));card.addView(text(data.optString("phone"),14,false));if(!data.optString("address").isEmpty())card.addView(text(data.optString("address"),14,false));card.addView(muted(webDevice4369(data.optString("device"))+" · "+webType4369(data.optString("visit_type"))+" · "+webDate4369(lead),12));card.addView(text(webService4369(data.optString("service_id")),14,true));card.addView(text(data.optString("problem"),14,false));
+                    boolean exists=teamIndex494(oid)>=0;if(!lead.optString("claim_order_id","").isEmpty())card.addView(muted("Начато сохранение. Можно продолжить или проверить запись.",12));card.addView(button(exists?"Проверить сохранение":"Принять",()->{if(busy[0]||testing[0]!=test)return;webAccept4369(account,lead,dialog,load[0],status,busy);}));
+                    if(!exists&&lead.optString("claim_order_id","").isEmpty())card.addView(secondary("Отклонить",()->{if(busy[0]||testing[0]!=test)return;dialog4().setTitle("Отклонить заявку?").setMessage("Заявка не будет перенесена в базу заказов.").setNegativeButton("Отмена",null).setPositiveButton("Отклонить",(d,w)->webReject4369(account,lead,dialog,load[0],status,busy)).show();}));
+                }
+                if(offset[0]>0)rows.addView(secondary("Предыдущие",()->{if(busy[0])return;offset[0]=Math.max(0,offset[0]-30);load[0].run();}));if(offset[0]+items.length()<r.optInt("total"))rows.addView(secondary("Следующие",()->{if(busy[0])return;offset[0]+=30;load[0].run();}));
+            });}catch(Exception e){busy[0]=false;status.setText("Ошибка запроса");}};
+        Runnable poll=new Runnable(){public void run(){if(!dialog.isShowing())return;if(!webInboxAllowed4369(account)){dialog.dismiss();return;}if(!busy[0])load[0].run();cloudHandler48.postDelayed(this,12000);}};dialog.setOnDismissListener(d->cloudHandler48.removeCallbacks(poll));dialog.show();if(dialog.getWindow()!=null)dialog.getWindow().setLayout(-1,Math.max(dp(200),Math.min(getResources().getDisplayMetrics().heightPixels-dp(80),dp(680))));load[0].run();cloudHandler48.postDelayed(poll,12000);webAckSweep4369();
+    }
+    private void webAccept4369(String account,JSONObject lead,AlertDialog dialog,Runnable refresh,TextView status,boolean[] busy){
+        if(!webInboxAllowed4369(account)||!ownerSyncReady491||ownerSyncConflict491){status.setText("Дождись синхронизации Firebase");return;}
+        String oid=webId4369(lead),id=lead.optString("request_id");boolean test=lead.optBoolean("test");busy[0]=true;status.setText("Проверка Firebase…");
+        db48.collection("ownerData").document(account).collection("orders").document(oid).get(Source.SERVER).addOnCompleteListener(t->{busy[0]=false;if(!dialog.isShowing()||!webInboxAllowed4369(account))return;
+            if(!t.isSuccessful()){status.setText("Нет подтверждения Firebase. Повтори позже");return;}
+            if(t.getResult().exists()){webAcknowledge4369(account,id,test,(r,e)->{if(dialog.isShowing()){if(r!=null)refresh.run();else status.setText(e);}});return;}
+            if(teamIndex494(oid)>=0){status.setText("Заказ сохранён локально. Ожидается Firebase");sendPending491();return;}
+            if(prefs().contains("draft34")){try{JSONObject draft=new JSONObject(prefs().getString("draft34","{}"));if(id.equals(draft.optString("webLeadId4369"))&&test==draft.optBoolean("webLeadTest4369")){dialog.dismiss();orderFormRoom4140=null;duplicateDraft=draft;resumeDraft34=true;editOrder(-1,null);return;}}catch(Exception ignored){}status.setText("Сначала заверши или удали другой черновик заказа");return;}
+            Runnable open=()->{if(!dialog.isShowing()||!webInboxAllowed4369(account))return;try{duplicateDraft=webOrderDraft4369(lead);orderFormRoom4140=null;dialog.dismiss();editOrder(-1,null);}catch(Exception e){duplicateDraft=null;status.setText("Не удалось открыть форму");}};
+            if(test)dialog4().setTitle("Проверка с реальным сохранением").setMessage("Будет создан обычный заказ с пометкой ТЕСТ в основной базе. После проверки его можно удалить. Не звони по проверочному номеру.").setNegativeButton("Отмена",null).setPositiveButton("Продолжить",(d,w)->open.run()).show();else open.run();
+        });
+    }
+    private void webReject4369(String account,JSONObject lead,AlertDialog dialog,Runnable refresh,TextView status,boolean[] busy){
+        if(!webInboxAllowed4369(account)||!dialog.isShowing()||busy[0])return;String oid=webId4369(lead);if(teamIndex494(oid)>=0){status.setText("Заказ уже создан");return;}try{JSONObject draft=new JSONObject(prefs().getString("draft34","{}"));if(lead.optString("request_id").equals(draft.optString("webLeadId4369"))){status.setText("Сначала удали черновик этой заявки");return;}}catch(Exception ignored){}
+        busy[0]=true;db48.collection("ownerData").document(account).collection("orders").document(oid).get(Source.SERVER).addOnCompleteListener(t->{if(!webInboxAllowed4369(account)||!dialog.isShowing()){busy[0]=false;return;}if(!t.isSuccessful()||t.getResult().exists()){busy[0]=false;status.setText("Не удалось подтвердить отсутствие заказа");return;}try{JSONObject q=webQuery4369(lead.optBoolean("test")?"app_test_reject":"reject").put("request_id",lead.getString("request_id"));webRequest4369(account,q,(r,e)->{busy[0]=false;if(!dialog.isShowing())return;if(r!=null)refresh.run();else status.setText(e);});}catch(Exception e){busy[0]=false;status.setText("Ошибка запроса");}});
+    }
+    private final HashSet<String> webAckBusy4369=new HashSet<>();
+    private int webAckCursor4369=0;
+    private String webAckKey4369(String oid){return "webAck4369:"+oid;}
+    private void webAcknowledge4369(String account,String id,boolean test,WebResult4369 callback){
+        String oid=MagicWebLeads4369.orderId(id,test),flight=account+":"+oid;if(!webInboxAllowed4369(account)){callback.done(null,"Нет доступа");return;}if(!webAckBusy4369.add(flight)){callback.done(null,"Подтверждение выполняется. Обнови список");return;}
+        db48.collection("ownerData").document(account).collection("orders").document(oid).get(Source.SERVER).addOnCompleteListener(t->{
+            if(!webInboxAllowed4369(account)){webAckBusy4369.remove(flight);return;}try{DocumentSnapshot snap=t.isSuccessful()?t.getResult():null;JSONObject o=snap!=null&&snap.exists()&&!Boolean.TRUE.equals(snap.getBoolean("deleted"))&&!snap.getMetadata().hasPendingWrites()&&!snap.getMetadata().isFromCache()?new JSONObject(snap.getString("json")):null;
+                if(!MagicWebLeads4369.matches(o,id,test)){webAckBusy4369.remove(flight);callback.done(null,"Запись в Firebase ещё не подтверждена");return;}
+                JSONObject q=webQuery4369(test?"app_test_accept":"accept").put("request_id",id).put("order_id",oid);webRequest4369(account,q,(r,e)->{webAckBusy4369.remove(flight);if(r!=null)prefs().edit().putBoolean(webAckKey4369(oid),true).apply();callback.done(r,e);});
+            }catch(Exception e){webAckBusy4369.remove(flight);callback.done(null,"Запись в Firebase ещё не подтверждена");}
+        });
+    }
+    private void webAckSweep4369(){
+        if(!webInboxAllowed4369(uid48)||!hasInternet48()||!ownerSyncReady491||!webAckBusy4369.isEmpty()||MagicWebKey4365.load(this,uid48).isEmpty())return;String account=uid48;
+        int count=orders.length();for(int step=0;step<count;step++){int i=Math.floorMod(webAckCursor4369++,count);JSONObject o=orders.optJSONObject(i);if(o==null)continue;String id=o.optString("webLeadId4369");if(!id.matches("[a-f0-9]{32}"))continue;boolean test=o.optBoolean("webLeadTest4369");String oid=MagicWebLeads4369.orderId(id,test);if(!oid.equals(o.optString("cloudId49"))||prefs().getBoolean(webAckKey4369(oid),false)||pendingCloud491.containsKey("o:"+oid))continue;webAcknowledge4369(account,id,test,(r,e)->{});break;}
+    }
+
     // Magic Web Connect DEMO: no real order, customer record, Firebase writes or token.
     private boolean webConnectAllowed4360(){
         return cloudOwner48&&cloudAllowed48&&localReady48&&!blocked36&&!uid48.isEmpty()&&auth48!=null&&auth48.getCurrentUser()!=null&&uid48.equals(auth48.getCurrentUser().getUid())&&!isFinishing()&&!isDestroyed();
@@ -7697,7 +7793,7 @@ public class MainActivity extends Activity {
         if(settings39.isEmpty()){
             LinearLayout brand=horizontal(); brand.setBackground(shape(studioPrimary4317(),16)); brand.setPadding(dp(12),dp(12),dp(12),dp(12));
             ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.masterpro_brand_mark); logo.setBackground(shape(0xfff4f7fc,14)); brand.addView(logo,new LinearLayout.LayoutParams(dp(48),dp(48)));
-            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия "+version434()+" Magic Live Connect",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
+            LinearLayout labels=vertical(); labels.setPadding(dp(12),0,0,0); TextView name=text("Мастер PRO",22,true); name.setTextColor(WHITE); labels.addView(name); TextView ver=text("Версия "+version434()+" Magic Web Inbox",12,false); ver.setTextColor(0xffc7d7ef); labels.addView(ver); brand.addView(labels,new LinearLayout.LayoutParams(0,-2,1)); content.addView(brand);
             LinearLayout accountGroup=settingsGroup39("Google Cloud");settingsRow39(accountGroup,4,"Учётная запись","Google · "+(cloudOwner48?"Владелец":"Мастер"));
             if(cloudOwner48)settingsRow39(accountGroup,4,"Управление доступом","Мастера, лицензии и блокировка");
             if(cloudOwner48){settingsRow39(accountGroup,4,"Облачное хранилище","Оценка и очистка переписки");settingsRow39(accountGroup,4,"Диагностика системы","Состояние сервисов и технический отчёт");}
@@ -7706,7 +7802,7 @@ public class MainActivity extends Activity {
             settingsRow39(g,0,"Оформление","Тема и главный экран");
             if(customFormAllowed4359())settingsRow39(g,0,"Настройка формы заказа","Порядок и видимость полей");
             g=settingsGroup39("Управление"); settingsRow39(g,3,"Напоминания","Уведомления о заказах"); if(can48("clientsView"))settingsRow39(g,3,"Определитель клиентов","Magic Call Intelligence · только своя база"); settingsRow39(g,3,"Распознавание речи","Magic Voice Intelligence · Whisper"); if(can48("ordersDelete"))settingsRow39(g,8,"Корзина","Заказы: "+trashOrders403().size()+" · Клиенты: "+clientCount411(true)); g=settingsGroup39("Данные и безопасность"); if(can48("backupExport")||can48("backupImport"))settingsRow39(g,4,"Резервное копирование","Создание и восстановление копий"); settingsRow39(g,5,"Безопасность","Защита и сохранность данных");
-            if(cloudAllowed48&&localReady48&&!blocked36){g=settingsGroup39("Рабочие инструменты");settingsRow39(g,9,"Magic Drop","Обмен файлами и текстом с ПК");if(cloudOwner48){settingsRow39(g,9,"Magic Web Connect","Тест заявок с сайта");settingsRow39(g,9,"Управление сайтом","Magic Web Control · цены и контакты");settingsRow39(g,9,"Перенос на другой телефон","Локальные записи, привязки и настройки");}}
+            if(cloudAllowed48&&localReady48&&!blocked36){g=settingsGroup39("Рабочие инструменты");settingsRow39(g,9,"Magic Drop","Обмен файлами и текстом с ПК");if(cloudOwner48){settingsRow39(g,9,"Заявки с сайта","Входящие заявки · Magic Web");settingsRow39(g,9,"Управление сайтом","Magic Web Control · цены и контакты");settingsRow39(g,9,"Перенос на другой телефон","Локальные записи, привязки и настройки");}}
             g=settingsGroup39("Информация"); settingsRow39(g,7,"О приложении","Версия и информация о программе"); return;
         }
         if(settings39.startsWith("tf496/")){tfPage();return;}

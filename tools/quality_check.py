@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 228" in config and "versionName '4.36.8'" in config
+assert "versionCode 229" in config and "versionName '4.36.9'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -631,7 +631,7 @@ custom = main.split('private String customFormKey4359()',1)[1].split('private vo
 assert 'sha48(uid48)' in custom and 'can48("ordersCreate")' in custom
 assert 'removeView(v);target.addView(v' in custom and 'startDragAndDrop' in custom
 assert 'extraFields.setVisibility(View.GONE)' in custom and 'scoped.edit().remove(key)' in custom
-assert 'if(index<0&&customFormAllowed4359()' in main
+assert 'if(index<0&&!webForm4369&&customFormAllowed4359()' in main
 for field in ('name','phone','address','source','type','date','device','problem','notes','status','assignee'):
     assert 'customFields.put("'+field+'"' in main
 print('Magic Custom Form: account-scoped layout, original controls, role guard, hidden fields and reset checked.')
@@ -661,3 +661,11 @@ assert 'account.equals(uid48)' in web and 'current493(account,epoch)' not in web
 assert 'webConnectAllowed4360()' in web and 'footer.setVisibility(View.GONE)' in web
 assert 'createConfirmDeviceCredentialIntent' in main and 'requestCode==94365' in main
 print('Magic Web Auto Connect structural checks passed.')
+
+# Web inbox: source of truth is the committed owner document, not a local draft.
+web_inbox=main.split('// Stage 4: inbox.',1)[1].split('// Magic Web Connect DEMO:',1)[0]
+assert 'get(Source.SERVER)' in web_inbox and '!snap.getMetadata().hasPendingWrites()' in web_inbox
+assert 'MagicWebLeads4369.matches(o,id,test)' in web_inbox and 'webAckKey4369' in web_inbox
+assert 'webClaim4369' in main and 'webTest4369?"test_claim":"claim"' in main
+assert 'webForm4369?"Ожидает подтверждения"' in main and 'webForm4369?"Сайт"' in main
+print('Web inbox structural checks passed.')
