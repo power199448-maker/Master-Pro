@@ -14,6 +14,7 @@ final class MagicDesign {
             case "Выполнен": return green;
             case "Готов к выдаче": return dark?0xff5eead4:0xff0f766e;
             case "Отказ от ремонта": case "Отменён": return red;
+            case "Ожидает подтверждения": return dark?0xffffb74d:0xffb45309;
             case "Ожидает запчасти": return dark?0xfffacc70:0xffa16207;
             case "В работе": return dark?0xffc4a5fa:0xff7040b5;
             case "Согласован": return dark?0xff7dd3fc:0xff0369a1;

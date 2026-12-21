@@ -807,7 +807,7 @@ public class MainActivity extends Activity {
         if(t<=0){Date d=parseDate(o.optString("date"));if(d!=null)t=d.getTime();}
         return t<=0?0:Math.max(0,(System.currentTimeMillis()-t)/86400000L);
     }
-    private int smartRank(JSONObject o){if(o==null || !isActive(o.optString("status")))return 4;long d=staleDays(o);return d>=7?0:d>=3?1:"Новый".equals(o.optString("status"))?2:3;}
+    private int smartRank(JSONObject o){if(o==null || !isActive(o.optString("status")))return 4;long d=staleDays(o);return d>=7?0:d>=3?1:("Новый".equals(o.optString("status"))||"Ожидает подтверждения".equals(o.optString("status")))?2:3;}
     private int duplicateIndex(JSONObject o){
         String issue=o.optString("problem").trim();if(issue.isEmpty())return -1;
         for(int i=orders.length()-1;i>=0;i--){JSONObject x=orders.optJSONObject(i);if(x==null || deleted401(x) || !isActive(x.optString("status")) || !issue.equalsIgnoreCase(x.optString("problem").trim()) || !o.optString("device").equals(x.optString("device")))continue;
@@ -836,14 +836,14 @@ public class MainActivity extends Activity {
     private boolean contactAppend430;
 
     private final String[] statuses = {
-        "Новый", "Согласован", "В работе",
+        "Новый", "Ожидает подтверждения", "Согласован", "В работе",
         "Ожидает запчасти", "Готов к выдаче",
         "Выполнен", "Отменён", "Отказ от ремонта"
     };
 
     private final String[] filters = {
         "Все заказы", "Активные", "Требуют внимания", "Новый",
-        "Согласован", "В работе",
+        "Ожидает подтверждения", "Согласован", "В работе",
         "Ожидает запчасти", "Готов к выдаче",
         "Выполнен", "Отменён", "Отказ от ремонта", "Сегодня"
     };
@@ -3513,7 +3513,7 @@ public class MainActivity extends Activity {
         final String id=o.optString("cloudId49"),account=uid48,owner=o.optString("teamOwner494"),before=o.optString("status");
         final long rev=o.optLong("teamRevision494",-1);
         if(id.isEmpty()||owner.isEmpty()||rev<1){toast("Обнови заявку из Firebase");return;}
-        final String[] choices=(isActive(before)||"Выполнен".equals(before))?Arrays.copyOf(statuses,6):new String[]{before};
+        final String[] choices=(isActive(before)||"Выполнен".equals(before))?Arrays.copyOf(statuses,7):new String[]{before};
         AlertDialog.Builder picker=dialog4().setTitle("Статус заказа "+orderNumber(o));
         if(!isActive(before)&&!"Выполнен".equals(before))picker.setTitle("Статус заказа");
         picker.setSingleChoiceItems(choices,Arrays.asList(choices).indexOf(before),(dialog,which)->{
@@ -4420,7 +4420,7 @@ public class MainActivity extends Activity {
         LinearLayout statusInput498=orderColumn4221(topRow4221,1,false),assigneeRow4981=orderColumn4221(topRow4221,1,true);
         final String[] assignment4981={masterForm?uid48:index<0&&!restoringAssignment4981?uid48:old.optString("assignedUid493",""),masterForm?"Я (мастер)":index<0&&!restoringAssignment4981?"Я (владелец)":old.optString("assignedName493","")};
         if(fromChat4140!=null&&cloudOwner48){assignment4981[0]=fromChat4140;assignment4981[1]=chatNames411.getOrDefault(fromChat4140,"Мастер");}
-        final String[] formStatuses=masterForm?(!isActive(old.optString("status"))?new String[]{old.optString("status")}:Arrays.copyOf(statuses,6)):statuses;
+        final String[] formStatuses=masterForm?(!isActive(old.optString("status"))?new String[]{old.optString("status")}:Arrays.copyOf(statuses,7)):statuses;
         Spinner status=orderSpinner4221(statusInput498,"Статус заказа",formStatuses,old.optString("status"));
         TextView assigneeCaption4221=muted("Исполнитель",12);compactLabel4221(assigneeCaption4221);assigneeRow4981.addView(assigneeCaption4221);
         TextView assigneeText4981=text(assigneeLabel4981(assignment4981,masterForm),14,true);assigneeText4981.setTextColor(BLUE);assigneeText4981.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);assigneeText4981.setSingleLine(true);assigneeText4981.setEllipsize(android.text.TextUtils.TruncateAt.END);assigneeText4981.setPadding(dp(8),0,dp(4),0);assigneeText4981.setBackground(shape(darkMode?0xff30353e:0xfff4f5f8,9));assigneeRow4981.addView(assigneeText4981,new LinearLayout.LayoutParams(-1,dp(44)));
