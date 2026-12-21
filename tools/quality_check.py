@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 230" in config and "versionName '4.36.10'" in config
+assert "versionCode 231" in config and "versionName '4.37.0'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -677,5 +677,7 @@ assert 'ChatPushService413.allowed(c,uid)' in push and 'activeScope48' in push
 assert 'FLAG_IMMUTABLE' in push and 'setOnlyAlertOnce(true)' in push and 'mp_web_push_seen_43610' in push
 assert 'MagicWebPush43610.receive(this,d)' in relay and 'openWebPush43610(intent)' in main
 assert 'openWebLeads4369(id,test)' in main and 'webQuery4369(test?"test_get":"get")' in main
-assert 'production_pending' in main and 'push_test_create' in main
+assert 'production_pending' in main and 'openWebIntake4370' in main
+assert 'webQuery4369("intake_read")' in main and 'webQuery4369("intake_update")' in main
+assert 'Проверочный режим' not in web_inbox and 'push_test_create' not in web_inbox
 print('Magic Web Push structural checks passed: owner scope, opaque events, stable notifications, focused inbox and count.')
