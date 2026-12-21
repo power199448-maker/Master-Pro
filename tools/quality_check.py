@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 241" in config and "versionName '4.38.0'" in config
+assert "versionCode 242" in config and "versionName '4.38.1'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -37,7 +37,10 @@ assert "showIdentity433();" in startup
 assert "if(!startupPending497 || paused473 || isFinishing() || isDestroyed()) return;" in startup
 assert startup.index("startupPending497=false;") < startup.index("setupCloud48();")
 assert main.count("setupCloud48();") == 1
-assert "paused473=false;if(startupPending497)cloudHandler48.post(this::startCloud497);" in main
+assert "permissionResumeBlocked4391=!permissionGate4391.refresh();" in main
+assert "if(!permissionResumeBlocked4391) resumeReady4391();" in main
+assert "if(startupPending497)cloudHandler48.post(this::startCloud497);" in main
+assert "if(!permissionGate4391.ready()) return;" in startup
 print("Fast startup checks passed: no fixed welcome delay; one guarded initialization on active resume.")
 
 # Performance invariants; no changes to security checks or fixed launch delay.
@@ -317,7 +320,7 @@ assert 'android:name=".MagicOrderRecorder4325" android:exported="false" android:
 assert 'cloudOwner48&&cloudAllowed48&&localReady48' in main and 'key.equals(o.optString("cloudId49"))' in main
 assert 'Диктофон заказа' in main and 'Диктофон клиента' in main and 'Диктофон · записи заказов' in main
 assert 'closeAudio4325();MagicOrderRecorder4325.terminate(this);' in main
-assert 'protected void onPause() { stopAudioPlayer4325();' in main
+assert 'protected void onPause() { if(startupPending497){paused473=true;super.onPause();return;} stopAudioPlayer4325();' in main
 assert 'MagicOrderAudio4325.remove' in main and 'SeekBar.OnSeekBarChangeListener' in main
 print('Local Order Audio structural checks passed: private files, account/order isolation, foreground service, explicit stop, playback/delete, no cloud writes.')
 
@@ -726,3 +729,13 @@ assert 'webQuery4369("health")' in badge_ui and 'webCountFlight43610!=null' in b
 assert 'webRequest4369(' not in settings_row and 'postDelayed' not in badge_ui
 assert 'updateWebCount43610(account,pending)' in main
 print('Magic Web Indicator: owner-scoped positive production count, live attached settings row, existing throttled health path, no extra polling.')
+
+# 4.38.1 — required core notification permissions before cloud startup.
+gate=(app/'src/main/java/com/masterpro/app/MagicPermissionGate4391.java').read_text()
+for snippet in ('Manifest.permission.POST_NOTIFICATIONS','Build.VERSION.SDK_INT >= 33','areNotificationsEnabled()','MagicWebPush43610.CHANNEL','ChatPushService413.CHANNEL','NotificationManager.IMPORTANCE_NONE','setCancelable(false)','setCanceledOnTouchOutside(false)','Settings.ACTION_APP_NOTIFICATION_SETTINGS','Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS','!asked() && !requesting','activity.finish()'):
+    assert snippet in gate, snippet
+assert 'permissionGate4391.result();' in main and 'permissionGate4391.close();' in main
+assert 'if(!permissionGate4391.ready()) return;' in startup
+assert 'requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST)' in gate
+assert 'RECORD_AUDIO' not in gate and 'READ_CONTACTS' not in gate
+print('Magic Permission Guard checks passed: notification permission, channel checks, no bypass, startup guard, settings fallback, no new unrelated requests.')

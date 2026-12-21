@@ -1255,8 +1255,11 @@ public class MainActivity extends Activity {
     }
 
     private boolean startupPending497 = true;
+    private final MagicPermissionGate4391 permissionGate4391 = new MagicPermissionGate4391(this);
+    private boolean permissionResumeBlocked4391;
     private void startCloud497(){
         if(!startupPending497 || paused473 || isFinishing() || isDestroyed()) return;
+        if(!permissionGate4391.ready()) return;
         startupPending497=false;
         setupCloud48();
     }
@@ -1322,10 +1325,16 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onResume() { super.onResume(); paused473=false;if(startupPending497)cloudHandler48.post(this::startCloud497);if(webResumeRefresh4374!=null)webResumeRefresh4374.run();resumeChatSound493(); cloudHandler48.removeCallbacks(studioClock423); if("По расписанию".equals(studioTheme423()))cloudHandler48.postDelayed(studioClock423,1000); presenceForeground412=true; if(statusWatch420!=null){voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.post(statusTick420);} scheduleVisibleRead4218(); startPresence412();if(auth48!=null&&auth48.getCurrentUser()!=null){cloudHandler48.removeCallbacks(cloudWatch48);cloudWatch48.run();}if(!cloudAllowed48||!localReady48)return;checkUpdate416(false); if(blocked36)return; MagicSmartReminder.attach(this);queueWidgets490();openWidget490(getIntent());openReminder35(getIntent());openCall4319(getIntent());openConnect4327(getIntent());openWebPush43610(getIntent());if("Определитель клиентов".equals(settings39)&&"Настройки".equals(page))render(); autoBackup(); dailyHandler.removeCallbacks(dailyRefresh); dailyRefresh.run(); if(cloudOwner48){cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);} }
+    protected void onResume() { super.onResume(); paused473=false;
+        permissionResumeBlocked4391=!permissionGate4391.refresh();
+        if(!permissionResumeBlocked4391) resumeReady4391();
+    }
+    private void resumeReady4391(){
+        if(paused473||isFinishing()||isDestroyed()||!permissionGate4391.ready())return;
+        if(startupPending497)cloudHandler48.post(this::startCloud497);if(webResumeRefresh4374!=null)webResumeRefresh4374.run();resumeChatSound493(); cloudHandler48.removeCallbacks(studioClock423); if("По расписанию".equals(studioTheme423()))cloudHandler48.postDelayed(studioClock423,1000); presenceForeground412=true; if(statusWatch420!=null){voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.post(statusTick420);} scheduleVisibleRead4218(); startPresence412();if(auth48!=null&&auth48.getCurrentUser()!=null){cloudHandler48.removeCallbacks(cloudWatch48);cloudWatch48.run();}if(!cloudAllowed48||!localReady48)return;checkUpdate416(false); if(blocked36)return; MagicSmartReminder.attach(this);queueWidgets490();openWidget490(getIntent());openReminder35(getIntent());openCall4319(getIntent());openConnect4327(getIntent());openWebPush43610(getIntent());if("Определитель клиентов".equals(settings39)&&"Настройки".equals(page))render(); autoBackup(); dailyHandler.removeCallbacks(dailyRefresh); dailyRefresh.run(); if(cloudOwner48){cloudHandler48.removeCallbacks(ownerPulse491);cloudHandler48.postDelayed(ownerPulse491,1500);} }
 
     @Override
-    protected void onPause() { stopAudioPlayer4325(); MagicChatSound493.end();cloudHandler48.removeCallbacks(studioClock423); if(previewDialog420!=null)previewDialog420.dismiss();publishStatus420(""); finishVoice412(false); stopVoicePlayer412(); presenceForeground412=false; voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.removeCallbacks(typingEnd420); stopPresence412(); paused473=true;invalidate473();cloudHandler48.removeCallbacks(ownerPulse491);if(dragging471)finishSwipe471(false);if(settling471&&settle471!=null)settle471.end(); if(draftCapture!=null)draftCapture.run();if(finishCapture4336!=null)finishCapture4336.run(); saveWorkspace4357(); dailyHandler.removeCallbacks(dailyRefresh); super.onPause(); }
+    protected void onPause() { if(startupPending497){paused473=true;super.onPause();return;} stopAudioPlayer4325(); MagicChatSound493.end();cloudHandler48.removeCallbacks(studioClock423); if(previewDialog420!=null)previewDialog420.dismiss();publishStatus420(""); finishVoice412(false); stopVoicePlayer412(); presenceForeground412=false; voiceHandler412.removeCallbacks(statusTick420);voiceHandler412.removeCallbacks(typingEnd420); stopPresence412(); paused473=true;invalidate473();cloudHandler48.removeCallbacks(ownerPulse491);if(dragging471)finishSwipe471(false);if(settling471&&settle471!=null)settle471.end(); if(draftCapture!=null)draftCapture.run();if(finishCapture4336!=null)finishCapture4336.run(); saveWorkspace4357(); dailyHandler.removeCallbacks(dailyRefresh); super.onPause(); }
 
     // Only discard regenerable caches. Never recycle a bitmap still used by a View.
     private synchronized void clearPerformanceCaches4340(){searchCache4340.clear();netLedger499=null;netLedgerRaw499=null;netLedgerScope499=null;}
@@ -1333,6 +1342,7 @@ public class MainActivity extends Activity {
     @Override public void onTrimMemory(int level){super.onTrimMemory(level);if(level>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)trimCaches4340();}
     @Override public void onLowMemory(){super.onLowMemory();trimCaches4340();}
     @Override protected void onDestroy(){
+        permissionGate4391.close();
         phoneTransferCancelled4348=true;
         connectClose4327();
         closeAudio4325();
@@ -3899,6 +3909,14 @@ public class MainActivity extends Activity {
     private boolean contactPermission431(){return checkSelfPermission(android.Manifest.permission.READ_CONTACTS)==android.content.pm.PackageManager.PERMISSION_GRANTED;}
     @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] results){
         super.onRequestPermissionsResult(requestCode,permissions,results);
+        if(requestCode==MagicPermissionGate4391.REQUEST){
+            permissionGate4391.result();
+            if(!paused473 && !isFinishing() && !isDestroyed()){
+                boolean ready=permissionGate4391.refresh();
+                if(ready && permissionResumeBlocked4391){permissionResumeBlocked4391=false;resumeReady4391();}
+            }
+            return;
+        }
         if(requestCode==94325||requestCode==94326)return;
         if(requestCode==94319||requestCode==94320){if(cloudAllowed48&&"Определитель клиентов".equals(settings39))render();return;}
         if(requestCode==35){MagicSmartReminder.refresh(this);return;}
