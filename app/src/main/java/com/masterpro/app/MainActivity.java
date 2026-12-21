@@ -5893,7 +5893,7 @@ public class MainActivity extends Activity {
     
     private File dailyExport;
     private String settings39 = "";
-    private void openSettings39(String name) { if(name.equals("Magic Web Connect")){openLive4361();return;} if(name.equals("Magic Drop")){openDrop4320();return;} if(name.equals("Перенос на другой телефон")){openPhoneTransfer4348();return;} if(name.equals(settings39))return;
+    private void openSettings39(String name) { if(name.equals("Управление сайтом")){openControl4363();return;} if(name.equals("Magic Web Connect")){openLive4361();return;} if(name.equals("Magic Drop")){openDrop4320();return;} if(name.equals("Перенос на другой телефон")){openPhoneTransfer4348();return;} if(name.equals(settings39))return;
         if(name.equals("Резервное копирование")&&!can48("backupExport")&&!can48("backupImport")){toast("Резервное копирование запрещено лицензией");return;}
         if(name.equals("Корзина")&&!can48("ordersDelete")){toast("Корзина закрыта владельцем");return;}
         if(name.equals("Корзина"))trashClientTab4172=false;
@@ -7571,6 +7571,22 @@ public class MainActivity extends Activity {
     private boolean webConnectAllowed4360(){
         return cloudOwner48&&cloudAllowed48&&localReady48&&!blocked36&&!uid48.isEmpty()&&auth48!=null&&auth48.getCurrentUser()!=null&&uid48.equals(auth48.getCurrentUser().getUid())&&!isFinishing()&&!isDestroyed();
     }
+    private void openControl4363(){
+        if(!webConnectAllowed4360())return;
+        final String account=uid48;final int epoch=accessEpoch493;
+        LinearLayout p=vertical();p.setPadding(dp(12),dp(8),dp(12),dp(8));LinearLayout c=card(p);
+        c.addView(text("master-pro-82.ru",17,true));c.addView(muted("HTTPS · Только владелец",12));
+        EditText key=field(c,"Ключ управления (64 символа)","");key.setSingleLine(true);key.setInputType(129);
+        TextView status=muted("Подключите защищённый API",13);c.addView(status);
+        LinearLayout rows=vertical();p.addView(rows);ScrollView scroll=new ScrollView(this);scroll.addView(p);
+        AlertDialog d=dialog4().setTitle("Управление сайтом").setView(scroll).setNegativeButton("Закрыть",null).create();
+        boolean[] busy={false};JSONObject[] state={null};java.util.Map<String,EditText> edits=new java.util.LinkedHashMap<>();
+        java.util.function.BooleanSupplier alive=()->d.isShowing()&&webConnectAllowed4360()&&current493(account,epoch);
+        java.util.function.Consumer<JSONObject> send=q->{if(!alive.getAsBoolean()||busy[0])return;String token=key.getText().toString().trim();if(!token.matches("[a-f0-9]{64}")){key.setError("64 шестнадцатеричных символа");return;}busy[0]=true;status.setText("Запрос к серверу…");new Thread(()->{JSONObject result=null;String error="Связь не подтверждена";try{javax.net.ssl.HttpsURLConnection h=(javax.net.ssl.HttpsURLConnection)new java.net.URL("https://master-pro-82.ru/web-control.php").openConnection();try{h.setInstanceFollowRedirects(false);h.setConnectTimeout(10000);h.setReadTimeout(10000);h.setRequestMethod("POST");h.setDoOutput(true);h.setRequestProperty("Authorization","Bearer "+token);h.setRequestProperty("Content-Type","application/json");try(java.io.OutputStream os=h.getOutputStream()){os.write(q.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));}int code=h.getResponseCode();if(code==200){try(java.io.InputStream in=h.getInputStream()){java.io.ByteArrayOutputStream buf=new java.io.ByteArrayOutputStream();byte[] chunk=new byte[4096];int n;while((n=in.read(chunk))!=-1){if(buf.size()+n>262144)throw new java.io.IOException();buf.write(chunk,0,n);}result=new JSONObject(new String(buf.toByteArray(),java.nio.charset.StandardCharsets.UTF_8));}}else error="Сервер: "+code;}finally{h.disconnect();}}catch(Exception ignored){}final JSONObject data=result;final String msg=error;runOnUiThread(()->{busy[0]=false;if(!alive.getAsBoolean())return;if(data==null){status.setText(msg);return;}state[0]=data;rows.removeAllViews();edits.clear();JSONObject fields=data.optJSONObject("fields"),values=data.optJSONObject("values");if(fields==null||values==null)return;LinearLayout general=card(rows),prices=card(rows);general.addView(text("Контакты и содержание",16,true));prices.addView(text("Услуги и цены",16,true));java.util.Iterator<String> it=fields.keys();while(it.hasNext()){String k=it.next();JSONObject f=fields.optJSONObject(k);if(f==null)continue;EditText e=field(k.startsWith("service-price-")?prices:general,f.optString("label"),values.optString(k));e.setSingleLine(true);edits.put(k,e);}status.setText("Сервер подтверждён · версия "+data.optInt("revision"));});},"MagicWebControl").start();};
+        c.addView(button("Подключить",()->{try{send.accept(new JSONObject().put("op","read"));}catch(Exception ignored){}}));
+        p.addView(button("Сохранить и опубликовать",()->{if(state[0]==null||busy[0])return;dialog4().setTitle("Опубликовать изменения?").setNegativeButton("Отмена",null).setPositiveButton("Опубликовать",(z,b)->{try{JSONObject v=new JSONObject();for(java.util.Map.Entry<String,EditText> e:edits.entrySet())v.put(e.getKey(),e.getValue().getText().toString().trim());send.accept(new JSONObject().put("op","save").put("revision",state[0].optInt("revision")).put("values",v));}catch(Exception ignored){}}).show();}));
+        p.addView(secondary("История изменений",()->{if(state[0]==null)return;JSONArray hist=state[0].optJSONArray("history");if(hist==null||hist.length()==0){toast("Нет изменений");return;}String[] labels=new String[hist.length()];for(int i=0;i<labels.length;i++){JSONObject h=hist.optJSONObject(i);labels[i]="Версия "+h.optInt("revision")+" · "+h.optString("time");}dialog4().setTitle("Восстановить версию").setItems(labels,(z,i)->dialog4().setTitle("Восстановить настройки сайта?").setNegativeButton("Отмена",null).setPositiveButton("Восстановить",(zz,b)->{try{send.accept(new JSONObject().put("op","restore").put("revision",state[0].optInt("revision")).put("restore",hist.optJSONObject(i).optInt("revision")));}catch(Exception ignored){}}).show()).show();}));d.show();
+    }
     private void openLive4361(){
         if(!webConnectAllowed4360()){toast("Доступно только владельцу");return;}
         final String account=uid48; final int epoch=accessEpoch493;
@@ -7662,7 +7678,7 @@ public class MainActivity extends Activity {
             settingsRow39(g,0,"Оформление","Тема и главный экран");
             if(customFormAllowed4359())settingsRow39(g,0,"Настройка формы заказа","Порядок и видимость полей");
             g=settingsGroup39("Управление"); settingsRow39(g,3,"Напоминания","Уведомления о заказах"); if(can48("clientsView"))settingsRow39(g,3,"Определитель клиентов","Magic Call Intelligence · только своя база"); settingsRow39(g,3,"Распознавание речи","Magic Voice Intelligence · Whisper"); if(can48("ordersDelete"))settingsRow39(g,8,"Корзина","Заказы: "+trashOrders403().size()+" · Клиенты: "+clientCount411(true)); g=settingsGroup39("Данные и безопасность"); if(can48("backupExport")||can48("backupImport"))settingsRow39(g,4,"Резервное копирование","Создание и восстановление копий"); settingsRow39(g,5,"Безопасность","Защита и сохранность данных");
-            if(cloudAllowed48&&localReady48&&!blocked36){g=settingsGroup39("Рабочие инструменты");settingsRow39(g,9,"Magic Drop","Обмен файлами и текстом с ПК");if(cloudOwner48){settingsRow39(g,9,"Magic Web Connect","Тест заявок с сайта");settingsRow39(g,9,"Перенос на другой телефон","Локальные записи, привязки и настройки");}}
+            if(cloudAllowed48&&localReady48&&!blocked36){g=settingsGroup39("Рабочие инструменты");settingsRow39(g,9,"Magic Drop","Обмен файлами и текстом с ПК");if(cloudOwner48){settingsRow39(g,9,"Magic Web Connect","Тест заявок с сайта");settingsRow39(g,9,"Управление сайтом","Magic Web Control · цены и контакты");settingsRow39(g,9,"Перенос на другой телефон","Локальные записи, привязки и настройки");}}
             g=settingsGroup39("Информация"); settingsRow39(g,7,"О приложении","Версия и информация о программе"); return;
         }
         if(settings39.startsWith("tf496/")){tfPage();return;}
