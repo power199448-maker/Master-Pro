@@ -1,8 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
     <base-config cleartextTrafficPermitted="false"/>
-    <!-- Synthetic test codes only; remove this exception before production. -->
-    <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="false">masterpro.isp.regruhosting.ru</domain>
-    </domain-config>
 </network-security-config>

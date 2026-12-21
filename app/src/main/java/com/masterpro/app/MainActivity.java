@@ -7576,8 +7576,8 @@ public class MainActivity extends Activity {
         final String account=uid48; final int epoch=accessEpoch493;
         LinearLayout panel=vertical();panel.setPadding(dp(12),dp(8),dp(12),dp(8));
         LinearLayout controls=card(panel);controls.addView(muted("Только тестовые заявки · без реальных заказов",12));
-        EditText key=field(controls,"Ключ канала (один раз)",prefs().getString("live4361:"+account,""));key.setSingleLine(true);
-        CheckBox http=new CheckBox(this);http.setText("HTTP — только фиктивный тест");http.setTextColor(MUTED);controls.addView(http);
+        EditText key=field(controls,"Ключ канала (один раз)",prefs().getString("live4362:master-pro-82.ru:"+account,""));key.setSingleLine(true);
+        CheckBox http=new CheckBox(this);http.setChecked(false);http.setEnabled(false);controls.addView(muted("HTTPS · master-pro-82.ru",12));
         TextView status=muted("Подключение не выполнено",13);controls.addView(status);
         LinearLayout rows=vertical();panel.addView(rows);ScrollView scroll=new ScrollView(this);scroll.addView(panel);
         AlertDialog d=dialog4().setTitle("Magic Live Connect").setView(scroll).setNegativeButton("Закрыть",null).create();
@@ -7586,7 +7586,7 @@ public class MainActivity extends Activity {
         java.util.function.Consumer<JSONObject> send=payload->{if(!alive.getAsBoolean()||busy[0])return;busy[0]=true;final boolean plain=useHttp[0];new Thread(()->{JSONArray result=null;try{result=MagicLive4361.call(payload,plain);}catch(Exception ignored){}final JSONArray data=result;runOnUiThread(()->{busy[0]=false;if(!alive.getAsBoolean())return;if(data==null){status.setText("Связь не подтверждена · повтор через 4 сек.");return;}if(!"list".equals(payload.optString("op")))return;rows.removeAllViews();int count=0;for(int n=0;n<data.length();n++){JSONObject r=data.optJSONObject(n);if(r==null)continue;String id=r.optString("id"),state=r.optString("state"),label=MagicWebConnect4360.serviceLabel(r.optString("service"));if(label.isEmpty()||MagicWebConnect4360.normalize(id).isEmpty())continue;LinearLayout c=card(rows);c.addView(text(label,15,true));c.addView(muted("Тестовый клиент · Сайт · "+("new".equals(state)?"Новая":"accepted".equals(state)?"Принята":"rejected".equals(state)?"Отклонена":"Назначена")+" · "+r.optString("slot"),12));if("new".equals(state)){count++;for(String[] a:new String[][]{{"Принять","accept",""},{"Отклонить","reject",""},{"Назначить тестовому мастеру 1","assign","demo-1"},{"Назначить тестовому мастеру 2","assign","demo-2"}}){c.addView(secondary(a[0],()->{try{JSONObject q=new JSONObject();q.put("op",a[1]);q.put("channel",channel[0]);q.put("id",id);if(!a[2].isEmpty())q.put("slot",a[2]);if(liveSend4361!=null)liveSend4361.accept(q);}catch(Exception ignored){}}));}}JSONArray journal=r.optJSONArray("journal");if(journal!=null)c.addView(muted("Журнал: "+journal.length()+" событий",12));}status.setText("Новых заявок: "+count+" · связь активна");});},"MagicLive4361").start();};
         liveSend4361=send;
         Runnable poll=new Runnable(){public void run(){if(!alive.getAsBoolean())return;if(enabled[0]&&!busy[0])try{JSONObject q=new JSONObject();q.put("op","list");q.put("channel",channel[0]);send.accept(q);}catch(Exception ignored){}h.postDelayed(this,4000);}};
-        controls.addView(button("Подключить тестовый канал",()->{String k=MagicWebConnect4360.normalize(key.getText().toString());if(k.isEmpty()){key.setError("32 символа");return;}channel[0]=k;useHttp[0]=http.isChecked();prefs().edit().putString("live4361:"+account,k).apply();enabled[0]=true;key.setEnabled(false);http.setEnabled(false);status.setText("Подключение…");}));
+        controls.addView(button("Подключить тестовый канал",()->{String k=MagicWebConnect4360.normalize(key.getText().toString());if(k.isEmpty()){key.setError("32 символа");return;}channel[0]=k;useHttp[0]=http.isChecked();prefs().edit().putString("live4362:master-pro-82.ru:"+account,k).apply();enabled[0]=true;key.setEnabled(false);http.setEnabled(false);status.setText("Подключение…");}));
         controls.addView(secondary("Прежняя ручная проверка",()->{d.dismiss();openWebConnect4360();}));d.setOnDismissListener(x->{h.removeCallbacks(poll);liveSend4361=null;});d.show();h.post(poll);
     }
     private java.util.function.Consumer<JSONObject> liveSend4361;
@@ -7599,7 +7599,7 @@ public class MainActivity extends Activity {
         info.addView(muted("Ни реальные заказы, ни клиенты, ни финансы не изменяются.",12));
         LinearLayout controls=card(panel);EditText code=field(controls,"Код теста","");code.setSingleLine(true);code.setHint("32 символа из сайта");code.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);code.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(80)});
         code.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-        CheckBox httpMode=new CheckBox(this);httpMode.setText("HTTP — только тест без SSL");httpMode.setTextColor(MUTED);controls.addView(httpMode);
+        CheckBox httpMode=new CheckBox(this);httpMode.setChecked(false);httpMode.setEnabled(false);controls.addView(muted("HTTPS · master-pro-82.ru",12));
         TextView status=muted("Ожидание кода теста",13);controls.addView(status);
         LinearLayout preview=card(panel);preview.addView(text("Тестовая заявка · Сайт",16,true));preview.addView(muted("Клиент: Тестовый клиент",13));TextView stages=muted("",13);preview.addView(stages);preview.setVisibility(View.GONE);
         android.widget.ScrollView scroll=new android.widget.ScrollView(this);scroll.addView(panel);
@@ -7634,11 +7634,11 @@ public class MainActivity extends Activity {
                         valid=true;nextStage=stage;detail="Услуга: "+service+"\nКод: "+receipt+"\n✓ Сервер сохранил тест\n✓ Приложение получило тест\n"+("confirmed".equals(stage)?"✓ Сервер подтвердил приём":"○ Ожидается подтверждение");
                         message="confirmed".equals(stage)?"Тест подтверждён сервером. Проверь статус на сайте.":"Тест получен с сервера. Нажми «Подтвердить получение».";
                     }
-                }catch(Exception e){message=http?"Нет корректного ответа сервера. Проверь сайт и повтори.":"HTTPS не подтвердился. Проверь HTTPS сайта или выбери HTTP только для фиктивного теста.";}
+                }catch(Exception e){message=http?"Нет корректного ответа сервера. Проверь сайт и повтори.":"HTTPS не подтвердился. Проверь DNS и действующий SSL-сертификат сайта.";}
                 final String finalMessage=message,finalStage=nextStage,finalDetail=detail;final boolean ok=valid;
                 runOnUiThread(()->{
                     busy[0]=false;if(!live.getAsBoolean()){if(d.isShowing())d.dismiss();return;}
-                    code.setEnabled(true);httpMode.setEnabled(true);receive[0].setEnabled(true);status.setText(finalMessage);
+                    code.setEnabled(true);httpMode.setEnabled(false);receive[0].setEnabled(true);status.setText(finalMessage);
                     if(ok){received[0]=id;preview.setVisibility(View.VISIBLE);stages.setText(finalDetail);confirm[0].setEnabled(!"confirmed".equals(finalStage));}
                     else{received[0]="";preview.setVisibility(View.GONE);confirm[0].setEnabled(false);}
                 });

@@ -8,8 +8,8 @@ public final class WebConnect4360Test {
         check(MagicWebConnect4360.serviceLabel("2").equals("Установка Windows 10/11 с драйверами"));
         check(MagicWebConnect4360.serviceLabel("unknown").isEmpty());
         check(MagicWebConnect4360.normalize(id+"x").isEmpty());
-        check(MagicWebConnect4360.url(false).toString().equals("https://masterpro.isp.regruhosting.ru/lead-test.php"));
-        check(MagicWebConnect4360.url(true).toString().equals("http://masterpro.isp.regruhosting.ru/lead-test.php"));
+        check(MagicWebConnect4360.url(false).toString().equals("https://master-pro-82.ru/lead-test.php"));
+        try{MagicWebConnect4360.url(true);throw new AssertionError();}catch(java.io.IOException expected){}
         for(String op:new String[]{"receive","confirm","status"})check(MagicWebConnect4360.payload(op,id).equals("{\"mode\":\"demo\",\"request_id\":\""+id+"\",\"op\":\""+op+"\"}"));
         for(String op:new String[]{"create","login","order","\"}"}){try{MagicWebConnect4360.payload(op,id);throw new AssertionError();}catch(IllegalArgumentException expected){}}
         try{MagicWebConnect4360.payload("receive",id+"\"");throw new AssertionError();}catch(IllegalArgumentException expected){}

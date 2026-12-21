@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 
 /** Only an opaque DEMO code is sent. No Firebase, customer data or order mutation. */
 final class MagicWebConnect4360 {
-    static final String HOST = "masterpro.isp.regruhosting.ru";
+    static final String HOST = "master-pro-82.ru";
     private static final Pattern CODE = Pattern.compile("[0-9a-f]{32}");
     static String normalize(String input) {
         String value = input == null ? "" : input.trim().toLowerCase(Locale.ROOT);
@@ -54,7 +54,8 @@ final class MagicWebConnect4360 {
         }
     }
     static URL url(boolean httpDemo) throws IOException {
-        return new URL((httpDemo?"http":"https")+"://"+HOST+"/lead-test.php");
+        if(httpDemo)throw new IOException("HTTPS required");
+        return new URL("https://"+HOST+"/lead-test.php");
     }
     static final class Reply {
         final int status; final String body;
