@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 235" in config and "versionName '4.37.4'" in config
+assert "versionCode 239" in config and "versionName '4.37.8'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -688,3 +688,19 @@ assert 'webStartedAt4371' in main and 'webSubmittedAt4371' in main and 'webPrefe
 assert 'MagicWebSheet4371' in main and 'Gravity.BOTTOM' in main
 assert 'webOrderDates4371(visit,o,true)' in main
 print('Magic Web Center structural checks passed.')
+
+# Magic Web Native Stats: scope and shared finance UI.
+stats_ui=main.split('private void webStats4377(',1)[1].split('private void openWebLeads4369(String focus',1)[0]
+assert 'pearl496(hero)' in stats_ui and 'center456(' in stats_ui
+assert 'n=p+a+j' in stats_ui and '100.0*a/n' in stats_ui and 'n==0?"—"' in stats_ui
+assert stats_ui.count('webStatsMetric4377(')==4 and 'int[] nums={a,j,p}' in stats_ui
+assert 'webStats4377(rows,c,month[0])' in main and 'moveStatsMonth.accept(-1)' in main and 'moveStatsMonth.accept(1)' in main
+print('Magic Web Native Stats structural checks passed.')
+
+# Magic Web Native Detail: order UI primitives and preserved state-specific actions.
+detail=main.split('private void webShowLead4371(',1)[1].split('private void webInboxCard4375(',1)[0]
+for token in ('orderStatusChip4143','compactCard4221','cleanAction4318','copyPhone430(phone)','callClient(phone)','webDetailLine4378(meta,"Источник"','webDetailLine4378(meta,"Получена"','webAccept4369(account,lead,dialog,refresh,status,busy)','webReject4369(account,lead,dialog,refresh,status,busy)','webQuery4369("restore")','openOrder451(i)','dialog.setOnCancelListener','if(!test&&!phone.trim().isEmpty())'):
+    assert token in detail,token
+assert 'panel.addView(webSmallAction4371("К списку",refresh))' not in detail
+assert 'if(!exists&&lead.optString("claim_order_id","").isEmpty())' in detail
+print('Magic Web Native Detail structural checks passed.')
