@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 224" in config and "versionName '4.36.4'" in config
+assert "versionCode 225" in config and "versionName '4.36.5'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -649,3 +649,13 @@ section=main.split("private boolean webConnectAllowed4360()",1)[1].split("privat
 assert "cloudOwner48&&cloudAllowed48&&localReady48&&!blocked36" in section and "current493(account,epoch)" in section
 assert "MagicWebConnect4360.request(op,id,http)" in section and "orders.put(" not in section and "save()" not in section
 print("Magic Web Connect checks passed: owner guard, isolated demo host, no order writes, bounded request.")
+
+# Website credentials: isolated encrypted storage and post-show connection.
+web = main.split('private void openControl4363()',1)[1].split('private void openLive4361()',1)[0]
+vault = (app / 'src/main/java/com/masterpro/app/MagicWebKey4365.java').read_text()
+assert 'AndroidKeyStore' in vault and 'AES/GCM/NoPadding' in vault and 'getNoBackupFilesDir()' in vault
+assert 'MagicWebKey4365.load(this,account)' in web and 'MagicWebKey4365.save(this,account,token)' in web
+assert web.index('if(fields==null||values==null)') < web.index('MagicWebKey4365.save')
+assert 'setOnShowListener' in web and 'scroll.post(read)' in web and 'X-MasterPro-Key' in web
+assert 'createConfirmDeviceCredentialIntent' in main and 'requestCode==94365' in main
+print('Magic Web Auto Connect structural checks passed.')
