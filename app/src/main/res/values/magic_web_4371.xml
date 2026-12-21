@@ -1,0 +1,6 @@
+<resources>
+    <style name="MagicWebSheet4371">
+        <item name="android:windowEnterAnimation">@anim/web_sheet_enter_4371</item>
+        <item name="android:windowExitAnimation">@anim/web_sheet_exit_4371</item>
+    </style>
+</resources>
