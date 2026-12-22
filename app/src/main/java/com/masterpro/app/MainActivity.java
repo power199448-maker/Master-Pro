@@ -7756,6 +7756,12 @@ public class MainActivity extends Activity {
         TextView key=compactMuted437(label,12), val=compactText437(value,12,false);val.setGravity(Gravity.END);val.setSingleLine(false);
         row.addView(key,new LinearLayout.LayoutParams(0,-2,1));row.addView(val,new LinearLayout.LayoutParams(0,-2,1));parent.addView(row);
     }
+    private void webMarkViewed4387(String account,String id,Dialog dialog,int attempt){
+        if(!dialog.isShowing()||!webInboxAllowed4369(account))return;
+        try{webRequest4369(account,webQuery4369("mark_viewed").put("request_id",id),(r,e)->{
+            if(r==null&&attempt<2&&dialog.isShowing())cloudHandler48.postDelayed(()->webMarkViewed4387(account,id,dialog,attempt+1),3000);
+        });}catch(Exception ignored){}
+    }
     private void webShowLead4371(String account,JSONObject lead){webShowLead4371(account,lead,"");}
     private void webShowLead4371(String account,JSONObject lead,String quickAction){
         if(!webInboxAllowed4369(account))return;
@@ -7814,7 +7820,9 @@ public class MainActivity extends Activity {
         body.addView(meta);
         dialog.setOnCancelListener(d->{if(webInboxAllowed4369(account))openWebLeads4369();});
         Runnable check=new Runnable(){public void run(){if(!dialog.isShowing())return;if(!webInboxAllowed4369(account))dialog.dismiss();else cloudHandler48.postDelayed(this,3000);}};
-        dialog.setOnDismissListener(d->{cloudHandler48.removeCallbacks(check);if(webInboxDialog43610==dialog)webInboxDialog43610=null;});webOpenDialog4371(dialog,panel,false);cloudHandler48.postDelayed(check,3000);if(quick[0]!=null&&!test&&dialog.isShowing()&&webInboxAllowed4369(account))quick[0].performClick();
+        dialog.setOnDismissListener(d->{cloudHandler48.removeCallbacks(check);if(webInboxDialog43610==dialog)webInboxDialog43610=null;});webOpenDialog4371(dialog,panel,false);cloudHandler48.postDelayed(check,3000);
+        if(pending&&!test&&data!=null&&dialog.isShowing()&&lead.optLong("viewed_at",0)==0)webMarkViewed4387(account,lead.optString("request_id"),dialog,0);
+        if(quick[0]!=null&&!test&&dialog.isShowing()&&webInboxAllowed4369(account))quick[0].performClick();
     }
     private void webInboxCard4375(LinearLayout parent,String account,JSONObject lead,String stamp){webListCard4376(parent,account,lead,stamp,false);}
     // 4.38.5: display only real customer input; current public form sends device/service as fixed other.
