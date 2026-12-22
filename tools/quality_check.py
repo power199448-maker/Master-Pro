@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 243" in config and "versionName '4.38.2'" in config
+assert "versionCode 244" in config and "versionName '4.38.3'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -639,34 +639,24 @@ for field in ('name','phone','address','source','type','date','device','problem'
     assert 'customFields.put("'+field+'"' in main
 print('Magic Custom Form: account-scoped layout, original controls, role guard, hidden fields and reset checked.')
 
-# Magic Web Connect: bounded synthetic-only test; no credentials / order writes.
+# Inbox-only authorization and retained encrypted key.
 assert a.get(ns + "networkSecurityConfig") == "@xml/magic_web_demo_network"
 net=ET.parse(app/"src/main/res/xml/magic_web_demo_network.xml").getroot()
-assert net.find("base-config").get("cleartextTrafficPermitted")=="false"
-domains=net.findall("domain-config")
-assert len(domains)==0
-web=(app/"src/main/java/com/masterpro/app/MagicWebConnect4360.java").read_text()
-assert "setInstanceFollowRedirects(false)" in web and "setConnectTimeout(8000)" in web and "4096" in web
-assert "Firebase" not in web.replace("No Firebase","") and "getIdToken" not in web
-section=main.split("private boolean webConnectAllowed4360()",1)[1].split("private void settings()",1)[0]
-assert "cloudOwner48&&cloudAllowed48&&localReady48&&!blocked36" in section and "current493(account,epoch)" in section
-assert "MagicWebConnect4360.request(op,id,http)" in section and "orders.put(" not in section and "save()" not in section
-print("Magic Web Connect checks passed: owner guard, isolated demo host, no order writes, bounded request.")
-
-# Website credentials: isolated encrypted storage and post-show connection.
-web = main.split('private void openControl4363()',1)[1].split('private void openLive4361()',1)[0]
-vault = (app / 'src/main/java/com/masterpro/app/MagicWebKey4365.java').read_text()
+assert net.find("base-config").get("cleartextTrafficPermitted")=="false" and not net.findall("domain-config")
+vault=(app/'src/main/java/com/masterpro/app/MagicWebKey4365.java').read_text()
 assert 'AndroidKeyStore' in vault and 'AES/GCM/NoPadding' in vault and 'getNoBackupFilesDir()' in vault
-assert 'MagicWebKey4365.load(this,account)' in web and 'MagicWebKey4365.save(this,account,token)' in web
-assert web.index('if(fields==null||values==null)') < web.index('MagicWebKey4365.save')
-assert 'd.show();if(!key.getText().toString().isEmpty())' in web and '.post(read)' in web and 'X-MasterPro-Key' in web
-assert 'account.equals(uid48)' in web and 'current493(account,epoch)' not in web
-assert 'webConnectAllowed4360()' in web and 'footer.setVisibility(View.GONE)' in web
+web=main.split('private void connectWebInbox4383(',1)[1].split('private void settings()',1)[0]
+assert 'MagicWebLeads4369.request(token,webQuery4369("health"))' in web
+assert web.index('response.optInt("api_version",-1)!=1') < web.index('MagicWebKey4365.save') < web.index('onConnected.run()')
+assert 'current493(account,epoch)' in web and 'webInboxAllowed4369(account)' in web and 'FLAG_SECURE' in web
+assert 'connectWebInbox4383(account,()->openWebLeads4369(focus,focusTest))' in main
 assert 'createConfirmDeviceCredentialIntent' in main and 'requestCode==94365' in main
-print('Magic Web Auto Connect structural checks passed.')
+assert 'Управление сайтом' not in main and 'openControl4363' not in main and 'web-control.php' not in main
+assert 'openLive4361' not in main and 'openWebConnect4360' not in main
+print('Magic Inbox Only: read-only authentication, encrypted storage, owner scope, resume focused lead, obsolete editor removed.')
 
 # Web inbox: source of truth is the committed owner document, not a local draft.
-web_inbox=main.split('// Stage 4: inbox.',1)[1].split('// Magic Web Connect DEMO:',1)[0]
+web_inbox=main.split('// Stage 4: inbox.',1)[1].split('// Website inbox: authenticated owner scope.',1)[0]
 assert 'get(Source.SERVER)' in web_inbox and '!snap.getMetadata().hasPendingWrites()' in web_inbox
 assert 'MagicWebLeads4369.matches(o,id,test)' in web_inbox and 'webAckKey4369' in web_inbox
 assert 'webClaim4369' in main and 'webTest4369?"test_claim":"claim"' in main

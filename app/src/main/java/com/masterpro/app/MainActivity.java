@@ -5934,7 +5934,7 @@ public class MainActivity extends Activity {
     
     private File dailyExport;
     private String settings39 = "";
-    private void openSettings39(String name) { if(name.equals("Управление сайтом")){openControl4363();return;} if(name.equals("Заявки с сайта")||name.equals("Magic Web Connect")){openWebLeads4369();return;} if(name.equals("Magic Drop")){openDrop4320();return;} if(name.equals("Перенос на другой телефон")){openPhoneTransfer4348();return;} if(name.equals(settings39))return;
+    private void openSettings39(String name) { if(name.equals("Заявки с сайта")){openWebLeads4369();return;} if(name.equals("Magic Drop")){openDrop4320();return;} if(name.equals("Перенос на другой телефон")){openPhoneTransfer4348();return;} if(name.equals(settings39))return;
         if(name.equals("Резервное копирование")&&!can48("backupExport")&&!can48("backupImport")){toast("Резервное копирование запрещено лицензией");return;}
         if(name.equals("Корзина")&&!can48("ordersDelete")){toast("Корзина закрыта владельцем");return;}
         if(name.equals("Корзина"))trashClientTab4172=false;
@@ -7634,7 +7634,7 @@ public class MainActivity extends Activity {
     private void webRequest4369(String account,JSONObject body,WebResult4369 callback){
         if(!webInboxAllowed4369(account)){callback.done(null,"Нет доступа владельца");return;}
         String key=MagicWebKey4365.load(this,account);
-        if(key.isEmpty()){callback.done(null,"Сначала подключи Управление сайтом");return;}
+        if(key.isEmpty()){callback.done(null,"Сначала подключи заявки с сайта");return;}
         new Thread(()->{JSONObject result=null;String error="";try{result=MagicWebLeads4369.request(key,body);}catch(Exception e){String msg=e.getMessage();error=msg!=null&&msg.matches("HTTP [0-9]{3}")?msg:"Нет связи с сервером";}final JSONObject r=result;final String err=error;runOnUiThread(()->{if(webInboxAllowed4369(account))callback.done(r,err);else callback.done(null,"Доступ изменился");});},"web-inbox-4369").start();
     }
     private String webService4369(String value){switch(value){case "repair-pc":return "Ремонт компьютера";case "repair-laptop":return "Ремонт ноутбука";case "1":return "Диагностика компьютера или ноутбука";case "22":return "Выезд мастера по Симферополю";case "23":return "Выезд и диагностика при отказе от ремонта";case "2":return "Установка Windows 10/11 с драйверами";case "5":return "Удаление вирусов и вредоносных программ";case "8":return "Восстановление загрузки Windows без переустановки";case "9":return "Установка и настройка программ";case "15":return "Обновление и настройка BIOS/UEFI";case "16":return "Оптимизация и ускорение компьютера или ноутбука";case "3":return "Чистка компьютера с заменой термопасты";case "4":return "Чистка ноутбука с разборкой и заменой термопасты";case "6":return "Установка или замена SSD / HDD";case "7":return "Установка или увеличение оперативной памяти";case "11":return "Сборка компьютера из комплектующих";case "17":return "Замена матрицы ноутбука";case "18":return "Замена клавиатуры ноутбука";case "19":return "Замена блока питания компьютера";case "21":return "Замена аккумулятора ноутбука";case "10":return "Настройка роутера, Wi-Fi и интернета";case "12":return "Удалённая компьютерная помощь";case "13":return "Настройка и подключение принтеров, сканеров и МФУ";case "14":return "Восстановление данных с HDD, SSD и флешек";case "20":return "Резервное копирование и перенос данных";case "other":return "Другая услуга";default:return "Другая услуга";}}
@@ -7847,7 +7847,7 @@ public class MainActivity extends Activity {
     }
     private void openWebLeads4369(String focus,boolean focusTest){
         final String account=uid48;if(!webInboxAllowed4369(account)){toast("Доступно владельцу");return;}
-        if(MagicWebKey4365.load(this,account).isEmpty()){dialog4().setTitle("Подключение сайта").setMessage("Сначала подключи панель управления сайтом существующим ключом.").setNegativeButton("Закрыть",null).setPositiveButton("Подключить",(d,w)->openControl4363()).show();return;}
+        if(MagicWebKey4365.load(this,account).isEmpty()){connectWebInbox4383(account,()->openWebLeads4369(focus,focusTest));return;}
         if(webInboxDialog43610!=null&&webInboxDialog43610.isShowing())webInboxDialog43610.dismiss();
         if(!focus.isEmpty()){
             final Dialog wait=new HapticDialog4231(this);webInboxDialog43610=wait;LinearLayout p=webPanel4371(true);TextView status=muted("Загрузка обращения…",14);p.addView(status);p.addView(webSmallAction4371("К списку",()->{wait.dismiss();openWebLeads4369();}));wait.setOnDismissListener(d->{if(webInboxDialog43610==wait)webInboxDialog43610=null;});webOpenDialog4371(wait,p,true);
@@ -7857,7 +7857,7 @@ public class MainActivity extends Activity {
         final String[] mode={"inbox"},filter={"all"},month={""};final int[] offset={0};final boolean[] busy={false};final String[] last={""};Runnable[] load={null};
         TextView refreshIcon=webSmallAction4371("⟳",()->{if(!busy[0]){last[0]="";load[0].run();}});refreshIcon.setContentDescription("Обновить заявки");refreshIcon.setTextSize(studioText423(20));head.addView(refreshIcon,new LinearLayout.LayoutParams(0,dp(44),1));panel.addView(head);
         LinearLayout hero=horizontal();hero.setGravity(Gravity.CENTER_VERTICAL);hero.setPadding(dp(4),0,dp(4),dp(5));
-        LinearLayout identity=vertical();identity.addView(compactText437("master-pro-82.ru",12,true));TextView domain=compactMuted437("Проверка связи…",10),count=compactMuted437("—",11);identity.addView(domain);hero.addView(identity,new LinearLayout.LayoutParams(0,-2,1));hero.addView(count);panel.addView(hero);
+        LinearLayout identity=vertical();identity.addView(compactText437("master-pro-82.ru",12,true));TextView domain=compactMuted437("Проверка связи…",10),count=compactMuted437("—",11);identity.addView(domain);hero.addView(identity,new LinearLayout.LayoutParams(0,-2,1));hero.addView(count);TextView options=webSmallAction4371("⋮",()->{if(!webInboxAllowed4369(account))return;dialog4().setTitle("Настройки заявок").setItems(new String[]{"Ключ доступа · просмотреть / скопировать","Ввести другой ключ","Приём заявок с сайта"},(d,i)->{if(!webInboxAllowed4369(account))return;if(i==0)revealWebKey4365(account,accessEpoch493);else if(i==1)connectWebInbox4383(account,()->{if(dialog.isShowing())dialog.dismiss();openWebLeads4369();});else openWebIntake4370();}).show();});options.setContentDescription("Настройки заявок");hero.addView(options,new LinearLayout.LayoutParams(dp(44),dp(44)));panel.addView(hero);
         LinearLayout tabs=financeSegmentRow4379();String[] names={"Входящие","История","Статистика"},modes={"inbox","history","stats"};TextView[] tv=new TextView[3];
         LinearLayout tools=horizontal();TextView period=compactFilterText4342("Все месяцы ▾",false),filterButton=compactFilterText4342("Все статусы ▾",false);tools.addView(period,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams filterLp=new LinearLayout.LayoutParams(0,-2,1);filterLp.leftMargin=dp(4);tools.addView(filterButton,filterLp);
         LinearLayout statsPeriod=vertical(),statsPeriodRow=horizontal();statsPeriodRow.setGravity(Gravity.CENTER_VERTICAL);statsPeriod.addView(statsPeriodRow);statsPeriod.setPadding(0,dp(1),0,dp(1));statsPeriod.setVisibility(View.GONE);
@@ -7923,7 +7923,7 @@ public class MainActivity extends Activity {
         int count=orders.length();for(int step=0;step<count;step++){int i=Math.floorMod(webAckCursor4369++,count);JSONObject o=orders.optJSONObject(i);if(o==null)continue;String id=o.optString("webLeadId4369");if(!id.matches("[a-f0-9]{32}"))continue;boolean test=o.optBoolean("webLeadTest4369");String oid=MagicWebLeads4369.orderId(id,test);if(!oid.equals(o.optString("cloudId49"))||prefs().getBoolean(webAckKey4369(oid),false)||pendingCloud491.containsKey("o:"+oid))continue;webAcknowledge4369(account,id,test,(r,e)->{});break;}
     }
 
-    // Magic Web Connect DEMO: no real order, customer record, Firebase writes or token.
+    // Website inbox: authenticated owner scope.
     private boolean webConnectAllowed4360(){
         return cloudOwner48&&cloudAllowed48&&localReady48&&!blocked36&&!uid48.isEmpty()&&auth48!=null&&auth48.getCurrentUser()!=null&&uid48.equals(auth48.getCurrentUser().getUid())&&!isFinishing()&&!isDestroyed();
     }
@@ -7933,7 +7933,7 @@ public class MainActivity extends Activity {
         if(!webConnectAllowed4360()||!current493(account,epoch))return;
         android.app.KeyguardManager km=(android.app.KeyguardManager)getSystemService(KEYGUARD_SERVICE);
         if(km==null||!km.isDeviceSecure()){toast("Установи PIN или пароль экрана для просмотра ключа");return;}
-        Intent intent=km.createConfirmDeviceCredentialIntent("Ключ управления сайтом","Подтверди личность владельца");
+        Intent intent=km.createConfirmDeviceCredentialIntent("Ключ доступа к заявкам","Подтверди личность владельца");
         if(intent==null)return;
         webRevealAccount4365=account;webRevealEpoch4365=epoch;
         try{startActivityForResult(intent,94365);}catch(Exception e){webRevealAccount4365="";toast("Не удалось подтвердить личность");}
@@ -7943,7 +7943,7 @@ public class MainActivity extends Activity {
         if(result!=RESULT_OK||!webConnectAllowed4360()||!current493(account,webRevealEpoch4365))return;
         final int revealEpoch=webRevealEpoch4365;String token=MagicWebKey4365.load(this,account);if(token.isEmpty()){toast("Ключ ещё не сохранён");return;}
         AlertDialog reveal=dialog4().setTitle("Сохранённый ключ").setMessage(token+"\n\nСохрани отдельно в менеджере паролей.").setNegativeButton("Закрыть",null).setPositiveButton("Копировать",(d,w)->{if(!webConnectAllowed4360()||!current493(account,revealEpoch))return;android.content.ClipData clip=android.content.ClipData.newPlainText("Ключ сайта",token);if(android.os.Build.VERSION.SDK_INT>=33){android.os.PersistableBundle extras=new android.os.PersistableBundle();extras.putBoolean("android.content.extra.IS_SENSITIVE",true);clip.getDescription().setExtras(extras);}((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(clip);toast("Ключ скопирован");}).create();
-        reveal.show();if(reveal.getWindow()!=null)reveal.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        reveal.show();if(reveal.getWindow()!=null)reveal.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
     }
     private void openWebIntake4370(){
         final String account=uid48;if(!webInboxAllowed4369(account))return;
@@ -7964,109 +7964,36 @@ public class MainActivity extends Activity {
         save[0]=button("Сохранить настройки приёма",()->{if(busy[0]||revision[0]<0||!webInboxAllowed4369(account))return;boolean on=enabled.isChecked();String name=operator.getText().toString().trim(),details=contact.getText().toString().trim();if(on&&(name.isEmpty()||details.isEmpty()||!reviewed.isChecked())){status.setText("Заполни сведения об операторе и подтверди проверку документов");return;}Runnable send=()->{if(!dlg.isShowing()||!webInboxAllowed4369(account)||busy[0])return;try{JSONObject q=webQuery4369("intake_update").put("revision",revision[0]).put("enabled",on).put("operator",name).put("contact",details).put("reviewed",reviewed.isChecked());busy[0]=true;lock.run();status.setText("Сохранение…");webRequest4369(account,q,apply);}catch(Exception ex){busy[0]=false;lock.run();status.setText("Ошибка настройки");}};if(on)dialog4().setTitle("Включить онлайн-запись?").setMessage("После сохранения клиенты смогут отправлять реальные заявки.").setNegativeButton("Отмена",null).setPositiveButton("Включить",(d,w)->send.run()).show();else send.run();});panel.addView(save[0]);
         lock.run();dlg.show();webRequest4369(account,webQuery4369("intake_read"),apply);
     }
-    private void openControl4363(){
-        if(!webConnectAllowed4360())return;
-        final String account=uid48;
-        LinearLayout p=vertical();p.setBackgroundColor(BG);p.setPadding(dp(12),dp(8),dp(12),dp(8));LinearLayout c=card(p);
-        c.addView(text("master-pro-82.ru",17,true));c.addView(muted("HTTPS · Только владелец",12));
-        LinearLayout keyBox=vertical();c.addView(keyBox);
-        EditText key=field(keyBox,"Ключ управления (64 символа)",MagicWebKey4365.load(this,account));key.setSingleLine(true);key.setInputType(129);key.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);key.setSaveEnabled(false);
-        TextView status=muted("Подключите защищённый API",13);c.addView(status);
-        LinearLayout nav=horizontal();p.addView(nav);nav.setVisibility(View.GONE);
-        LinearLayout rows=vertical();p.addView(rows);ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(p);
-        LinearLayout root=vertical();root.setBackgroundColor(BG);LinearLayout top=horizontal();top.setPadding(dp(12),dp(8),dp(12),dp(4));root.addView(top);
-        TextView heading=text("Управление сайтом",21,true);top.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
-        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));LinearLayout footer=vertical();footer.setPadding(dp(12),dp(4),dp(12),dp(8));root.addView(footer);footer.setVisibility(View.GONE);
-        AlertDialog d=dialog4().setView(root).create();Button close=secondary("Закрыть",d::dismiss);top.addView(close,new LinearLayout.LayoutParams(dp(100),dp(44)));
-        final int[] section={0};LinearLayout[] pages={null,null};Button[] tabs={null,null};
-        Runnable switchPage=()->{for(int i=0;i<2;i++){if(pages[i]!=null)pages[i].setVisibility(section[0]==i?View.VISIBLE:View.GONE);if(tabs[i]!=null){tabs[i].setBackground(shape(section[0]==i?studioPrimary4317():studioSecondary423(),MagicDesign.BUTTON_RADIUS));tabs[i].setTextColor(section[0]==i?WHITE:BLUE);}}};
-        for(int i=0;i<2;i++){final int index=i;tabs[i]=secondary(i==0?"Контакты":"Услуги и цены",()->{section[0]=index;switchPage.run();scroll.smoothScrollTo(0,0);});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(44),1);lp.setMargins(dp(3),dp(3),dp(3),dp(3));nav.addView(tabs[i],lp);}
-        boolean[] busy={false}; Button[] connect={null};JSONObject[] state={null};java.util.Map<String,EditText> edits=new java.util.LinkedHashMap<>();
-        java.util.function.BooleanSupplier alive=()->d.isShowing()&&webConnectAllowed4360()&&account.equals(uid48);
-        java.util.function.Consumer<JSONObject> send=q->{if(!alive.getAsBoolean()){status.setText("Доступ владельца не подтверждён");return;}if(busy[0])return;String token=key.getText().toString().trim();if(!token.matches("[a-f0-9]{64}")){key.setError("64 шестнадцатеричных символа");return;}busy[0]=true;footer.setVisibility(View.GONE);key.setEnabled(false);connect[0].setEnabled(false);status.setText("Запрос к серверу…");new Thread(()->{JSONObject result=null;String error="Связь не подтверждена";try{javax.net.ssl.HttpsURLConnection h=(javax.net.ssl.HttpsURLConnection)new java.net.URL("https://master-pro-82.ru/web-control.php").openConnection();try{h.setInstanceFollowRedirects(false);h.setConnectTimeout(10000);h.setReadTimeout(10000);h.setRequestMethod("POST");h.setDoOutput(true);h.setRequestProperty("X-MasterPro-Key",token);h.setRequestProperty("Content-Type","application/json");try(java.io.OutputStream os=h.getOutputStream()){os.write(q.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));}int code=h.getResponseCode();if(code==200){try(java.io.InputStream in=h.getInputStream()){java.io.ByteArrayOutputStream buf=new java.io.ByteArrayOutputStream();byte[] chunk=new byte[4096];int n;while((n=in.read(chunk))!=-1){if(buf.size()+n>262144)throw new java.io.IOException();buf.write(chunk,0,n);}result=new JSONObject(new String(buf.toByteArray(),java.nio.charset.StandardCharsets.UTF_8));}}else error=code==401?"Ключ отклонён сервером (401)":code==403?"Сервер требует HTTPS (403)":code==503?"Хранилище сайта недоступно (503)":"Сервер: "+code;}finally{h.disconnect();}}catch(Exception ignored){}final JSONObject data=result;final String msg=error;runOnUiThread(()->{busy[0]=false;if(!alive.getAsBoolean()){if(d.isShowing())d.dismiss();return;}key.setEnabled(true);connect[0].setEnabled(true);if(data==null){status.setTextColor(DARK);status.setText(msg);if(state[0]!=null)footer.setVisibility(View.VISIBLE);keyBox.setVisibility(View.VISIBLE);connect[0].setVisibility(View.VISIBLE);return;}JSONObject fields=data.optJSONObject("fields"),values=data.optJSONObject("values");if(fields==null||values==null){status.setText("Некорректный ответ API");if(state[0]!=null)footer.setVisibility(View.VISIBLE);return;}state[0]=data;rows.removeAllViews();edits.clear();boolean stored=MagicWebKey4365.save(this,account,token);keyBox.setVisibility(stored?View.GONE:View.VISIBLE);connect[0].setVisibility(stored?View.GONE:View.VISIBLE);LinearLayout general=card(rows),prices=vertical();rows.addView(prices);pages[0]=general;pages[1]=prices;general.addView(text("Основная информация",17,true));prices.addView(text("Каталог услуг",17,true));java.util.Iterator<String> it=fields.keys();while(it.hasNext()){String k=it.next();JSONObject f=fields.optJSONObject(k);if(f==null)continue;boolean price=k.startsWith("service-price-");EditText e;if(price){LinearLayout tile=card(prices);LinearLayout line=horizontal();tile.addView(line);TextView label=text(f.optString("label"),13,true);line.addView(label,new LinearLayout.LayoutParams(0,-2,1));e=new EditText(this);e.setTextSize(14);e.setText(values.optString(k));styleInput(e);LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(dp(118),-2);ep.setMargins(dp(8),0,0,0);line.addView(e,ep);}else e=field(general,f.optString("label"),values.optString(k));e.setSingleLine(true);edits.put(k,e);}status.setText((stored?"Сайт подключён":"Сайт подключён · ключ не сохранён")+" · версия "+data.optInt("revision"));status.setTextColor(GREEN);nav.setVisibility(View.VISIBLE);footer.setVisibility(View.VISIBLE);switchPage.run();});},"MagicWebControl").start();};
-        Runnable read=()->{try{send.accept(new JSONObject().put("op","read"));}catch(Exception ignored){status.setText("Не удалось начать запрос");}};
-        connect[0]=button("Подключить",read);c.addView(connect[0]);
-        c.addView(secondary("Приём заявок с сайта",()->{if(!alive.getAsBoolean()||busy[0]||state[0]==null)return;openWebIntake4370();}));
-        c.addView(secondary("Ключ управления",()->{if(!alive.getAsBoolean()||busy[0])return;dialog4().setTitle("Ключ управления").setItems(new String[]{"Просмотреть / скопировать","Ввести другой ключ"},(x,i)->{if(!alive.getAsBoolean())return;if(i==0)revealWebKey4365(account,accessEpoch493);else{keyBox.setVisibility(View.VISIBLE);connect[0].setVisibility(View.VISIBLE);key.setText("");state[0]=null;rows.removeAllViews();edits.clear();nav.setVisibility(View.GONE);footer.setVisibility(View.GONE);status.setText("Введите новый ключ");}}).show();}));
-        footer.addView(button("Сохранить и опубликовать",()->{if(state[0]==null||busy[0])return;dialog4().setTitle("Опубликовать изменения?").setNegativeButton("Отмена",null).setPositiveButton("Опубликовать",(z,b)->{try{JSONObject v=new JSONObject();for(java.util.Map.Entry<String,EditText> e:edits.entrySet())v.put(e.getKey(),e.getValue().getText().toString().trim());send.accept(new JSONObject().put("op","save").put("revision",state[0].optInt("revision")).put("values",v));}catch(Exception ignored){}}).show();}));
-        footer.addView(secondary("История изменений",()->{if(state[0]==null)return;JSONArray hist=state[0].optJSONArray("history");if(hist==null||hist.length()==0){toast("Нет изменений");return;}String[] labels=new String[hist.length()];for(int i=0;i<labels.length;i++){JSONObject h=hist.optJSONObject(i);labels[i]="Версия "+h.optInt("revision")+" · "+h.optString("time");}dialog4().setTitle("Восстановить версию").setItems(labels,(z,i)->dialog4().setTitle("Восстановить настройки сайта?").setNegativeButton("Отмена",null).setPositiveButton("Восстановить",(zz,b)->{try{send.accept(new JSONObject().put("op","restore").put("revision",state[0].optInt("revision")).put("restore",hist.optJSONObject(i).optInt("revision")));}catch(Exception ignored){}}).show()).show();}));d.show();if(!key.getText().toString().isEmpty())new android.os.Handler(android.os.Looper.getMainLooper()).post(read);if(d.getWindow()!=null){d.getWindow().setLayout(-1,-1);d.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);d.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);}
-    }
-    private void openLive4361(){
-        if(!webConnectAllowed4360()){toast("Доступно только владельцу");return;}
-        final String account=uid48; final int epoch=accessEpoch493;
-        LinearLayout panel=vertical();panel.setPadding(dp(12),dp(8),dp(12),dp(8));
-        LinearLayout controls=card(panel);controls.addView(muted("Только тестовые заявки · без реальных заказов",12));
-        EditText key=field(controls,"Ключ канала (один раз)",prefs().getString("live4362:master-pro-82.ru:"+account,""));key.setSingleLine(true);
-        CheckBox http=new CheckBox(this);http.setChecked(false);http.setEnabled(false);controls.addView(muted("HTTPS · master-pro-82.ru",12));
-        TextView status=muted("Подключение не выполнено",13);controls.addView(status);
-        LinearLayout rows=vertical();panel.addView(rows);ScrollView scroll=new ScrollView(this);scroll.addView(panel);
-        AlertDialog d=dialog4().setTitle("Magic Live Connect").setView(scroll).setNegativeButton("Закрыть",null).create();
-        android.os.Handler h=new android.os.Handler(android.os.Looper.getMainLooper());boolean[] busy={false},enabled={false};String[] channel={""};boolean[] useHttp={false};
-        java.util.function.BooleanSupplier alive=()->d.isShowing()&&webConnectAllowed4360()&&current493(account,epoch);
-        java.util.function.Consumer<JSONObject> send=payload->{if(!alive.getAsBoolean()||busy[0])return;busy[0]=true;final boolean plain=useHttp[0];new Thread(()->{JSONArray result=null;try{result=MagicLive4361.call(payload,plain);}catch(Exception ignored){}final JSONArray data=result;runOnUiThread(()->{busy[0]=false;if(!alive.getAsBoolean())return;if(data==null){status.setText("Связь не подтверждена · повтор через 4 сек.");return;}if(!"list".equals(payload.optString("op")))return;rows.removeAllViews();int count=0;for(int n=0;n<data.length();n++){JSONObject r=data.optJSONObject(n);if(r==null)continue;String id=r.optString("id"),state=r.optString("state"),label=MagicWebConnect4360.serviceLabel(r.optString("service"));if(label.isEmpty()||MagicWebConnect4360.normalize(id).isEmpty())continue;LinearLayout c=card(rows);c.addView(text(label,15,true));c.addView(muted("Тестовый клиент · Сайт · "+("new".equals(state)?"Новая":"accepted".equals(state)?"Принята":"rejected".equals(state)?"Отклонена":"Назначена")+" · "+r.optString("slot"),12));if("new".equals(state)){count++;for(String[] a:new String[][]{{"Принять","accept",""},{"Отклонить","reject",""},{"Назначить тестовому мастеру 1","assign","demo-1"},{"Назначить тестовому мастеру 2","assign","demo-2"}}){c.addView(secondary(a[0],()->{try{JSONObject q=new JSONObject();q.put("op",a[1]);q.put("channel",channel[0]);q.put("id",id);if(!a[2].isEmpty())q.put("slot",a[2]);if(liveSend4361!=null)liveSend4361.accept(q);}catch(Exception ignored){}}));}}JSONArray journal=r.optJSONArray("journal");if(journal!=null)c.addView(muted("Журнал: "+journal.length()+" событий",12));}status.setText("Новых заявок: "+count+" · связь активна");});},"MagicLive4361").start();};
-        liveSend4361=send;
-        Runnable poll=new Runnable(){public void run(){if(!alive.getAsBoolean())return;if(enabled[0]&&!busy[0])try{JSONObject q=new JSONObject();q.put("op","list");q.put("channel",channel[0]);send.accept(q);}catch(Exception ignored){}h.postDelayed(this,4000);}};
-        controls.addView(button("Подключить тестовый канал",()->{String k=MagicWebConnect4360.normalize(key.getText().toString());if(k.isEmpty()){key.setError("32 символа");return;}channel[0]=k;useHttp[0]=http.isChecked();prefs().edit().putString("live4362:master-pro-82.ru:"+account,k).apply();enabled[0]=true;key.setEnabled(false);http.setEnabled(false);status.setText("Подключение…");}));
-        controls.addView(secondary("Прежняя ручная проверка",()->{d.dismiss();openWebConnect4360();}));d.setOnDismissListener(x->{h.removeCallbacks(poll);liveSend4361=null;});d.show();h.post(poll);
-    }
-    private java.util.function.Consumer<JSONObject> liveSend4361;
-    private void openWebConnect4360(){
-        if(!webConnectAllowed4360()){toast("Доступно только владельцу");return;}
-        final String account=uid48;final int epoch=accessEpoch493;
+    // Connect only the inbox; verify the existing owner key via its read-only health API.
+    private void connectWebInbox4383(String account,Runnable onConnected){
+        if(!webInboxAllowed4369(account))return;
+        final int epoch=accessEpoch493;
         LinearLayout panel=vertical();panel.setPadding(dp(16),dp(10),dp(16),dp(12));
-        LinearLayout info=card(panel);info.addView(text("Проверка связи с сайтом",17,true));
-        info.addView(muted("1. Создай тест на сайте.\n2. Скопируй код и вставь сюда.\n3. Получи заявку, затем подтверди её.\n4. Проверь статус на сайте.",13));
-        info.addView(muted("Ни реальные заказы, ни клиенты, ни финансы не изменяются.",12));
-        LinearLayout controls=card(panel);EditText code=field(controls,"Код теста","");code.setSingleLine(true);code.setHint("32 символа из сайта");code.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);code.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(80)});
-        code.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-        CheckBox httpMode=new CheckBox(this);httpMode.setChecked(false);httpMode.setEnabled(false);controls.addView(muted("HTTPS · master-pro-82.ru",12));
-        TextView status=muted("Ожидание кода теста",13);controls.addView(status);
-        LinearLayout preview=card(panel);preview.addView(text("Тестовая заявка · Сайт",16,true));preview.addView(muted("Клиент: Тестовый клиент",13));TextView stages=muted("",13);preview.addView(stages);preview.setVisibility(View.GONE);
-        android.widget.ScrollView scroll=new android.widget.ScrollView(this);scroll.addView(panel);
-        AlertDialog d=dialog4().setTitle("Magic Web Connect").setView(scroll).setNegativeButton("Закрыть",null).create();
-        Button[] receive={null},confirm={null};final boolean[] busy={false};final String[] received={""};
-        java.util.function.BooleanSupplier live=()->d.isShowing()&&webConnectAllowed4360()&&current493(account,epoch);
-        Runnable clear=()->{received[0]="";preview.setVisibility(View.GONE);if(confirm[0]!=null)confirm[0].setEnabled(false);status.setText("Ожидание получения заявки");};
-        code.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence a,int st,int count,int after){}public void onTextChanged(CharSequence a,int st,int before,int count){if(!busy[0])clear.run();}public void afterTextChanged(android.text.Editable e){}});
-        httpMode.setOnCheckedChangeListener((v,checked)->{if(!busy[0])clear.run();});
-        java.util.function.Consumer<String> send=op->{
-            if(!live.getAsBoolean()||busy[0])return;
-            final String id=MagicWebConnect4360.normalize(code.getText().toString());
-            if(id.isEmpty()){code.setError("Нужен код из 32 шестнадцатеричных символов");return;}
-            if(op.equals("confirm")&&!id.equals(received[0])){toast("Сначала получи заявку");return;}
-            final boolean http=httpMode.isChecked();
-            busy[0]=true;code.setEnabled(false);httpMode.setEnabled(false);receive[0].setEnabled(false);confirm[0].setEnabled(false);
-            status.setText((http?"HTTP · тест без шифрования":"HTTPS")+" · Запрос к REG.RU…");
+        panel.addView(muted("Введите существующий ключ доступа к заявкам с master-pro-82.ru. Ключ сохраняется только на этом устройстве.",13));
+        EditText key=field(panel,"Ключ доступа (64 символа)","");key.setSingleLine(true);key.setInputType(129);key.setSaveEnabled(false);key.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);key.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(64)});
+        TextView status=muted("",12);panel.addView(status);
+        AlertDialog d=dialog4().setTitle("Подключение заявок с сайта").setView(panel).setNegativeButton("Отмена",null).setPositiveButton("Подключить",null).create();
+        d.show();if(d.getWindow()!=null)d.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        Button submit=d.getButton(AlertDialog.BUTTON_POSITIVE);
+        submit.setOnClickListener(v->{
+            if(!webInboxAllowed4369(account)||!current493(account,epoch)){d.dismiss();return;}
+            String token=key.getText().toString().trim();if(!token.matches("[a-f0-9]{64}")){key.setError("Введите 64 шестнадцатеричных символа");return;}
+            submit.setEnabled(false);key.setEnabled(false);status.setText("Проверка ключа…");
             new Thread(()->{
-                String message;String nextStage="",detail="";boolean valid=false;
-                try{
-                    MagicWebConnect4360.Reply reply=MagicWebConnect4360.request(op,id,http);
-                    JSONObject j=new JSONObject(reply.body);
-                    if(reply.status!=200||!"ok".equals(j.optString("status"))){
-                        String err=j.optString("code");
-                        if("not_found".equals(err))message="Тест не найден или срок действия истёк.";
-                        else if("receive_first".equals(err))message="Сначала получи заявку.";
-                        else if("store_unavailable".equals(err))message="Серверу недоступно тестовое хранилище.";
-                        else message="Сервер не подтвердил запрос (HTTP "+reply.status+").";
-                    }else{
-                        String stage=j.optString("stage"),receipt=j.optString("receipt"),service=MagicWebConnect4360.serviceLabel(j.optString("service_id"));long created=j.optLong("created_at",0),expiry=j.optLong("expires_at",0),got=j.optLong("received_at",0),done=j.optLong("confirmed_at",0);
-                        if(!"demo".equals(j.optString("mode"))||!id.equals(j.optString("request_id"))||!"website_demo".equals(j.optString("source"))||service.isEmpty()||!receipt.matches("DEMO-[0-9A-F]{12}")||created<=0||expiry-created!=86400||got<created||!("received".equals(stage)||"confirmed".equals(stage))||("confirmed".equals(stage)&&done<got)||("received".equals(stage)&&!j.isNull("confirmed_at"))||("confirm".equals(op)&&!"confirmed".equals(stage)))throw new IOException("Invalid response");
-                        valid=true;nextStage=stage;detail="Услуга: "+service+"\nКод: "+receipt+"\n✓ Сервер сохранил тест\n✓ Приложение получило тест\n"+("confirmed".equals(stage)?"✓ Сервер подтвердил приём":"○ Ожидается подтверждение");
-                        message="confirmed".equals(stage)?"Тест подтверждён сервером. Проверь статус на сайте.":"Тест получен с сервера. Нажми «Подтвердить получение».";
-                    }
-                }catch(Exception e){message=http?"Нет корректного ответа сервера. Проверь сайт и повтори.":"HTTPS не подтвердился. Проверь DNS и действующий SSL-сертификат сайта.";}
-                final String finalMessage=message,finalStage=nextStage,finalDetail=detail;final boolean ok=valid;
+                JSONObject result=null;String error="Не удалось проверить ключ. Проверьте соединение.";
+                try{result=MagicWebLeads4369.request(token,webQuery4369("health"));}catch(Exception ex){if("HTTP 401".equals(ex.getMessage()))error="Ключ отклонён сервером";}
+                final JSONObject response=result;final String message=error;
                 runOnUiThread(()->{
-                    busy[0]=false;if(!live.getAsBoolean()){if(d.isShowing())d.dismiss();return;}
-                    code.setEnabled(true);httpMode.setEnabled(false);receive[0].setEnabled(true);status.setText(finalMessage);
-                    if(ok){received[0]=id;preview.setVisibility(View.VISIBLE);stages.setText(finalDetail);confirm[0].setEnabled(!"confirmed".equals(finalStage));}
-                    else{received[0]="";preview.setVisibility(View.GONE);confirm[0].setEnabled(false);}
+                    if(!d.isShowing())return;
+                    if(!webInboxAllowed4369(account)||!current493(account,epoch)){d.dismiss();return;}
+                    submit.setEnabled(true);key.setEnabled(true);
+                    if(response==null||response.optInt("api_version",-1)!=1){status.setText(message);return;}
+                    if(!MagicWebKey4365.save(this,account,token)){status.setText("Не удалось безопасно сохранить ключ. Повторите попытку.");return;}
+                    key.setText("");webCountFlight43610=null;updateWebCount43610(account,response.optInt("production_pending",-1));
+                    d.dismiss();onConnected.run();
                 });
-            },"MagicWebDemo4360").start();
-        };
-        receive[0]=button("Получить тестовую заявку",()->send.accept("receive"));controls.addView(receive[0]);
-        confirm[0]=secondary("Подтвердить получение",()->send.accept("confirm"));confirm[0].setEnabled(false);controls.addView(confirm[0]);
-        d.show();
+            },"web-inbox-auth-4383").start();
+        });
     }
 
     private void settings() {
@@ -8082,7 +8009,7 @@ public class MainActivity extends Activity {
             settingsRow39(g,0,"Оформление","Тема и главный экран");
             if(customFormAllowed4359())settingsRow39(g,0,"Настройка формы заказа","Порядок и видимость полей");
             g=settingsGroup39("Управление"); settingsRow39(g,3,"Напоминания","Уведомления о заказах"); if(can48("clientsView"))settingsRow39(g,3,"Определитель клиентов","Magic Call Intelligence · только своя база"); settingsRow39(g,3,"Распознавание речи","Magic Voice Intelligence · Whisper"); if(can48("ordersDelete"))settingsRow39(g,8,"Корзина","Заказы: "+trashOrders403().size()+" · Клиенты: "+clientCount411(true)); g=settingsGroup39("Данные и безопасность"); if(can48("backupExport")||can48("backupImport"))settingsRow39(g,4,"Резервное копирование","Создание и восстановление копий"); settingsRow39(g,5,"Безопасность","Защита и сохранность данных");
-            if(cloudAllowed48&&localReady48&&!blocked36){g=settingsGroup39("Рабочие инструменты");settingsRow39(g,9,"Magic Drop","Обмен файлами и текстом с ПК");if(cloudOwner48){settingsRow39(g,9,"Заявки с сайта","Входящие заявки · Magic Web");settingsRow39(g,9,"Управление сайтом","Magic Web Control · цены и контакты");settingsRow39(g,9,"Перенос на другой телефон","Локальные записи, привязки и настройки");}}
+            if(cloudAllowed48&&localReady48&&!blocked36){g=settingsGroup39("Рабочие инструменты");settingsRow39(g,9,"Magic Drop","Обмен файлами и текстом с ПК");if(cloudOwner48){settingsRow39(g,9,"Заявки с сайта","Входящие заявки · Magic Web");settingsRow39(g,9,"Перенос на другой телефон","Локальные записи, привязки и настройки");}}
             g=settingsGroup39("Информация"); settingsRow39(g,7,"О приложении","Версия и информация о программе"); return;
         }
         if(settings39.startsWith("tf496/")){tfPage();return;}
