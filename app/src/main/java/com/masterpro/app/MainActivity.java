@@ -7756,7 +7756,8 @@ public class MainActivity extends Activity {
         TextView key=compactMuted437(label,12), val=compactText437(value,12,false);val.setGravity(Gravity.END);val.setSingleLine(false);
         row.addView(key,new LinearLayout.LayoutParams(0,-2,1));row.addView(val,new LinearLayout.LayoutParams(0,-2,1));parent.addView(row);
     }
-    private void webShowLead4371(String account,JSONObject lead){
+    private void webShowLead4371(String account,JSONObject lead){webShowLead4371(account,lead,"");}
+    private void webShowLead4371(String account,JSONObject lead,String quickAction){
         if(!webInboxAllowed4369(account))return;
         if(webInboxDialog43610!=null&&webInboxDialog43610.isShowing())webInboxDialog43610.dismiss();
         final Dialog dialog=new HapticDialog4231(this);webInboxDialog43610=dialog;LinearLayout panel=webPanel4371(false);
@@ -7774,18 +7775,18 @@ public class MainActivity extends Activity {
         top.addView(when,new LinearLayout.LayoutParams(0,-2,1));top.addView(webStatusChip4379(state));visit.addView(top);
         if(data!=null){
             line454(visit);
-            String address=data.optString("address").trim(),phone=data.optString("phone");
-            if(!address.isEmpty())expressInfo431(visit,new NavIcon(6,BLUE),address,16,true);
-            else if("Выезд на дом".equals(webKind4371(data)))expressInfo431(visit,new NavIcon(6,BLUE),"Адрес не указан",13,false);
-            expressInfo431(visit,new NavIcon(2,BLUE),MagicExpress431.present(data.optString("name"),"Клиент не указан"),13,false);
-            TextView number=(TextView)expressInfo431(visit,new NavIcon(5,BLUE),phone.trim().isEmpty()?"Телефон не указан":prettyPhone4(phone),14,true).getChildAt(1);number.setTextColor(phone.trim().isEmpty()?MUTED:link456());
+            String phone=webValue4385(data,"phone");
+            expressInfo431(visit,new NavIcon(6,BLUE),"Адрес: "+webPresent4385(webValue4385(data,"address")),16,true);
+            expressInfo431(visit,new HomeIcon393(9,BLUE),"Устройство: "+webDeviceLabel4385(data),13,false);
+            expressInfo431(visit,new NavIcon(2,BLUE),webPresent4385(webValue4385(data,"name")),13,false);
+            TextView number=(TextView)expressInfo431(visit,new NavIcon(5,BLUE),phone.trim().isEmpty()?"Клиент не указал":prettyPhone4(phone),14,true).getChildAt(1);number.setTextColor(phone.trim().isEmpty()?MUTED:link456());
             if(!test&&!phone.trim().isEmpty()){
                 LinearLayout contacts=horizontal();contacts.setGravity(Gravity.CENTER_VERTICAL);
                 compactDetailAction4330(contacts,"Позвонить",new NavIcon(5,WHITE),WHITE,studioPrimary4317(),()->{if(dialog.isShowing()&&webInboxAllowed4369(account))callClient(phone);});
                 compactDetailAction4330(contacts,"Копировать",new NavIcon(7,BLUE),BLUE,studioSecondary423(),()->{if(dialog.isShowing()&&webInboxAllowed4369(account))copyPhone430(phone);});visit.addView(contacts);
             }
-            line454(visit);LinearLayout service=cleanPill4318(webKind4371(data),false);businessMeta4354(service,"Вид обслуживания",new NavIcon(1,BLUE));visit.addView(service);
-            webSpace4379(visit,5);visit.addView(compactMuted437("Неисправность",11));visit.addView(compactText437(MagicExpress431.present(data.optString("problem"),"Неисправность не указана"),14,false));
+            line454(visit);LinearLayout service=cleanPill4318(webKindLabel4385(data),false);businessMeta4354(service,"Вид обслуживания",new NavIcon(1,BLUE));visit.addView(service);
+            webSpace4379(visit,5);visit.addView(compactMuted437("Неисправность",11));visit.addView(compactText437(webPresent4385(webValue4385(data,"problem")),14,false));
         }else{line454(visit);visit.addView(compactMuted437("Контактные данные удалены по сроку хранения. Служебная история сохранена.",13));}
         LinearLayout meta=card(body);compactCard4221(meta);body.removeView(meta);meta.addView(compactText437("Сведения об обращении",13,true));line454(meta);webDetailLine4378(meta,"Источник",test?"Сайт · тест":"Сайт");webDetailLine4378(meta,"Получена",webStamp4371(lead.optLong("created_at")));
         if(!pending)webDetailLine4378(meta,webState4371(state),webStamp4371(lead.optLong("updated_at")));
@@ -7795,11 +7796,14 @@ public class MainActivity extends Activity {
         TextView status=compactMuted437("",12);body.addView(status,new LinearLayout.LayoutParams(-1,-2));status.setMinHeight(0);status.setVisibility(View.GONE);status.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){status.setVisibility(s.length()==0?View.GONE:View.VISIBLE);}public void afterTextChanged(Editable e){}});final boolean[] busy={false};
         String oid;try{oid=webId4369(lead);}catch(Exception invalid){toast("Некорректная заявка");return;}final String orderId=oid;
         boolean exists=teamIndex494(oid)>=0;
+        final Button[] quick={null};
         if(pending&&data!=null){
             Button accept=button(exists?"Проверить сохранение":"Принять",()->{if(!busy[0]&&dialog.isShowing())webAccept4369(account,lead,dialog,refresh,status,busy);});
+            if("accept".equals(quickAction))quick[0]=accept;
             if(!exists&&lead.optString("claim_order_id","").isEmpty()){
                 LinearLayout actions=horizontal();actions.setGravity(Gravity.CENTER_VERTICAL);
                 Button reject=secondary("Отклонить",()->{if(!busy[0]&&webInboxAllowed4369(account))dialog4().setTitle("Отклонить заявку?").setMessage("Обращение сохранится в истории сайта. Заказ не будет создан.").setNegativeButton("Отмена",null).setPositiveButton("Отклонить",(d,w)->webReject4369(account,lead,dialog,refresh,status,busy)).show();});
+                if("reject".equals(quickAction))quick[0]=reject;
                 reject.setTextColor(RED);reject.setBackground(shape((RED&0xffffff)|(darkMode?0x30000000:0x18000000),MagicDesign.BUTTON_RADIUS));
                 LinearLayout.LayoutParams left=new LinearLayout.LayoutParams(0,dp(48),1);left.rightMargin=dp(4);left.topMargin=dp(4);left.bottomMargin=dp(4);actions.addView(reject,left);
                 LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,dp(48),1);right.leftMargin=dp(4);right.topMargin=dp(4);right.bottomMargin=dp(4);actions.addView(accept,right);body.addView(actions);
@@ -7810,24 +7814,53 @@ public class MainActivity extends Activity {
         body.addView(meta);
         dialog.setOnCancelListener(d->{if(webInboxAllowed4369(account))openWebLeads4369();});
         Runnable check=new Runnable(){public void run(){if(!dialog.isShowing())return;if(!webInboxAllowed4369(account))dialog.dismiss();else cloudHandler48.postDelayed(this,3000);}};
-        dialog.setOnDismissListener(d->{cloudHandler48.removeCallbacks(check);if(webInboxDialog43610==dialog)webInboxDialog43610=null;});webOpenDialog4371(dialog,panel,false);cloudHandler48.postDelayed(check,3000);
+        dialog.setOnDismissListener(d->{cloudHandler48.removeCallbacks(check);if(webInboxDialog43610==dialog)webInboxDialog43610=null;});webOpenDialog4371(dialog,panel,false);cloudHandler48.postDelayed(check,3000);if(quick[0]!=null&&!test&&dialog.isShowing()&&webInboxAllowed4369(account))quick[0].performClick();
     }
     private void webInboxCard4375(LinearLayout parent,String account,JSONObject lead,String stamp){webListCard4376(parent,account,lead,stamp,false);}
+    // 4.38.5: display only real customer input; current public form sends device/service as fixed other.
+    private String webValue4385(JSONObject data,String key){
+        if(data==null||data.isNull(key))return "";
+        return data.optString(key,"").trim();
+    }
+    private String webPresent4385(String value){return value.isEmpty()?"Клиент не указал":value;}
+    private String webDeviceLabel4385(JSONObject data){String v=webValue4385(data,"device");return v.isEmpty()||"other".equals(v)?"Клиент не указал":webDevice4369(v);}
+    private String webKindLabel4385(JSONObject data){String v=webValue4385(data,"visit_type");return "onsite".equals(v)||"remote".equals(v)||"agree".equals(v)?webKind4371(data):"Клиент не указал";}
     private void webListCard4376(LinearLayout parent,String account,JSONObject lead,String stamp,boolean history){
         JSONObject data=lead.optJSONObject("data");
-        LinearLayout shell=card(parent);shell.setPadding(dp(studioPad423(10)),dp(studioPad423(7)),dp(studioPad423(10)),dp(studioPad423(7)));
+        LinearLayout shell=card(parent);shell.setPadding(dp(studioPad423(10)),dp(studioPad423(8)),dp(studioPad423(10)),dp(studioPad423(8)));
         LinearLayout.LayoutParams lp=(LinearLayout.LayoutParams)shell.getLayoutParams();lp.setMargins(0,dp(3),0,dp(3));shell.setLayoutParams(lp);
-        String name=data==null?"Обращение (архив)":MagicExpress431.present(data.optString("name"),"Клиент не указан");
-        String kind=data==null?"Сайт":webKind4371(data),address=data==null?"":data.optString("address").trim();
+        String name=webPresent4385(webValue4385(data,"name")),address=webPresent4385(webValue4385(data,"address")),phone=webValue4385(data,"phone"),problem=webPresent4385(webValue4385(data,"problem"));
         LinearLayout header=horizontal();header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView time=compactMuted437((stamp.length()>13?stamp.substring(13):stamp)+" · "+kind,11);header.addView(time,new LinearLayout.LayoutParams(0,-2,1));
-        TextView chip=webStatusChip4379(lead.optString("status"));header.addView(chip);shell.addView(header);webSpace4379(shell,4);
-        if(!address.isEmpty())expressInfo431(shell,new NavIcon(6,BLUE),address,16,true);
-        else if(data!=null&&"Выезд на дом".equals(kind))expressInfo431(shell,new NavIcon(6,BLUE),"Адрес не указан",13,false);
-        String problem=data==null?"Контактные данные удалены":MagicExpress431.present(data.optString("problem"),"Неисправность не указана");
-        TextView fault=compactText437(problem,13,address.isEmpty());fault.setMaxLines(3);fault.setEllipsize(android.text.TextUtils.TruncateAt.END);shell.addView(fault);line454(shell);
-        LinearLayout client=horizontal();client.setGravity(Gravity.CENTER_VERTICAL);LinearLayout identity=vertical();expressInfo431(identity,new NavIcon(2,BLUE),name,12,false);client.addView(identity,new LinearLayout.LayoutParams(0,-2,1));TextView arrow=compactMuted437("›",18);client.addView(arrow);shell.addView(client);
-        shell.setFocusable(true);shell.setContentDescription(name+", "+chip.getText()+", "+problem+", "+address+", "+kind);shell.setOnClickListener(v->{if(webInboxAllowed4369(account))openWebLeads4369(lead.optString("request_id"),false);});feedback47(shell);
+        header.addView(compactMuted437(stamp,11),new LinearLayout.LayoutParams(0,-2,1));
+        TextView chip=webStatusChip4379(lead.optString("status"));header.addView(chip);shell.addView(header);webSpace4379(shell,5);
+        if(data==null){shell.addView(compactMuted437("Контактные данные удалены по сроку хранения",13));}
+        else{
+            expressInfo431(shell,new NavIcon(6,BLUE),"Адрес: "+address,14,true);
+            expressInfo431(shell,new HomeIcon393(9,BLUE),"Устройство: "+webDeviceLabel4385(data),12,false);
+            expressInfo431(shell,new NavIcon(1,BLUE),"Обслуживание: "+webKindLabel4385(data),12,false);
+            String requested=webValue4385(lead,"requested_date"),slot=webValue4385(data,"visit_time");
+            if(!requested.isEmpty()||!slot.isEmpty())shell.addView(compactMuted437("Визит: "+webPreferred4371(lead),11));
+            else shell.addView(compactMuted437("Визит: Клиент не указал",11));
+            webSpace4379(shell,4);shell.addView(compactMuted437("Описание проблемы",11));
+            TextView fault=compactText437(problem,13,true);fault.setSingleLine(false);shell.addView(fault);line454(shell);
+            expressInfo431(shell,new NavIcon(2,BLUE),"Имя: "+name,12,false);
+            LinearLayout contact=expressInfo431(shell,new NavIcon(5,BLUE),"Телефон: "+(phone.isEmpty()?"Клиент не указал":prettyPhone4(phone)),13,true);
+            if(!phone.isEmpty()&&!lead.optBoolean("test")){
+                ((TextView)contact.getChildAt(1)).setTextColor(link456());
+                ((TextView)contact.getChildAt(1)).setOnClickListener(v->{if(webInboxAllowed4369(account))callClient(phone);});
+                FrameLayout copy=new FrameLayout(this);copy.setBackground(shape(studioSecondary423(),10));copy.addView(new NavIcon(7,BLUE),new FrameLayout.LayoutParams(dp(19),dp(19),Gravity.CENTER));copy.setContentDescription("Копировать телефон");copy.setFocusable(true);copy.setOnClickListener(v->{if(webInboxAllowed4369(account))copyPhone430(phone);});feedback47(copy);contact.addView(copy,new LinearLayout.LayoutParams(dp(40),dp(40)));
+            }
+            if(!history&&"pending".equals(lead.optString("status"))){
+                LinearLayout actions=horizontal();actions.setGravity(Gravity.CENTER_VERTICAL);
+                if(lead.optString("claim_order_id","").isEmpty()){
+                    Button reject=secondary("Отклонить",()->{if(webInboxAllowed4369(account))openWebLeads4369(lead.optString("request_id"),false,"reject");});
+                    reject.setTextColor(RED);reject.setBackground(shape((RED&0xffffff)|(darkMode?0x30000000:0x18000000),MagicDesign.BUTTON_RADIUS));
+                    LinearLayout.LayoutParams left=new LinearLayout.LayoutParams(0,dp(48),1);left.rightMargin=dp(4);actions.addView(reject,left);
+                }
+                Button accept=button("Принять",()->{if(webInboxAllowed4369(account))openWebLeads4369(lead.optString("request_id"),false,"accept");});actions.addView(accept,new LinearLayout.LayoutParams(0,dp(48),1));shell.addView(actions);
+            }
+        }
+        shell.setFocusable(true);shell.setContentDescription(name+", "+chip.getText()+", "+problem+", "+address);shell.setOnClickListener(v->{if(webInboxAllowed4369(account))openWebLeads4369(lead.optString("request_id"),false);});feedback47(shell);
     }
     // One compact finance summary rather than a large hero, four tiles and repeated legend.
     private void webStats4377(LinearLayout rows,JSONObject counts,String month){
@@ -7867,13 +7900,14 @@ public class MainActivity extends Activity {
         TextView title=center456(inbox?"Все заявки обработаны":"Нет обращений",15,true);title.setPadding(0,dp(12),0,dp(4));empty.addView(title);
         TextView hint=center456(inbox?"Новые обращения появятся здесь":"Измените период или статус",12,false);hint.setTextColor(MUTED);empty.addView(hint);
     }
-    private void openWebLeads4369(String focus,boolean focusTest){
+    private void openWebLeads4369(String focus,boolean focusTest){openWebLeads4369(focus,focusTest,"");}
+    private void openWebLeads4369(String focus,boolean focusTest,String quickAction){
         final String account=uid48;if(!webInboxAllowed4369(account)){toast("Доступно владельцу");return;}
         if(MagicWebKey4365.load(this,account).isEmpty()){connectWebInbox4383(account,()->openWebLeads4369(focus,focusTest));return;}
         if(webInboxDialog43610!=null&&webInboxDialog43610.isShowing())webInboxDialog43610.dismiss();
         if(!focus.isEmpty()){
             final Dialog wait=new HapticDialog4231(this);webInboxDialog43610=wait;LinearLayout p=webPanel4371(true);TextView status=muted("Загрузка обращения…",14);p.addView(status);p.addView(webSmallAction4371("К списку",()->{wait.dismiss();openWebLeads4369();}));wait.setOnDismissListener(d->{if(webInboxDialog43610==wait)webInboxDialog43610=null;});webOpenDialog4371(wait,p,true);
-            try{webRequest4369(account,webQuery4369(focusTest?"test_get":"get").put("request_id",focus),(r,e)->{if(!wait.isShowing())return;JSONObject item=r==null?null:r.optJSONObject("item");if(item==null||item.optBoolean("test")!=focusTest){status.setText(e.isEmpty()?"Обращение недоступно":e);return;}wait.dismiss();webShowLead4371(account,item);});}catch(Exception e){status.setText("Ошибка запроса");}return;
+            try{webRequest4369(account,webQuery4369(focusTest?"test_get":"get").put("request_id",focus),(r,e)->{if(!wait.isShowing())return;JSONObject item=r==null?null:r.optJSONObject("item");if(item==null||item.optBoolean("test")!=focusTest){status.setText(e.isEmpty()?"Обращение недоступно":e);return;}wait.dismiss();webShowLead4371(account,item,quickAction);});}catch(Exception e){status.setText("Ошибка запроса");}return;
         }
         final Dialog dialog=new HapticDialog4231(this);webInboxDialog43610=dialog;LinearLayout panel=webPanel4371(false);LinearLayout head=horizontal();head.setGravity(Gravity.CENTER_VERTICAL);TextView back=webSmallAction4371("←",dialog::dismiss);back.setContentDescription("Назад");back.setTextSize(studioText423(24));head.addView(back,new LinearLayout.LayoutParams(dp(44),dp(48)));head.addView(text("Заявки с сайта",19,true),new LinearLayout.LayoutParams(0,-2,1));
         final String[] mode={"inbox"},filter={"all"},month={""};final int[] offset={0};final boolean[] busy={false};final String[] last={""};Runnable[] load={null};
