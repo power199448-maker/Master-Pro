@@ -2727,7 +2727,7 @@ public class MainActivity extends Activity {
     }
     private void dashboard() {
         recentDay392=formatDate(new Date(),"dd.MM.yyyy"); dailyAverage476=null;
-        if(webConnectAllowed4360()){webCountButton43610=secondary(webCountLabel43610(),this::openWebLeads4369);content.addView(webCountButton43610);refreshWebCount43610();}
+        if(webConnectAllowed4360()){homeWebCard4382(content);refreshWebCount43610();}
         if(homeVisible(1)&&(cloudOwner48||balanceRight497("reward")||balanceRight497("price")||balanceRight497("cost"))){
             Totals42 t=monthTotals468(); LinearLayout hero=vertical();hero.setPadding(dp(12),dp(8),dp(12),dp(12));content.addView(hero);
             LinearLayout banner=vertical();GradientDrawable pearl461=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{surface,Studio423.blend(surface,studioPalette4317.soft,55),studioPalette4317.soft});if(android.os.Build.VERSION.SDK_INT>=29)pearl461.setColors(new int[]{surface,Studio423.blend(surface,studioPalette4317.soft,55),studioPalette4317.soft},new float[]{0f,0.55f,1f});pearl461.setCornerRadius(dp(32));banner.setBackground(pearl461);banner.setPadding(dp(12),dp(24),dp(12),dp(24));LinearLayout.LayoutParams bannerParams=new LinearLayout.LayoutParams(-1,-2);bannerParams.setMargins(-dp(12),0,-dp(12),dp(12));hero.addView(banner,bannerParams);
@@ -2810,7 +2810,7 @@ public class MainActivity extends Activity {
     private class HomeIcon393 extends View {
         final int kind,color; final Paint pen=new Paint(3); HomeIcon393(int kind,int color){super(MainActivity.this);this.kind=kind;this.color=color;}
         @Override protected void onDraw(Canvas c){super.onDraw(c);c.save();float z=Math.min(getWidth(),getHeight())/24f;c.translate((getWidth()-24*z)/2,(getHeight()-24*z)/2);c.scale(z,z);pen.setColor(color);pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(1.6f);pen.setStrokeCap(Paint.Cap.ROUND);pen.setStrokeJoin(Paint.Join.ROUND);
-        if(kind==4){c.drawCircle(12,12,8,pen);c.drawLine(12,7,12,12,pen);c.drawLine(12,12,16,14,pen);}else if(kind==5){c.drawCircle(12,12,8,pen);c.drawLine(8,12,11,15,pen);c.drawLine(11,15,16,9,pen);}else if(kind==6){c.drawRoundRect(3,5,21,19,2,2,pen);c.drawRoundRect(14,10,22,15,1,1,pen);c.drawPoint(17,12.5f,pen);}else if(kind==9){c.drawRoundRect(5,3,19,21,2,2,pen);for(int y=8;y<=16;y+=4)c.drawLine(8,y,16,y,pen);}else if(kind==7){c.drawRoundRect(4,5,20,21,2,2,pen);c.drawLine(4,10,20,10,pen);c.drawLine(8,3,8,7,pen);c.drawLine(16,3,16,7,pen);}else{c.drawLine(9,6,15,12,pen);c.drawLine(15,12,9,18,pen);}c.restore();}
+        if(kind==4){c.drawCircle(12,12,8,pen);c.drawLine(12,7,12,12,pen);c.drawLine(12,12,16,14,pen);}else if(kind==5){c.drawCircle(12,12,8,pen);c.drawLine(8,12,11,15,pen);c.drawLine(11,15,16,9,pen);}else if(kind==6){c.drawRoundRect(3,5,21,19,2,2,pen);c.drawRoundRect(14,10,22,15,1,1,pen);c.drawPoint(17,12.5f,pen);}else if(kind==9){c.drawRoundRect(5,3,19,21,2,2,pen);for(int y=8;y<=16;y+=4)c.drawLine(8,y,16,y,pen);}else if(kind==10){c.drawCircle(12,12,9,pen);c.drawOval(8,3,16,21,pen);c.drawLine(3,12,21,12,pen);}else if(kind==7){c.drawRoundRect(4,5,20,21,2,2,pen);c.drawLine(4,10,20,10,pen);c.drawLine(8,3,8,7,pen);c.drawLine(16,3,16,7,pen);}else{c.drawLine(9,6,15,12,pen);c.drawLine(15,12,9,18,pen);}c.restore();}
     }
 
     private void empty(
@@ -7647,12 +7647,43 @@ public class MainActivity extends Activity {
         JSONObject data=lead.getJSONObject("data");String id=lead.getString("request_id");boolean test=lead.optBoolean("test");MagicWebLeads4369.orderId(id,test);
         JSONObject o=new JSONObject();o.put("webLeadId4369",id);o.put("webLeadTest4369",test);o.put("name",data.getString("name"));o.put("phone",data.getString("phone"));o.put("address",data.getString("address"));o.put("device",webDevice4369(data.getString("device")));o.put("type",webType4369(data.getString("visit_type")));o.put("webSubmittedAt4371",lead.optLong("created_at",0)*1000L);o.put("webPreferred4371",webPreferred4371(lead));o.put("problem",(test?"[ТЕСТ — удалить после проверки]\n":"")+("other".equals(data.optString("service_id"))?"":"Услуга: "+webService4369(data.getString("service_id"))+"\n")+data.getString("problem")+("agree".equals(data.optString("visit_type"))?"\nВид обслуживания согласовать с клиентом.":""));o.put("date",webDate4369(lead));o.put("status","Ожидает подтверждения");o.put("source","Сайт");return o;
     }
-    private Button webCountButton43610;
+    // 4.38.2: native home card, using the existing owner-scoped counter.
+    private void homeWebCard4382(LinearLayout parent){
+        LinearLayout panel=card(parent);panel.setPadding(dp(12),dp(8),dp(12),dp(8));
+        LinearLayout row=horizontal();row.setMinimumHeight(dp(44));
+        FrameLayout tile=new FrameLayout(this);tile.setBackground(shape(studioSecondary423(),12));
+        tile.addView(new HomeIcon393(10,link456()),new FrameLayout.LayoutParams(dp(25),dp(25),Gravity.CENTER));
+        row.addView(tile,new LinearLayout.LayoutParams(dp(42),dp(42)));
+        LinearLayout labels=vertical();labels.setPadding(dp(10),0,dp(6),0);
+        labels.addView(text("Заявки с сайта",15,true));
+        labels.addView(muted("Новые обращения клиентов",11));
+        row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+        TextView count=text("—",19,true);count.setTag("mp_web_home_count4382");
+        count.setGravity(Gravity.CENTER);count.setMinWidth(dp(32));count.setPadding(dp(7),dp(4),dp(7),dp(4));
+        row.addView(count,new LinearLayout.LayoutParams(-2,-2));
+        row.addView(new HomeIcon393(8,MUTED),new LinearLayout.LayoutParams(dp(20),dp(24)));
+        panel.addView(row);panel.setFocusable(true);panel.setOnClickListener(v->openWebLeads4369());feedback47(panel);
+        row.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        renderHomeWebCount4382(count);
+    }
+    private void renderHomeWebCount4382(TextView count){
+        int pending=webInboxAllowed4369(uid48)&&uid48.equals(webCountAccount43610)?webCount43610:-1;
+        count.setText(pending>=0?String.valueOf(pending):"—");
+        count.setTextColor(pending>0?link456():MUTED);
+        count.setBackground(pending>0?shape(studioSecondary423(),10):null);
+        if(count.getParent() instanceof View && count.getParent().getParent() instanceof View){
+            ((View)count.getParent().getParent()).setContentDescription("Заявки с сайта. "+(pending>=0?"Новых заявок: "+pending:"Количество пока неизвестно"));
+        }
+    }
+    private void refreshHomeWebCount4382(){
+        View root=findViewById(android.R.id.content);if(root==null)return;
+        View count=root.findViewWithTag("mp_web_home_count4382");
+        if(count instanceof TextView)renderHomeWebCount4382((TextView)count);
+    }
     private String webCountAccount43610="";
     private int webCount43610=-1;
     private long webCountAt43610=0;
     private Object webCountFlight43610;
-    private String webCountLabel43610(){return uid48.equals(webCountAccount43610)&&webCount43610>=0?"Заявки с сайта · "+webCount43610:"Заявки с сайта";}
     private void renderWebSettingsBadge4380(TextView badge){
         int pending=webInboxAllowed4369(uid48)&&uid48.equals(webCountAccount43610)?webCount43610:-1;
         badge.setVisibility(pending>0?View.VISIBLE:View.GONE);
@@ -7665,10 +7696,10 @@ public class MainActivity extends Activity {
         View badge=root.findViewWithTag("mp_web_count4380");
         if(badge instanceof TextView)renderWebSettingsBadge4380((TextView)badge);
     }
-    private void updateWebCount43610(String account,int count){if(!webInboxAllowed4369(account))return;webCountAccount43610=account;webCount43610=count;webCountAt43610=android.os.SystemClock.elapsedRealtime();if(webCountButton43610!=null&&webCountButton43610.isAttachedToWindow())webCountButton43610.setText(webCountLabel43610());refreshWebSettingsBadge4380();}
+    private void updateWebCount43610(String account,int count){if(!webInboxAllowed4369(account))return;webCountAccount43610=account;webCount43610=count;webCountAt43610=android.os.SystemClock.elapsedRealtime();refreshHomeWebCount4382();refreshWebSettingsBadge4380();}
     private void refreshWebCount43610(){
-        String account=uid48;if(!webInboxAllowed4369(account)){refreshWebSettingsBadge4380();return;}if(paused473)return;
-        if(!account.equals(webCountAccount43610)){webCountAccount43610=account;webCount43610=-1;webCountFlight43610=null;webCountAt43610=0;refreshWebSettingsBadge4380();}
+        String account=uid48;if(!webInboxAllowed4369(account)){refreshHomeWebCount4382();refreshWebSettingsBadge4380();return;}if(paused473)return;
+        if(!account.equals(webCountAccount43610)){webCountAccount43610=account;webCount43610=-1;webCountFlight43610=null;webCountAt43610=0;refreshHomeWebCount4382();refreshWebSettingsBadge4380();}
         if(!hasInternet48()){updateWebCount43610(account,-1);return;}
         if(webCountFlight43610!=null||android.os.SystemClock.elapsedRealtime()-webCountAt43610<10000&&webCountAt43610!=0)return;
         if(MagicWebKey4365.load(this,account).isEmpty())return;

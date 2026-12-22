@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 242" in config and "versionName '4.38.1'" in config
+assert "versionCode 243" in config and "versionName '4.38.2'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -739,3 +739,14 @@ assert 'if(!permissionGate4391.ready()) return;' in startup
 assert 'requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST)' in gate
 assert 'RECORD_AUDIO' not in gate and 'READ_CONTACTS' not in gate
 print('Magic Permission Guard checks passed: notification permission, channel checks, no bypass, startup guard, settings fallback, no new unrelated requests.')
+
+# 4.38.2 — home card uses existing counter and navigation.
+home_web=main.split('private void homeWebCard4382(',1)[1].split('private String webCountAccount43610',1)[0]
+assert 'homeWebCard4382(content);refreshWebCount43610();' in main
+assert 'panel.setOnClickListener(v->openWebLeads4369())' in home_web
+assert 'pending>=0?String.valueOf(pending):"—"' in home_web
+assert 'pending>0?shape(studioSecondary423(),10):null' in home_web
+assert 'webInboxAllowed4369(uid48)&&uid48.equals(webCountAccount43610)' in home_web
+assert 'webRequest4369(' not in home_web and 'postDelayed' not in home_web
+assert 'refreshHomeWebCount4382();refreshWebSettingsBadge4380();' in badge_ui
+print('Magic Web Home Card: shared counter, owner scope, existing navigation, theme-aware badge.')
