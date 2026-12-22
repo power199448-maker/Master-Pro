@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 244" in config and "versionName '4.38.3'" in config
+assert "versionCode 245" in config and "versionName '4.38.4'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -702,7 +702,7 @@ print('Magic Web Native Detail structural checks passed.')
 assert 'body.addView(actions)' in detail and 'panel.addView(actions)' not in detail
 assert 'body.addView(meta)' in detail and 'body.removeView(meta)' in detail
 assert 'businessMeta4354(service' in detail and 'Желаемый визит' in detail
-assert 'financeSegmentRow4379()' in main and 'financeSegmentStyle4379(tv[i],selected)' in main
+assert 'financeSegmentRow4379()' in main and 'webTabStyle4384(tv[i],i,selected)' in main
 assert 'cloudHandler48.postDelayed(poll,20000)' in main
 print('Magic Web Compact: compact finance summary, inline actions and shared tabs checked.')
 
@@ -740,3 +740,7 @@ assert 'webInboxAllowed4369(uid48)&&uid48.equals(webCountAccount43610)' in home_
 assert 'webRequest4369(' not in home_web and 'postDelayed' not in home_web
 assert 'refreshHomeWebCount4382();refreshWebSettingsBadge4380();' in badge_ui
 print('Magic Web Home Card: shared counter, owner scope, existing navigation, theme-aware badge.')
+
+assert 'webEmpty4384(rows,"inbox".equals(mode[0]))' in main
+assert 'heroCard.addView(hero)' in main
+print("Magic Inbox Design: native header, tabs and empty state.")
