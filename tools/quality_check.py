@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 248" in config and "versionName '4.38.7'" in config
+assert "versionCode 249" in config and "versionName '4.38.8'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -408,7 +408,7 @@ assert express.index('c.addView(meta,mp)') < express.index('if(active){String wh
 print('Magic Address structural checks passed: address, phone, name, repair, service, dates; full fault, 48dp actions, compact vertical padding.')
 
 # Daily home net: reuse the exact monthly accounting and reward visibility.
-assert main.count('balanceLabel497(todayNet4335(),"reward")') == 2
+assert main.count('balanceLabel497(todayNet4335(),"reward")') == 3
 assert 'muted("Заработано сегодня",13)' in main
 assert 'return totals42(MagicFinance.dayRange(System.currentTimeMillis(),java.time.ZoneId.systemDefault()),null,Calendar.DAY_OF_YEAR,true).profit();' in main
 assert 'dailyProfit444.setText(balanceLabel497(t.profit(),"reward"))' in main
@@ -757,3 +757,8 @@ print('Magic Compact: missing fields, archived-data handling, contact actions, f
 for token in ('history_delete','selectedHistory','setOnLongClickListener','Очистить всю историю?','new JSONArray(ids)','!"pending".equals(lead.optString("status"))'):
     assert token in main, token
 print('Magic History Clean: selection, confirmation and processed-card controls present.')
+
+assert "t.checks4388.add(tfMaster(o).isEmpty(),income,cost)" in main
+assert "dailyMasterAverage4388=masterAverage" in main
+assert "dailyMasterAverage4388.setText" in main
+print("Split home average bindings passed.")

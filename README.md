@@ -1,4 +1,4 @@
-# Мастер PRO 4.38.7 — Magic Live Status | versionCode 248
+# Мастер PRO 4.38.8 — Magic Average Check | versionCode 249
 Открытие конкретной заявки отправляет отметку просмотра через авторизованный API сайта 2.4.5. Принятие подтверждается существующим сохранением заказа и серверным ACK.
 
 # Мастер PRO 4.38.6 — Magic History Clean | versionCode 247
