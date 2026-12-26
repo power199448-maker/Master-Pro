@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 249" in config and "versionName '4.38.8'" in config
+assert "versionCode 250" in config and "versionName '4.39.0'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -565,7 +565,7 @@ for name in ('build.yml','magic-auto-build.yml'):
 print('Magic Core structural checks passed: strict date cache, grouped chat data, scoped FCM coalescing, atomic daily backup, wave cleanup and release guards.')
 
 # Business Dashboard: same data/permission pathways, theme-aware header and four independent visual tiles.
-assert 'businessHeader4354(header)' in express and 'businessHeader4354(header)' in client
+assert 'statusStripe4390.setBackground(shape(statusColor(status),2))' in express and 'businessHeader4354(header)' in client
 assert 'businessMeta4354(service,"Тип услуги"' in express and 'businessMeta4354(executor,"Исполнитель"' in express
 assert 'businessMetric4354(active?' in express and 'businessMetric4354("Расход"' in express
 assert 'if(studioCard4317("income")&&(showNet||showCost))' in express
@@ -762,3 +762,8 @@ assert "t.checks4388.add(tfMaster(o).isEmpty(),income,cost)" in main
 assert "dailyMasterAverage4388=masterAverage" in main
 assert "dailyMasterAverage4388.setText" in main
 print("Split home average bindings passed.")
+
+assert "footer4390.addView(actions,actionLp4390)" in express
+assert "if(homeVisible(2))flatHomeStats4390(content)" in main
+assert "if(!monthOrder468(o,range))continue" in main
+print("Magic Flat: status stripe, compact footer and month counters verified.")
