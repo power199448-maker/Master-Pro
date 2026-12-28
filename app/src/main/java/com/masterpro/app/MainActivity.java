@@ -576,7 +576,7 @@ public class MainActivity extends Activity {
         top421=null;if(!main421()||selecting401()||selectingClients411())return;
         View arrow=new View(this){final Paint pen=new Paint(3);@Override protected void onDraw(Canvas c){pen.setColor(Color.WHITE);pen.setStrokeWidth(dp(3));pen.setStrokeCap(Paint.Cap.ROUND);float x=getWidth()/2f,y=getHeight()/2f;c.drawLine(x-dp(9),y+dp(4),x,y-dp(5),pen);c.drawLine(x,y-dp(5),x+dp(9),y+dp(4),pen);}};
         GradientDrawable circle=new GradientDrawable();circle.setShape(GradientDrawable.OVAL);circle.setColor(BLUE);arrow.setBackground(circle);arrow.setElevation(dp(5));arrow.setContentDescription("Наверх");arrow.setFocusable(true);arrow.setVisibility(View.GONE);
-        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.BOTTOM|Gravity.RIGHT);lp.setMargins(dp(16),0,dp(16),dp(page.equals("Главная")?84:16));host.addView(arrow,lp);top421=arrow;
+        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.BOTTOM|Gravity.RIGHT);lp.setMargins(dp(16),0,dp(16),dp(16));host.addView(arrow,lp);top421=arrow;
         arrow.setOnClickListener(v->{if(list41!=null){list41.smoothScrollToPosition(0);}else if(mainScroll!=null)mainScroll.smoothScrollTo(0,0);});
         if(list41!=null)list41.setOnScrollListener(new AbsListView.OnScrollListener(){
             public void onScrollStateChanged(AbsListView v,int state){if(v==list41&&v.getTag() instanceof WorkFilters4346)((WorkFilters4346)v.getTag()).state(state);updateTop421();}
@@ -2330,11 +2330,13 @@ public class MainActivity extends Activity {
 
         if(page.equals("Настройки") && !settings39.isEmpty()) title=settings39.startsWith("tf496/")?(settings39.contains("/terms/")?"Условия оплаты":"Финансы мастера"):settings39.startsWith("team496/")?teamTitle496():settings39.equals("Управление доступом")?"Мои мастера":settings39;
         if(page.equals("Главная") && !warrantyScreen){
+            header.setPadding(dp(14),dp(4),dp(14),dp(4));
             header.addView(profileHeader186("Мастер PRO",cloudOwner48?"Владелец":"Мастер",false));
-            String month468=new SimpleDateFormat("LLLL yyyy",new Locale("ru","RU")).format(new Date());
-            TextView monthTitle468=text(month468.substring(0,1).toUpperCase(new Locale("ru","RU"))+month468.substring(1),24,true);
-            header.addView(monthTitle468,new LinearLayout.LayoutParams(-1,-2));
-            homeDate393=muted(homeDateText393(),12);header.addView(homeDate393,new LinearLayout.LayoutParams(-1,dp(28)));
+            LinearLayout dateRow4394=horizontal();dateRow4394.setGravity(Gravity.CENTER_VERTICAL);dateRow4394.setPadding(0,dp(4),0,0);
+            homeDate393=compactText437(homeDateText393(),15,true);homeDate393.setSingleLine(false);
+            dateRow4394.addView(homeDate393,new LinearLayout.LayoutParams(0,-2,1));
+            TextView year4394=compactMuted437(formatDate(new Date(),"yyyy"),12);year4394.setPadding(dp(6),0,0,0);dateRow4394.addView(year4394);
+            header.addView(dateRow4394,new LinearLayout.LayoutParams(-1,-2));
         } else if(workPage186(page)&&!warrantyScreen&&selectedClient.isEmpty()){
             header.setPadding(dp(12),dp(3),dp(12),dp(3));
             LinearLayout workHead=profileHeader186("Работа",null,false);
@@ -2735,24 +2737,36 @@ public class MainActivity extends Activity {
     }
     private void dashboard() {
         recentDay392=formatDate(new Date(),"dd.MM.yyyy"); dailyAverage476=null;dailyMasterAverage4388=null;
-        if(webConnectAllowed4360()){homeWebCard4382(content);refreshWebCount43610();}
         if(homeVisible(1)&&(cloudOwner48||balanceRight497("reward")||balanceRight497("price")||balanceRight497("cost"))){
-            Totals42 t=monthTotals468(); LinearLayout hero=vertical();hero.setPadding(dp(12),dp(8),dp(12),dp(12));content.addView(hero);
-            LinearLayout banner=vertical();GradientDrawable pearl461=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{surface,Studio423.blend(surface,studioPalette4317.soft,55),studioPalette4317.soft});if(android.os.Build.VERSION.SDK_INT>=29)pearl461.setColors(new int[]{surface,Studio423.blend(surface,studioPalette4317.soft,55),studioPalette4317.soft},new float[]{0f,0.55f,1f});pearl461.setCornerRadius(dp(32));banner.setBackground(pearl461);banner.setPadding(dp(12),dp(24),dp(12),dp(24));LinearLayout.LayoutParams bannerParams=new LinearLayout.LayoutParams(-1,-2);bannerParams.setMargins(-dp(12),0,-dp(12),dp(12));hero.addView(banner,bannerParams);
-            TextView profitLabel459=muted("Чистый доход за месяц",14);profitLabel459.setGravity(Gravity.CENTER);profitLabel459.setTextColor(darkMode?0xffc7c7cc:0xff636366);banner.addView(profitLabel459,new LinearLayout.LayoutParams(-1,-2));dailyProfit444=text(balanceLabel497(t.profit(),"reward"),50,true);dailyProfit444.setGravity(Gravity.CENTER);dailyProfit444.setTextColor(t.profit()<0?RED:(darkMode?0xff6dd99a:GREEN));dailyProfit444.setMaxLines(2);dailyProfit444.setAutoSizeTextTypeUniformWithConfiguration(16,50,1,android.util.TypedValue.COMPLEX_UNIT_SP);banner.addView(dailyProfit444,new LinearLayout.LayoutParams(-1,dp(76)));
+            Totals42 t=monthTotals468();
+            LinearLayout hero=card(content);hero.setPadding(dp(12),dp(9),dp(12),dp(9));
+            LinearLayout caption=horizontal();caption.setGravity(Gravity.CENTER_VERTICAL);
+            String month=new SimpleDateFormat("LLLL",new Locale("ru","RU")).format(new Date());
+            caption.addView(compactText437("Финансы · "+month,14,true),new LinearLayout.LayoutParams(0,-2,1));
+            TextView more=compactText437("Подробнее  ›",11,true);more.setTextColor(link456());caption.addView(more);hero.addView(caption);
+            LinearLayout totals=horizontal();totals.setGravity(Gravity.TOP);totals.setPadding(0,dp(5),0,dp(3));
+            LinearLayout net=vertical(),today=vertical();today.setGravity(Gravity.END);today.setPadding(dp(8),0,0,0);
+            totals.addView(net,new LinearLayout.LayoutParams(0,-2,1.6f));totals.addView(today,new LinearLayout.LayoutParams(0,-2,1));hero.addView(totals);
+            dailyProfit444=compactText437(balanceLabel497(t.profit(),"reward"),25,true);
+            dailyProfit444.setTextColor(t.profit()<0?RED:(darkMode?0xff6dd99a:GREEN));dailyProfit444.setSingleLine(false);
+            net.addView(dailyProfit444,new LinearLayout.LayoutParams(-1,-2));
+            net.addView(compactMuted437("Чистый доход за месяц",11));
+            dailyAmount=compactText437(balanceLabel497(todayNet4335(),"reward"),19,true);dailyAmount.setGravity(Gravity.END);dailyAmount.setSingleLine(false);
+            today.addView(dailyAmount,new LinearLayout.LayoutParams(-1,-2));
+            TextView todayLabel=compactMuted437("Сегодня",11);todayLabel.setContentDescription("Заработано сегодня");todayLabel.setGravity(Gravity.END);today.addView(todayLabel,new LinearLayout.LayoutParams(-1,-2));
+            line454(hero);
+            LinearLayout checks=horizontal(),mine=vertical(),masters=vertical();mine.setPadding(0,dp(4),dp(4),0);masters.setPadding(dp(4),dp(4),0,0);hero.addView(checks);
+            checks.addView(mine,new LinearLayout.LayoutParams(0,-2,1));
             if(cloudOwner48){
-                LinearLayout summary=vertical();summary.setBackground(shape(surface,20));summary.setPadding(dp(12),dp(12),dp(12),dp(12));hero.addView(summary,new LinearLayout.LayoutParams(-1,-2));
-                LinearLayout today=horizontal();today.setGravity(Gravity.CENTER_VERTICAL);HomeIcon393 wallet=new HomeIcon393(6,GREEN);wallet.setBackground(shape(Studio423.blend(surface,GREEN,12),10));today.addView(wallet,new LinearLayout.LayoutParams(dp(36),dp(36)));LinearLayout daily=vertical();daily.setPadding(dp(10),0,0,0);today.addView(daily,new LinearLayout.LayoutParams(0,-2,1));summary.addView(today);
-                daily.addView(muted("Заработано сегодня",13));dailyAmount=text(balanceLabel497(todayNet4335(),"reward"),20,true);daily.addView(dailyAmount);line454(summary);
-                LinearLayout checks=horizontal(),mine=vertical(),masters=vertical();mine.setPadding(0,dp(8),dp(6),0);masters.setPadding(dp(6),dp(8),0,0);summary.addView(checks);checks.addView(mine,new LinearLayout.LayoutParams(0,-2,1));checks.addView(masters,new LinearLayout.LayoutParams(0,-2,1));
-                mine.addView(muted("Мой средний чек",13));masters.addView(muted("Средний чек мастеров",13));
+                checks.addView(masters,new LinearLayout.LayoutParams(0,-2,1));
+                mine.addView(compactMuted437("Мой средний чек",11));masters.addView(compactMuted437("Средний чек мастеров",11));
                 dailyAverage476=homeAverage4388(mine,t.checks4388.mine());dailyMasterAverage4388=homeAverage4388(masters,t.checks4388.masters());
             }else{
-            LinearLayout columns=horizontal(),left=vertical(),right=vertical();columns.addView(left,new LinearLayout.LayoutParams(0,-2,1));columns.addView(right,new LinearLayout.LayoutParams(0,-2,1));hero.addView(columns);
-            TextView revenueLabel459=muted("Заработано сегодня",13);revenueLabel459.setGravity(Gravity.LEFT);left.addView(revenueLabel459,new LinearLayout.LayoutParams(-1,-2));dailyAmount=text(balanceLabel497(todayNet4335(),"reward"),20,true);dailyAmount.setGravity(Gravity.LEFT);left.addView(dailyAmount,new LinearLayout.LayoutParams(-1,-2));TextView averageLabel476=muted("Средний чек",13);averageLabel476.setGravity(Gravity.RIGHT);right.addView(averageLabel476,new LinearLayout.LayoutParams(-1,-2));dailyAverage476=text(balanceLabel497(t.averageNet174(),"reward"),20,true);dailyAverage476.setGravity(Gravity.RIGHT);right.addView(dailyAverage476,new LinearLayout.LayoutParams(-1,-2));right.setMinimumHeight(dp(48));
+                mine.addView(compactMuted437("Средний чек",11));dailyAverage476=homeAverage4388(mine,t.averageNet174());
             }
             hero.setOnClickListener(v->{push466();page="Финансы";expenseScreen42=false;detail443=false;financeMonth173=Integer.MIN_VALUE;tfScope=0;financeSection173=0;financeJournalFilter173=0;period="Месяц";savePeriod();render();});
         }
+        if(webConnectAllowed4360()){homeWebCard4382(content);refreshWebCount43610();}
         if(weekMode4391==WEEK_PINNED4391&&!homeVisible(6))weekMode4391=WEEK_DAY4391;
         MagicWeekCalendar4391.Snapshot schedule=homeVisible(5)?weekSnapshot4391():null;
         if(homeVisible(2)){if(schedule==null)flatHomeStats4390(content);else weekHomeStats4391(content,schedule);}
@@ -2762,7 +2776,7 @@ public class MainActivity extends Activity {
             recentHome392=vertical();recentHome392.setTag("weekPanel4391");content.addView(recentHome392);fillRecentHome392(schedule);
         }
     }
-    private TextView homeAverage4388(LinearLayout parent,double amount){TextView value=text(balanceLabel497(amount,"reward"),20,true);value.setTextColor(link456());value.setMaxLines(1);value.setAutoSizeTextTypeUniformWithConfiguration(12,20,1,android.util.TypedValue.COMPLEX_UNIT_SP);parent.addView(value,new LinearLayout.LayoutParams(-1,dp(34)));return value;}
+    private TextView homeAverage4388(LinearLayout parent,double amount){TextView value=compactText437(balanceLabel497(amount,"reward"),16,true);value.setTextColor(link456());value.setMaxLines(2);parent.addView(value,new LinearLayout.LayoutParams(-1,-2));return value;}
     // Magic Flat: real month totals, respecting the existing Home visibility switch.
     private void flatHomeStats4390(LinearLayout parent){
         long[] range=monthRange468();int[] counts=new int[4];
@@ -2855,11 +2869,11 @@ public class MainActivity extends Activity {
         TextView range=compactText437(MagicWeekCalendar4391.rangeLabel(day),13,true);range.setSingleLine(false);range.setGravity(Gravity.CENTER);nav.addView(range,new LinearLayout.LayoutParams(0,-2,1));
         nav.addView(weekControl4391("›","Следующая неделя",()->pickWeek4391(MagicWeekCalendar4391.shiftWeek(day,1),WEEK_DAY4391)),new LinearLayout.LayoutParams(dp(44),-2));panel.addView(nav);
         if(!day.equals(data.today)||weekMode4391!=WEEK_DAY4391){TextView now=weekControl4391("К сегодняшнему дню","Вернуться к сегодняшнему дню",()->pickWeek4391(java.time.LocalDate.now(),WEEK_DAY4391));panel.addView(now);}
-        LinearLayout days=horizontal();days.setGravity(Gravity.CENTER_VERTICAL);days.setPadding(dp(3),dp(4),dp(3),dp(4));GradientDrawable frame=shape(surface,8);frame.setStroke(dp(1),studioBorder4317());days.setBackground(frame);panel.addView(days,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout days=horizontal();days.setGravity(Gravity.CENTER_VERTICAL);days.setPadding(dp(3),dp(2),dp(3),dp(2));GradientDrawable frame=shape(surface,8);frame.setStroke(dp(1),studioBorder4317());days.setBackground(frame);panel.addView(days,new LinearLayout.LayoutParams(-1,-2));
         String[] weekNames={"Пн","Вт","Ср","Чт","Пт","Сб","Вс"};
         for(int i=0;i<7;i++){
             final java.time.LocalDate target=start.plusDays(i);int count=data.count(target);boolean selected=weekMode4391==WEEK_DAY4391&&day.equals(target),isToday=data.today.equals(target);
-            LinearLayout cell=vertical();cell.setGravity(Gravity.CENTER);cell.setPadding(dp(1),dp(6),dp(1),dp(6));cell.setMinimumHeight(dp(74));
+            LinearLayout cell=vertical();cell.setGravity(Gravity.CENTER);cell.setPadding(dp(1),dp(4),dp(1),dp(4));cell.setMinimumHeight(dp(64));
             GradientDrawable cellBg=shape(selected?studioPrimary4317():surface,6);if(isToday&&!selected)cellBg.setStroke(dp(1),link456());cell.setBackground(cellBg);
             TextView weekday=compactText437(weekNames[i],10,false);weekday.setTextColor(selected?WHITE:MUTED);weekday.setGravity(Gravity.CENTER);cell.addView(weekday,new LinearLayout.LayoutParams(-1,-2));
             TextView number=compactText437(String.valueOf(target.getDayOfMonth()),18,true);number.setTextColor(selected?WHITE:DARK);number.setGravity(Gravity.CENTER);cell.addView(number,new LinearLayout.LayoutParams(-1,-2));
@@ -2876,18 +2890,25 @@ public class MainActivity extends Activity {
         else if(weekMode4391==WEEK_UNDATED4391){entries=data.undated;label="Без даты";emptyText="Все активные заявки имеют дату.";}
         else if(weekMode4391==WEEK_PINNED4391){entries=data.pinned;label="Закреплённые";emptyText="Закреплённых активных заявок нет.";}
         else{entries=data.on(day);label=MagicWeekCalendar4391.dayLabel(day,data.today);emptyText="На этот день нет активных заявок.";}
-        LinearLayout title=horizontal();title.setGravity(Gravity.CENTER_VERTICAL);title.setPadding(dp(2),dp(9),dp(2),dp(3));
-        TextView titleText=compactText437(label,15,true);titleText.setTextColor(weekMode4391==WEEK_LATE4391?attentionColor44(7):link456());titleText.setSingleLine(false);title.addView(titleText,new LinearLayout.LayoutParams(0,-2,1));
-        TextView count=compactText437(String.valueOf(entries.size()),12,true);count.setTextColor(link456());count.setBackground(shape(studioInput4317(),5));count.setPadding(dp(7),dp(4),dp(7),dp(4));title.addView(count);panel.addView(title);
+        boolean todayEmpty=weekMode4391==WEEK_DAY4391&&day.equals(data.today)&&entries.isEmpty();
+        if(!todayEmpty)homeScheduleTitle4394(panel,label,entries.size(),weekMode4391==WEEK_LATE4391?attentionColor44(7):link456());
         ArrayList<java.util.function.Consumer<LinearLayout>> rows=new ArrayList<>();
         for(MagicWeekCalendar4391.Entry entry:entries){
             int index=entry.index;
             rows.add(new KeyedRow4338("order:"+navOrderId466(index),p->homeOrder457(p,index)));
         }
-        if(rows.isEmpty())rows.add(new KeyedRow4338("calendar:empty",p->empty(p,emptyText)));
-        if(weekMode4391==WEEK_DAY4391&&day.equals(data.today)){
+        if(rows.isEmpty())rows.add(new KeyedRow4338("calendar:empty",p->homeEmpty4394(p,todayEmpty?"Сегодня нет активных заявок":emptyText,todayEmpty)));
+        if(todayEmpty){
+            java.time.LocalDate nearest=data.nextDayAfter(data.today);
+            if(nearest!=null){
+                List<MagicWeekCalendar4391.Entry> upcoming=data.on(nearest);
+                String nearestLabel="Ближайшие · "+MagicWeekCalendar4391.dayLabel(nearest,data.today);
+                rows.add(new KeyedRow4338("calendar:nearest:"+nearest,p->{LinearLayout title=homeScheduleTitle4394(p,nearestLabel,upcoming.size(),DARK);title.setOnClickListener(v->pickWeek4391(nearest,WEEK_DAY4391));}));
+                for(MagicWeekCalendar4391.Entry entry:upcoming){int index=entry.index;rows.add(new KeyedRow4338("order:"+navOrderId466(index),p->homeOrder457(p,index)));}
+            }
+        }else if(weekMode4391==WEEK_DAY4391&&day.equals(data.today)){
             int tomorrow=data.count(data.today.plusDays(1));
-            rows.add(new KeyedRow4338("calendar:tomorrow",p->weekShortcut4391(p,MagicWeekCalendar4391.dayLabel(data.today.plusDays(1),data.today),tomorrow,link456(),false,()->pickWeek4391(java.time.LocalDate.now().plusDays(1),WEEK_DAY4391))));
+            if(tomorrow>0)rows.add(new KeyedRow4338("calendar:tomorrow",p->weekShortcut4391(p,MagicWeekCalendar4391.dayLabel(data.today.plusDays(1),data.today),tomorrow,link456(),false,()->pickWeek4391(java.time.LocalDate.now().plusDays(1),WEEK_DAY4391))));
         }
         // rows41 removes its placeholder when constructing the main list. Keep the calendar panel above it.
         LinearLayout placeholder=vertical();content.addView(placeholder);rows41(placeholder,rows,"");
@@ -2906,8 +2927,47 @@ public class MainActivity extends Activity {
         chip.setContentDescription("Статус заказа: "+status+". Изменить статус");
         return chip;
     }
+    private LinearLayout homeScheduleTitle4394(LinearLayout parent,String label,int count,int color){
+        LinearLayout title=horizontal();title.setGravity(Gravity.CENTER_VERTICAL);title.setPadding(dp(2),dp(6),dp(2),dp(3));
+        TextView titleText=compactText437(label,14,true);titleText.setTextColor(color);titleText.setSingleLine(false);title.addView(titleText,new LinearLayout.LayoutParams(0,-2,1));
+        TextView n=compactText437(String.valueOf(count),12,true);n.setTextColor(link456());n.setPadding(dp(5),dp(2),dp(5),dp(2));title.addView(n);parent.addView(title);return title;
+    }
+    private void homeEmpty4394(LinearLayout parent,String label,boolean todayEmpty){
+        LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(9),dp(5),dp(9),dp(5));
+        row.setBackground(shape(studioSecondary423(),8));row.setMinimumHeight(dp(32));
+        if(todayEmpty){View check=new HomeIcon393(5,GREEN);check.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(dp(17),dp(17));ip.rightMargin=dp(6);row.addView(check,ip);}
+        row.addView(compactMuted437(label,12),new LinearLayout.LayoutParams(0,-2,1));parent.addView(row,new LinearLayout.LayoutParams(-1,-2));
+    }
     private void homeOrder457(LinearLayout parent,int index){
-        expressList431(parent,index,false);
+        JSONObject o=orders.optJSONObject(index);if(o==null||deleted401(o)||!isActive(o.optString("status")))return;
+        // Full cards stay available for the special calendar groups and in the original Work page.
+        if(!cloudOwner48||weekMode4391!=WEEK_DAY4391){expressList431(parent,index,false);return;}
+        final String account=uid48,key=orderKey432(o);final long id=o.optLong("id",-1);final int epoch=expressSession433;
+        Date date=parseDate(o.optString("date"));boolean late=MagicWeekCalendar4391.overdue(MagicWeekCalendar4391.localDay(date,java.time.ZoneId.systemDefault()),java.time.LocalDate.now());
+        LinearLayout shell=card(parent);shell.setPadding(dp(8),dp(7),dp(8),dp(7));
+        LinearLayout.LayoutParams sp=(LinearLayout.LayoutParams)shell.getLayoutParams();sp.topMargin=dp(3);sp.bottomMargin=dp(3);shell.setLayoutParams(sp);
+        LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);row.setMinimumHeight(dp(62));shell.addView(row);
+        View stripe=new View(this);stripe.setBackground(shape(late?attentionColor44(7):statusColor(o.optString("status")),2));LinearLayout.LayoutParams stripeLp=new LinearLayout.LayoutParams(dp(3),dp(46));stripeLp.rightMargin=dp(7);row.addView(stripe,stripeLp);stripe.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout time=vertical();time.setPadding(0,0,dp(6),0);row.addView(time,new LinearLayout.LayoutParams(dp(78),-2));
+        String visit=date==null?"Без даты":MagicWeekCalendar4391.hasTime(o.optString("date"))?formatDate(date,"HH:mm"):"Без времени";
+        TextView when=compactText437(visit,19,true);when.setTextColor(late?attentionColor44(7):link456());when.setSingleLine(false);time.addView(when);
+        String type=o.optString("type");time.addView(compactMuted437(type.isEmpty()?"Визит":type.equals("Выезд на дом")?"Выезд":type,10));
+        View divider=new View(this);divider.setBackgroundColor(studioBorder4317());row.addView(divider,new LinearLayout.LayoutParams(dp(1),dp(45)));
+        LinearLayout words=vertical();words.setPadding(dp(8),0,0,0);row.addView(words,new LinearLayout.LayoutParams(0,-2,1));
+        String address=o.optString("address").trim();String name=o.optString("name").trim();
+        TextView addressText=compactText437(address.isEmpty()?MagicExpress431.present(name,"Адрес не указан"):address,15,true);addressText.setMaxLines(2);addressText.setEllipsize(android.text.TextUtils.TruncateAt.END);words.addView(addressText);
+        String device=o.optString("device").trim(),problem=o.optString("problem").trim();
+        TextView fault=compactMuted437(MagicExpress431.present(device,"Устройство не указано")+(problem.isEmpty()?"":" · "+problem),12);fault.setMaxLines(2);fault.setEllipsize(android.text.TextUtils.TruncateAt.END);words.addView(fault);
+        String who=cloudOwner48?assignedLabel495(o):"Я сам";String status=o.optString("status");
+        TextView executor=compactMuted437(who+("Новый".equals(status)||status.isEmpty()?"":" · "+status),10);executor.setMaxLines(2);executor.setEllipsize(android.text.TextUtils.TruncateAt.END);words.addView(executor);
+        View.OnClickListener open=v->expressRun431(account,epoch,id,key,false,(i,current)->openOrder451(i));
+        shell.setOnClickListener(open);row.setOnClickListener(open);words.setOnClickListener(open);time.setOnClickListener(open);
+        View.OnLongClickListener hold=v->{JSONObject fresh=quickFresh4316(account,epoch,id,key);if(fresh==null){toast("Заказ недоступен");return true;}if(studioHaptic423)studioHaptics4231.pulse(v,StudioHaptics4231.ACTION);quickMenu4316(account,epoch,id,key,false);return true;};
+        shell.setOnLongClickListener(hold);row.setOnLongClickListener(hold);words.setOnLongClickListener(hold);time.setOnLongClickListener(hold);
+        if(studioCard4317("phone")&&!phoneNumbers(o.optString("phone")).isEmpty()){
+            FrameLayout call=cleanAction4318(new NavIcon(5,BLUE),"Позвонить клиенту",()->expressRun431(account,epoch,id,key,false,(i,current)->callClient(current.optString("phone"))),true);
+            row.addView(call,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        }else{View arrow=new HomeIcon393(8,MUTED);row.addView(arrow,new LinearLayout.LayoutParams(dp(18),dp(24)));}
     }
 
     private String homeDateText393(){String d=new SimpleDateFormat("EEEE, d MMMM",new Locale("ru","RU")).format(new Date());return d.substring(0,1).toUpperCase(new Locale("ru","RU"))+d.substring(1);}
@@ -3544,7 +3604,7 @@ public class MainActivity extends Activity {
                 SearchRows464 adapter=(SearchRows464)actual;adapter.replace4339(rows);adapter.notifyDataSetChanged();target.setSelection(0);
             }else target.setAdapter(new SearchRows464(rows));
         }else target.setAdapter(new SearchRows464(rows));
-        target.setPadding(dp(12),0,dp(12),dp(page.equals("Главная")?144:(selecting401()||selectingClients411())?88:12));
+        target.setPadding(dp(12),0,dp(12),dp(page.equals("Главная")?64:(selecting401()||selectingClients411())?88:12));
         MagicNavigation4338.Anchor saved=fresh?positions41.get(renderedKey4):null;
         if(fresh&&!preparing473&&weekJump4391&&"Главная".equals(page)&&recentHome392!=null){
             final LinearLayout panel=recentHome392;
@@ -7778,14 +7838,13 @@ public class MainActivity extends Activity {
     }
     // 4.38.2: native home card, using the existing owner-scoped counter.
     private void homeWebCard4382(LinearLayout parent){
-        LinearLayout panel=card(parent);panel.setPadding(dp(12),dp(8),dp(12),dp(8));
-        LinearLayout row=horizontal();row.setMinimumHeight(dp(44));
+        LinearLayout panel=card(parent);panel.setPadding(dp(10),dp(3),dp(10),dp(3));
+        LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);row.setMinimumHeight(dp(44));
         FrameLayout tile=new FrameLayout(this);tile.setBackground(shape(studioSecondary423(),12));
-        tile.addView(new HomeIcon393(10,link456()),new FrameLayout.LayoutParams(dp(25),dp(25),Gravity.CENTER));
-        row.addView(tile,new LinearLayout.LayoutParams(dp(42),dp(42)));
+        tile.addView(new HomeIcon393(10,link456()),new FrameLayout.LayoutParams(dp(20),dp(20),Gravity.CENTER));
+        row.addView(tile,new LinearLayout.LayoutParams(dp(32),dp(32)));
         LinearLayout labels=vertical();labels.setPadding(dp(10),0,dp(6),0);
         labels.addView(text("Заявки с сайта",15,true));
-        labels.addView(muted("Новые обращения клиентов",11));
         row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
         TextView count=text("—",19,true);count.setTag("mp_web_home_count4382");
         count.setGravity(Gravity.CENTER);count.setMinWidth(dp(32));count.setPadding(dp(7),dp(4),dp(7),dp(4));

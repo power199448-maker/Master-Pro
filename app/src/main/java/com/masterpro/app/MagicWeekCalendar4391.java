@@ -104,5 +104,11 @@ final class MagicWeekCalendar4391 {
             return byDay.getOrDefault(day, Collections.emptyList());
         }
         int count(LocalDate day) { return on(day).size(); }
+        LocalDate nextDayAfter(LocalDate day) {
+            LocalDate next=null;
+            for(LocalDate candidate:byDay.keySet())if(candidate.isAfter(day)&&(next==null||candidate.isBefore(next)))next=candidate;
+            return next;
+        }
+
     }
 }

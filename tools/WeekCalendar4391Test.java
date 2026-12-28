@@ -70,6 +70,15 @@ public final class WeekCalendar4391Test {
         check(updated.active==10&&updated.count(today)==5,"closed/deleted entries removed by upstream filter");
         check(d.active==11&&d.count(today)==6,"old snapshot unaffected");
         check(new MagicWeekCalendar4391.Snapshot(today,Collections.emptyList()).count(today)==0,"empty data");
+        check(d.nextDayAfter(today).equals(today.plusDays(1)),"nearest date tomorrow");
+        check(d.nextDayAfter(today.plusDays(1)).equals(LocalDate.of(2027,1,1)),"skip empty future days and cross year");
+        check(d.nextDayAfter(LocalDate.of(2027,1,1))==null,"no date after last one");
+        check(d.nextDayAfter(today.minusDays(1)).equals(today),"strictly after selected day");
+        MagicWeekCalendar4391.Snapshot emptyToday=new MagicWeekCalendar4391.Snapshot(today,Arrays.asList(entry(1,"2026-12-27T09:00",true,false),entry(2,null,false,false),entry(3,"2027-01-03T14:00",true,false),entry(4,"2027-01-03T10:00",true,false)));
+        check(emptyToday.count(today)==0&&emptyToday.nextDayAfter(today).equals(LocalDate.of(2027,1,3)),"empty today finds real future");
+        check(ids(emptyToday.on(emptyToday.nextDayAfter(today))).equals(Arrays.asList(4,3)),"nearest orders chronological");
+        check(new MagicWeekCalendar4391.Snapshot(today,Arrays.asList(entry(1,"2026-12-27T09:00",true,false),entry(2,null,false,false))).nextDayAfter(today)==null,"overdue and undated never upcoming");
+        check(new MagicWeekCalendar4391.Snapshot(today,Collections.emptyList()).nextDayAfter(today)==null,"no future on empty snapshot");
         System.out.println("Magic Week Calendar: "+tests+" checks passed.");
     }
 }

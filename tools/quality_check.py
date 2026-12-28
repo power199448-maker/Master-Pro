@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 254" in config and "versionName '4.39.1'" in config
+assert "versionCode 255" in config and "versionName '4.39.4'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -408,11 +408,11 @@ assert express.index('c.addView(meta,mp)') < express.index('if(active){String wh
 print('Magic Address structural checks passed: address, phone, name, repair, service, dates; full fault, 48dp actions, compact vertical padding.')
 
 # Daily home net: reuse the exact monthly accounting and reward visibility.
-assert main.count('balanceLabel497(todayNet4335(),"reward")') == 3
-assert 'muted("Заработано сегодня",13)' in main
+assert main.count('balanceLabel497(todayNet4335(),"reward")') == 2
+assert 'todayLabel.setContentDescription("Заработано сегодня")' in main
 assert 'return totals42(MagicFinance.dayRange(System.currentTimeMillis(),java.time.ZoneId.systemDefault()),null,Calendar.DAY_OF_YEAR,true).profit();' in main
 assert 'dailyProfit444.setText(balanceLabel497(t.profit(),"reward"))' in main
-assert 'dailyAverage476=text(balanceLabel497(t.averageNet174(),"reward"),20,true)' in main
+assert 'dailyAverage476=homeAverage4388(mine,t.averageNet174())' in main
 assert 'dailyHandler.removeCallbacks(dailyRefresh); dailyRefresh.run();' in main
 assert 'if (!formatDate(new Date(), "dd.MM.yyyy").equals(recentDay392)) render();' in main
 assert 'dailyAmount=text(balanceLabel497(t.revenue,"price")' not in main
@@ -800,3 +800,20 @@ assert 'testing.setChecked(rollback)' in main and 'mandatory.setChecked(!rollbac
 assert 'Выполнить откат' in main and 'Как откатить версию' in main
 assert 'Android не позволяет установить сборку' in rollback
 print('Magic Safe Rollback: strict code/signature protection, owner trial defaults and visible rollback path.')
+
+# Home Compact: approved layout, unchanged accounting and permission checks.
+home=main.split("private void dashboard()",1)[1].split("private void flatHomeStats4390",1)[0]
+assert home.index('LinearLayout hero=card(content)')<home.index('homeWebCard4382(content)')<home.index('weekHomeStats4391(content,schedule)')
+assert 'homeVisible(1)&&(cloudOwner48||balanceRight497("reward")||balanceRight497("price")||balanceRight497("cost"))' in home
+assert 'balanceLabel497(t.profit(),"reward")' in home and 'balanceLabel497(todayNet4335(),"reward")' in home
+assert 't.checks4388.mine()' in home and 't.checks4388.masters()' in home and 't.averageNet174()' in home
+assert 'todayEmpty=weekMode4391==WEEK_DAY4391&&day.equals(data.today)&&entries.isEmpty()' in week
+assert 'data.nextDayAfter(data.today)' in week and 'data.on(nearest)' in week
+assert 'homeEmpty4394(p,todayEmpty?' in week and 'if(!todayEmpty)homeScheduleTitle4394' in week
+home_card=main.split('private void homeOrder457(',1)[1].split('private String homeDateText393',1)[0]
+assert '!cloudOwner48||weekMode4391!=WEEK_DAY4391' in home_card
+assert 'expressRun431(account,epoch,id,key,false,(i,current)->openOrder451(i))' in home_card
+assert 'expressRun431(account,epoch,id,key,false,(i,current)->callClient(current.optString("phone")))' in home_card
+assert 'studioCard4317("phone")' in home_card and 'quickFresh4316(account,epoch,id,key)' in home_card
+assert all(x not in home_card for x in ("orders.put(","FirebaseFirestore","recordStatus(","save()"))
+print("Magic Home Compact: one financial summary, nearest actual scheduled day, guarded open/call/quick menu, full cards retained for special groups/masters.")
