@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 251" in config and "versionName '4.39.1'" in config
+assert "versionCode 254" in config and "versionName '4.39.1'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -789,3 +789,14 @@ sync=(app / "src/main/java/com/masterpro/app/MagicLiveSync4339.java").read_text(
 row_fields=sync.split("ROW_FIELDS=",1)[1].split(";",1)[0]
 assert all(x not in row_fields for x in ('"date"','"status"','"deleted"'))
 print("Magic Week Calendar structural checks passed: active scope, date grouping, missing/overdue access, account guard, existing actions and full refresh on structural changes.")
+
+# Safe rollback: package/signature remains mandatory; only the visible label can go back.
+rollback=(app/'src/main/java/com/masterpro/app/MagicRollback4394.java').read_text()
+assert 'MagicRollback4394.blocked(code(p),code(own))' in update
+assert 'code(p)<code(own)' in update and 'signers(p).equals(signers(own))' in update
+assert 'MagicRollback4394.blocked(m.code,publishedFloor)' in update
+assert 'MagicRollback4394.isRollback(m.version,version434())' in main
+assert 'testing.setChecked(rollback)' in main and 'mandatory.setChecked(!rollback)' in main
+assert 'Выполнить откат' in main and 'Как откатить версию' in main
+assert 'Android не позволяет установить сборку' in rollback
+print('Magic Safe Rollback: strict code/signature protection, owner trial defaults and visible rollback path.')
