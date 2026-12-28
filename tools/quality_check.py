@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 256" in config and "versionName '4.39.5'" in config
+assert "versionCode 257" in config and "versionName '4.39.6'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -833,3 +833,18 @@ assert 'String nearestLabel=MagicWeekCalendar4391.dayLabel(nearest,data.today)' 
 assert 'fault.setMaxLines(1)' in home_card and 'if(!type.isEmpty()&&!type.equals("Выезд на дом"))' in home_card
 assert 'row.addView(call,new LinearLayout.LayoutParams(dp(48),dp(48)))' in home_card
 print("Magic Home Clean: one strip with existing website badge/route, compact week header and nearest dates, readable guarded tap targets.")
+
+# Magic Pearl: visual changes only; prior Home Clean checks still apply.
+assert 'GradientDrawable pearl4396=new GradientDrawable(GradientDrawable.Orientation.TL_BR' in home
+assert 'studioAmoled423?surface:Studio423.blend(surface,studioPalette4317.soft' in home
+assert 'new SimpleDateFormat("LLLL yyyy"' in home
+assert 'dailyProfit444=compactText437(balanceLabel497(t.profit(),"reward"),34,true)' in home
+assert 'dailyProfit444.setTextColor(t.profit()<0?RED:(darkMode?0xff6dd99a:GREEN))' in home
+assert 'homeMetricSurface4396(counts[i],i==3)' in week
+assert 'calendar4396.addView(nav)' in week and 'calendar4396.addView(days' in week
+assert 'count>0?studioSecondary423():surface' in week
+assert 'if(count>0)badge.setBackground' in week
+assert 'time.setBackground(shape(late?Studio423.blend(surface,attentionColor44(7)' in home_card
+assert 'if("homeWebStatsTile4396".equals(tile.getTag()))' in home_web
+assert 'tile.setBackground(homeMetricSurface4396(pending,false))' in home_web
+print("Magic Pearl: adaptive gradient and large month value, accent counters, unified calendar, time chips. Existing functions and permissions unchanged.")
