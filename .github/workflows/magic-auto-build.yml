@@ -4,6 +4,11 @@ on:
     paths:
       - 'Master-Pro-*.zip'
   workflow_dispatch:
+    inputs:
+      highest_installed_code:
+        description: 'Optional: highest installed/published Android build number (not display version)'
+        required: false
+        type: string
 permissions:
   contents: write
 concurrency:
@@ -16,14 +21,29 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Validate and import project ZIP
+        env:
+          MP_HIGHEST_INSTALLED_CODE: ${{ inputs.highest_installed_code }}
         run: |
           python3 - <<'PY'
-          import pathlib, zipfile, tempfile, shutil, stat, subprocess
+          import pathlib, zipfile, tempfile, shutil, stat, subprocess, re, os
           root = pathlib.Path.cwd()
           archives = list(root.glob('Master-Pro-*.zip'))
           if len(archives) != 1:
               raise SystemExit('Upload exactly one Master-Pro-*.zip at repository root')
           allowed = {'app', 'tools', 'README.md', 'gradle.properties', 'settings.gradle', 'build.gradle', '.gitignore'}
+          # The display release may go backwards. The signed Android build number must not.
+          def build_code(path):
+              text = path.read_text(encoding='utf-8')
+              matches = re.findall(r'(?m)^\s*versionCode\s+(\d+)\s*$', text)
+              if len(matches) != 1 or not 0 < int(matches[0]) <= 2100000000:
+                  raise SystemExit('Expected one valid literal Android versionCode in app/build.gradle')
+              return int(matches[0])
+          old_gradle = root / 'app/build.gradle'
+          old_code = build_code(old_gradle) if old_gradle.is_file() else 0
+          extra = os.environ.get('MP_HIGHEST_INSTALLED_CODE', '').strip()
+          if extra and (not extra.isascii() or not extra.isdecimal() or len(extra) > 10 or not 0 < int(extra) < 2100000000):
+              raise SystemExit('Highest installed build must be a positive Android versionCode')
+          floor = max(old_code, int(extra or '0'))
           with tempfile.TemporaryDirectory() as temp:
               dest = pathlib.Path(temp)
               with zipfile.ZipFile(archives[0]) as z:
@@ -51,6 +71,29 @@ jobs:
                       with z.open(i) as src, out.open('wb') as dst: shutil.copyfileobj(src,dst)
               for required in ['app/build.gradle','app/src/main/AndroidManifest.xml','settings.gradle','build.gradle','tools/quality_check.py']:
                   assert (dest / required).is_file(), f'Missing {required}'
+              incoming_gradle = dest / 'app/build.gradle'
+              incoming_code = build_code(incoming_gradle)
+              if incoming_code <= floor:
+                  new_code = floor + 1
+                  if new_code > 2100000000:
+                      raise SystemExit('Android versionCode limit reached')
+                  text = incoming_gradle.read_text(encoding='utf-8')
+                  text, n = re.subn(r'(?m)^(\s*versionCode\s+)'+str(incoming_code)+r'(\s*)$', lambda m: m[1]+str(new_code)+m[2], text)
+                  assert n == 1, 'Ambiguous build version'
+                  incoming_gradle.write_text(text, encoding='utf-8')
+                  # Existing project quality checks pin the literal build number.
+                  # Keep the checks enabled and adapt only that matching literal.
+                  qa = dest / 'tools/quality_check.py'
+                  q = qa.read_text(encoding='utf-8')
+                  q, matches = re.subn(r'(?<=versionCode )'+str(incoming_code)+r'(?=["\'])', str(new_code), q)
+                  if matches > 1:
+                      raise SystemExit('Ambiguous quality-check version pin')
+                  if matches:
+                      qa.write_text(q, encoding='utf-8')
+                  assert build_code(incoming_gradle) == new_code
+                  print(f'Safe rebuild: display version unchanged, Android build {incoming_code} -> {new_code} (previous maximum {floor})')
+              else:
+                  print(f'New Android build {incoming_code} exceeds previous maximum {floor}')
               for name in allowed:
                   old, new = root / name, dest / name
                   if old.is_dir(): shutil.rmtree(old)
@@ -91,6 +134,12 @@ jobs:
           python3 -B tools/quality_check.py
           python3 -B tools/native_build439_test.py
           python3 -B tools/build_profile4339_test.py
+          if [ -f tools/MagicRollback4394Test.java ]; then
+            rollback_tests="$RUNNER_TEMP/mp-rollback-tests"
+            mkdir -p "$rollback_tests"
+            javac -d "$rollback_tests" app/src/main/java/com/masterpro/app/MagicRollback4394.java tools/MagicRollback4394Test.java
+            java -ea -cp "$rollback_tests" com.masterpro.app.MagicRollback4394Test
+          fi
           echo "- Static checks: $(($(date +%s)-start))s" >> "$GITHUB_STEP_SUMMARY"
       - name: Native engine cache key
         id: native-key
