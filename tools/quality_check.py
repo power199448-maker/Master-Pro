@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 250" in config and "versionName '4.39.0'" in config
+assert "versionCode 251" in config and "versionName '4.39.1'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -217,13 +217,13 @@ for token in ('prefs().getBoolean(quickKey4316("pin",o),false)', 'quickFresh4316
     assert token in quick, token
 assert 'dialog4()' not in quick and 'AlertDialog' not in quick and 'FirebaseFirestore' not in quick and 'Сообщение клиенту' not in quick
 assert 'MagicQuickTouch4316.comparePins(pinned4316' in main
-assert 'if(groupPins&&pinned4316(orders.optJSONObject(index)))continue;' in main
+assert 'pins&&pinned4316(o)' in main and 'entries=data.pinned' in main and 'homeVisible(6)' in main
 assert 'if(selection&&selecting401())' in express and 'quickMenu4316(account,epoch,id,key,selection)' in express
 print('Quick Touch structural checks passed: local pin and note, current account/order, no message action, reminder, route, history, receipt, repeat and selection.')
 
 # Design Studio: five real presets and display-only options, preserve existing guards.
 assert 'MagicDesignStudio4317.palette(studioTheme423(),darkMode)' in main
-for token in ('BG=studioPalette4317.bg;surface=studioPalette4317.surface;DARK=studioPalette4317.text', 'studioPalette4317.input', 'studioPalette4317.border', 'studioPalette4317.primary', 'studioPalette4317.soft', 'studioPalette4317.link', 'MagicDesignStudio4317.radius(studioPalette4317,studioCorners4317)', 'studioPad423(10)', 'MagicDesignStudio4317.gap(studioDensity423)', 'if(studioDark423(studioTheme423())!=darkMode){recreate();return;}', 'studioPattern423=null;', 'studioPreview4317(row,i)', 'studioOptions4317(', 'MagicDesignStudio4317.parseTime', 'studioPrefs423().edit().putBoolean("card."+key,on)', 'groupPins&&pinned4316', 'studioSwitch4317(blocks,labels[i],homeVisible(id)'):
+for token in ('BG=studioPalette4317.bg;surface=studioPalette4317.surface;DARK=studioPalette4317.text', 'studioPalette4317.input', 'studioPalette4317.border', 'studioPalette4317.primary', 'studioPalette4317.soft', 'studioPalette4317.link', 'MagicDesignStudio4317.radius(studioPalette4317,studioCorners4317)', 'studioPad423(10)', 'MagicDesignStudio4317.gap(studioDensity423)', 'if(studioDark423(studioTheme423())!=darkMode){recreate();return;}', 'studioPattern423=null;', 'studioPreview4317(row,i)', 'studioOptions4317(', 'MagicDesignStudio4317.parseTime', 'studioPrefs423().edit().putBoolean("card."+key,on)', 'pins&&pinned4316(o)', 'studioSwitch4317(blocks,labels[i],homeVisible(id)'):
     assert token in main,token
 for token in ('studioCard4317("phone")','studioCard4317("source")','studioCard4317("income")','studioCard4317("actions")&&relayAllowed4314','studioCard4317("works")&&completed458','balanceRight497("reward")','balanceRight497("cost")','canStartRepair432(o)','canFinish475(o)'):
     assert token in express,token
@@ -764,6 +764,28 @@ assert "dailyMasterAverage4388.setText" in main
 print("Split home average bindings passed.")
 
 assert "footer4390.addView(actions,actionLp4390)" in express
-assert "if(homeVisible(2))flatHomeStats4390(content)" in main
+assert "if(homeVisible(2)){if(schedule==null)flatHomeStats4390(content);else weekHomeStats4391(content,schedule);}" in main
 assert "if(!monthOrder468(o,range))continue" in main
 print("Magic Flat: status stripe, compact footer and month counters verified.")
+
+# Magic Week Calendar: all data are display-only, from the current visible scope and visit date;
+# no new status, database writes, rights or synchronization paths.
+week = main.split("private MagicWeekCalendar4391.Snapshot weekSnapshot4391()",1)[1].split("private TextView orderStatusChip4143",1)[0]
+assert "o==null||deleted401(o)||!isActive(o.optString(\"status\"))" in week
+assert 'String raw=o.optString("date");' in week and "parseDate(raw)" in week
+assert all(x not in week for x in ("createdAt","completedAt","FirebaseFirestore","save()","orders.put(","recordStatus("))
+assert "data.count(data.today)" in week and "data.count(data.today.plusDays(1))" in week
+assert "data.overdue.size()" in week and "data.undated.size()" in week and "entries=data.pinned" in week
+assert "MagicWeekCalendar4391.shiftWeek(day,-1)" in week and "MagicWeekCalendar4391.shiftWeek(day,1)" in week
+assert "for(int i=0;i<7;i++)" in week and "pickWeek4391(target,WEEK_DAY4391)" in week
+assert 'rows.add(new KeyedRow4338("order:"+navOrderId466(index),p->homeOrder457(p,index)))' in week
+assert "weekSelected4391=null;weekMode4391=WEEK_DAY4391" in main
+assert "Objects.equals(weekSelected,weekSelected4391)&&weekMode==weekMode4391" in main
+assert 'weekCard=active&&"Главная".equals(page)&&homeVisible(5)' in express
+assert "MagicWeekCalendar4391.overdue" in express and "Просрочен визит" in express
+assert "weekJump4391" in main and "target.setSelectionFromTop(0,-panel.getTop())" in main
+assert 'openFilter35("Все заказы")' in main and 'openFilter35("Активные")' in week
+sync=(app / "src/main/java/com/masterpro/app/MagicLiveSync4339.java").read_text()
+row_fields=sync.split("ROW_FIELDS=",1)[1].split(";",1)[0]
+assert all(x not in row_fields for x in ('"date"','"status"','"deleted"'))
+print("Magic Week Calendar structural checks passed: active scope, date grouping, missing/overdue access, account guard, existing actions and full refresh on structural changes.")

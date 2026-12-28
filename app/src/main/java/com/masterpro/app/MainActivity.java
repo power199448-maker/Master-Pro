@@ -371,10 +371,13 @@ public class MainActivity extends Activity {
         final String financeMaster=financeMaster173;
         final long start=customStart,end=customEnd,created=android.os.SystemClock.elapsedRealtime();
         final int balanceVersion=balanceVersion499;
+        final java.time.LocalDate weekSelected=weekSelected4391;
+        final int weekMode=weekMode4391;
         boolean valid(String tab){
             if(!cloudAllowed48||blocked36||(!cloudOwner48&&elapsed493()>=leaseDeadline493)||!account.equals(uid48)||!scope.equals(scopedPrefs48)||owner!=cloudOwner48||dark!=darkMode||orderRef!=orders||expenseRef!=expenses||balanceVersion!=balanceVersion499||!rights.equals(cloudRights48)||android.os.SystemClock.elapsedRealtime()-created>60000L||!day.equals(formatDate(new Date(),"yyyy-MM-dd"))||!zone.equals(TimeZone.getDefault().getID()))return false;
             if(!navOrder.equals(MagicNavOrder.encode(navOrder191())))return false;
             if(!savedOrders.equals(prefs().getString("orders",""))||!savedExpenses.equals(prefs().getString("expenses",""))||!ledger.equals(prefs().getString(TF2,"{}"))||!deleted.equals(prefs().getString("deletedClients411","{}")))return false;
+            if(tab.equals("Главная"))return Objects.equals(weekSelected,weekSelected4391)&&weekMode==weekMode4391;
             if(tab.equals("Заказы"))return search.equals(searchQuery)&&f.equals(filter)&&sort.equals(sort34)&&worker.equals(workerFilter495);
             if(tab.equals("Клиенты"))return client.equals(clientSearch)&&clientSort==clientSort44();
             if(tab.equals("Финансы"))return per.equals(period)&&start==customStart&&end==customEnd&&financeScope==tfScope&&financeSection==financeSection173&&financeMonth==financeMonth173&&financeMaster.equals(financeMaster173);
@@ -739,6 +742,11 @@ public class MainActivity extends Activity {
     private TextView dailyAmount, dailyProfit444, dailyDate, homeDate393;
     private LinearLayout recentHome392;
     private String recentDay392 = "";
+    private static final int WEEK_DAY4391=0,WEEK_LATE4391=1,WEEK_UNDATED4391=2,WEEK_PINNED4391=3;
+    private java.time.LocalDate weekSelected4391;
+    private int weekMode4391=WEEK_DAY4391;
+    private boolean weekJump4391;
+    private java.time.LocalDate selectedWeekDay4391(java.time.LocalDate today){return weekSelected4391==null?today:weekSelected4391;}
     private final android.os.Handler dailyHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable dailyRefresh = new Runnable() {
         @Override public void run() {
@@ -955,7 +963,7 @@ public class MainActivity extends Activity {
         baselineReady491=false;syncOwnerUid491="";lastLocal491.clear();pendingCloud491.clear();versionsCloud491.clear();conflicts435.clear();bases435.clear();
         deferredOrders491=null;deferredExpenses491=null;deferredClients491=null;
         orders=new JSONArray();expenses=new JSONArray();deletedClients411=new JSONObject();nextId=1;
-        returnChat4141="";returnAccount4141="";returnNew4141=false;returnDepth4141=-1;pendingChatScrollRoom466="";pendingChatScrollY466=-1;workerFilter495="*";tfScope=0;financeMaster173="";financeSection173=0;financeMonth173=Integer.MIN_VALUE;financeJournalFilter173=0;profiles495.clear();licenses496.clear();seen496.clear();history466.clear();ready473.clear();clearScroll4338();detailOrder451=-1;selectedClient="";settings39="";page="Главная";editing=false;
+        returnChat4141="";returnAccount4141="";returnNew4141=false;returnDepth4141=-1;pendingChatScrollRoom466="";pendingChatScrollY466=-1;workerFilter495="*";tfScope=0;financeMaster173="";financeSection173=0;financeMonth173=Integer.MIN_VALUE;financeJournalFilter173=0;profiles495.clear();licenses496.clear();seen496.clear();history466.clear();ready473.clear();clearScroll4338();weekSelected4391=null;weekMode4391=WEEK_DAY4391;weekJump4391=false;detailOrder451=-1;selectedClient="";settings39="";page="Главная";editing=false;
         cloudPrefs48().edit().remove("activeUid48").remove("activeScope48").putBoolean("accessOk48",false).apply();
     }
     private void setupCloud48(){
@@ -2745,10 +2753,13 @@ public class MainActivity extends Activity {
             }
             hero.setOnClickListener(v->{push466();page="Финансы";expenseScreen42=false;detail443=false;financeMonth173=Integer.MIN_VALUE;tfScope=0;financeSection173=0;financeJournalFilter173=0;period="Месяц";savePeriod();render();});
         }
-        if(homeVisible(2))flatHomeStats4390(content);
-        if(homeVisible(5)){
-            LinearLayout heading=horizontal();heading.setGravity(Gravity.CENTER_VERTICAL);heading.addView(text("Заказы за месяц",19,true),new LinearLayout.LayoutParams(0,-2,1));TextView all=text("Все  ›",14,true);all.setTextColor(link456());all.setGravity(Gravity.CENTER);all.setMinHeight(dp(44));all.setOnClickListener(v->openFilter35("Все заказы"));heading.addView(all);content.addView(heading);
-            recentHome392=vertical();content.addView(recentHome392);fillRecentHome392();
+        if(weekMode4391==WEEK_PINNED4391&&!homeVisible(6))weekMode4391=WEEK_DAY4391;
+        MagicWeekCalendar4391.Snapshot schedule=homeVisible(5)?weekSnapshot4391():null;
+        if(homeVisible(2)){if(schedule==null)flatHomeStats4390(content);else weekHomeStats4391(content,schedule);}
+        if(schedule!=null){
+            LinearLayout heading=horizontal();heading.setGravity(Gravity.CENTER_VERTICAL);heading.addView(text("Календарь заказов",19,true),new LinearLayout.LayoutParams(0,-2,1));
+            TextView all=text("Все  ›",14,true);all.setTextColor(link456());all.setGravity(Gravity.CENTER);all.setMinHeight(dp(44));all.setOnClickListener(v->openFilter35("Все заказы"));heading.addView(all);content.addView(heading);
+            recentHome392=vertical();recentHome392.setTag("weekPanel4391");content.addView(recentHome392);fillRecentHome392(schedule);
         }
     }
     private TextView homeAverage4388(LinearLayout parent,double amount){TextView value=text(balanceLabel497(amount,"reward"),20,true);value.setTextColor(link456());value.setMaxLines(1);value.setAutoSizeTextTypeUniformWithConfiguration(12,20,1,android.util.TypedValue.COMPLEX_UNIT_SP);parent.addView(value,new LinearLayout.LayoutParams(-1,dp(34)));return value;}
@@ -2790,22 +2801,98 @@ public class MainActivity extends Activity {
     
 
     
-    private void fillRecentHome392(){
-        long[] r=monthRange468(); ArrayList<Integer> indices=new ArrayList<>();
-        for(int i=0;i<orders.length();i++)if(monthOrder468(orders.optJSONObject(i),r))indices.add(i);
-        final Map<Integer,Long> times499=new HashMap<>();for(int i:indices)times499.put(i,effectiveTime441(orders.optJSONObject(i)));
-        indices.sort((a,b)->Long.compare(times499.get(b),times499.get(a)));
+    // Magic Week Calendar: schedule only orders already visible in this account's synced/local scope.
+    private MagicWeekCalendar4391.Snapshot weekSnapshot4391(){
+        java.time.ZoneId zone=java.time.ZoneId.systemDefault();
+        java.time.LocalDate today=java.time.LocalDate.now(zone);
+        ArrayList<MagicWeekCalendar4391.Entry> entries=new ArrayList<>();
+        boolean pins=homeVisible(6);
+        for(int i=0;i<orders.length();i++){
+            JSONObject o=orders.optJSONObject(i);
+            if(o==null||deleted401(o)||!isActive(o.optString("status")))continue;
+            String raw=o.optString("date");
+            entries.add(new MagicWeekCalendar4391.Entry(i,parseDate(raw),MagicWeekCalendar4391.hasTime(raw),pins&&pinned4316(o),zone));
+        }
+        return new MagicWeekCalendar4391.Snapshot(today,entries);
+    }
+    private void pickWeek4391(java.time.LocalDate day,int mode){
+        if(!cloudAllowed48||!localReady48||blocked36||!main421()||!"Главная".equals(page)||!homeVisible(5))return;
+        if(!cloudOwner48&&elapsed493()>=leaseDeadline493)return;
+        java.time.LocalDate today=java.time.LocalDate.now();
+        weekSelected4391=day.equals(today)?null:day;
+        weekMode4391=mode;weekJump4391=true;
+        try{render();}finally{weekJump4391=false;}
+    }
+    private void weekHomeStats4391(LinearLayout parent,MagicWeekCalendar4391.Snapshot data){
+        String[] labels={"Активные","Сегодня","Завтра","Просроч."};
+        int[] counts={data.active,data.count(data.today),data.count(data.today.plusDays(1)),data.overdue.size()};
+        LinearLayout row=horizontal();row.setGravity(Gravity.TOP);parent.addView(row,new LinearLayout.LayoutParams(-1,-2));
+        for(int i=0;i<labels.length;i++){
+            final int choice=i;LinearLayout tile=vertical();tile.setGravity(Gravity.CENTER);tile.setPadding(dp(2),dp(6),dp(2),dp(6));tile.setMinimumHeight(dp(58));tile.setBackground(shape(surface,8));
+            TextView n=compactText437(String.valueOf(counts[i]),19,true);if(i==3&&counts[i]>0)n.setTextColor(attentionColor44(7));n.setGravity(Gravity.CENTER);tile.addView(n);
+            TextView label=compactMuted437(labels[i],10);label.setGravity(Gravity.CENTER);label.setSingleLine(false);tile.addView(label,new LinearLayout.LayoutParams(-1,-2));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(i>0)lp.leftMargin=dp(4);row.addView(tile,lp);
+            tile.setContentDescription(labels[i]+": "+counts[i]);tile.setFocusable(true);tile.setOnClickListener(v->{
+                java.time.LocalDate today=java.time.LocalDate.now();
+                if(choice==0)openFilter35("Активные");else if(choice==1)pickWeek4391(today,WEEK_DAY4391);else if(choice==2)pickWeek4391(today.plusDays(1),WEEK_DAY4391);else pickWeek4391(selectedWeekDay4391(today),WEEK_LATE4391);
+            });feedback47(tile);
+        }
+    }
+    private TextView weekControl4391(String label,String description,Runnable action){
+        TextView t=compactText437(label,14,true);t.setTextColor(link456());t.setGravity(Gravity.CENTER);t.setMinHeight(dp(44));t.setContentDescription(description);t.setFocusable(true);t.setOnClickListener(v->action.run());feedback47(t);return t;
+    }
+    private void weekShortcut4391(LinearLayout parent,String label,int count,int color,boolean selected,Runnable action){
+        TextView t=compactText437(label+" · "+count+"   ›",13,true);t.setSingleLine(false);t.setTextColor(color);t.setGravity(Gravity.CENTER_VERTICAL);t.setMinHeight(dp(44));t.setPadding(dp(10),dp(5),dp(10),dp(5));
+        GradientDrawable bg=shape(Studio423.blend(surface,color,darkMode?18:8),8);if(selected)bg.setStroke(dp(1),color);t.setBackground(bg);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(6);parent.addView(t,lp);t.setContentDescription(label+": "+count+(selected?", выбран список":""));t.setFocusable(true);t.setOnClickListener(v->action.run());feedback47(t);
+    }
+    private void fillRecentHome392(MagicWeekCalendar4391.Snapshot data){
+        java.time.LocalDate day=selectedWeekDay4391(data.today),start=MagicWeekCalendar4391.weekStart(day);
+        final LinearLayout panel=recentHome392;
+        // This header is part of the ListView's existing scrolling content. The separate placeholder is removed by rows41().
+        LinearLayout nav=horizontal();nav.setGravity(Gravity.CENTER_VERTICAL);
+        nav.addView(weekControl4391("‹","Предыдущая неделя",()->pickWeek4391(MagicWeekCalendar4391.shiftWeek(day,-1),WEEK_DAY4391)),new LinearLayout.LayoutParams(dp(44),-2));
+        TextView range=compactText437(MagicWeekCalendar4391.rangeLabel(day),13,true);range.setSingleLine(false);range.setGravity(Gravity.CENTER);nav.addView(range,new LinearLayout.LayoutParams(0,-2,1));
+        nav.addView(weekControl4391("›","Следующая неделя",()->pickWeek4391(MagicWeekCalendar4391.shiftWeek(day,1),WEEK_DAY4391)),new LinearLayout.LayoutParams(dp(44),-2));panel.addView(nav);
+        if(!day.equals(data.today)||weekMode4391!=WEEK_DAY4391){TextView now=weekControl4391("К сегодняшнему дню","Вернуться к сегодняшнему дню",()->pickWeek4391(java.time.LocalDate.now(),WEEK_DAY4391));panel.addView(now);}
+        LinearLayout days=horizontal();days.setGravity(Gravity.CENTER_VERTICAL);days.setPadding(dp(3),dp(4),dp(3),dp(4));GradientDrawable frame=shape(surface,8);frame.setStroke(dp(1),studioBorder4317());days.setBackground(frame);panel.addView(days,new LinearLayout.LayoutParams(-1,-2));
+        String[] weekNames={"Пн","Вт","Ср","Чт","Пт","Сб","Вс"};
+        for(int i=0;i<7;i++){
+            final java.time.LocalDate target=start.plusDays(i);int count=data.count(target);boolean selected=weekMode4391==WEEK_DAY4391&&day.equals(target),isToday=data.today.equals(target);
+            LinearLayout cell=vertical();cell.setGravity(Gravity.CENTER);cell.setPadding(dp(1),dp(6),dp(1),dp(6));cell.setMinimumHeight(dp(74));
+            GradientDrawable cellBg=shape(selected?studioPrimary4317():surface,6);if(isToday&&!selected)cellBg.setStroke(dp(1),link456());cell.setBackground(cellBg);
+            TextView weekday=compactText437(weekNames[i],10,false);weekday.setTextColor(selected?WHITE:MUTED);weekday.setGravity(Gravity.CENTER);cell.addView(weekday,new LinearLayout.LayoutParams(-1,-2));
+            TextView number=compactText437(String.valueOf(target.getDayOfMonth()),18,true);number.setTextColor(selected?WHITE:DARK);number.setGravity(Gravity.CENTER);cell.addView(number,new LinearLayout.LayoutParams(-1,-2));
+            TextView badge=compactText437(count==0?"·":count>999?"999+":String.valueOf(count),10,true);badge.setTextColor(selected?studioPrimary4317():count==0?MUTED:link456());badge.setGravity(Gravity.CENTER);badge.setBackground(shape(selected?WHITE:studioInput4317(),5));badge.setPadding(dp(1),dp(2),dp(1),dp(2));badge.setSingleLine(true);badge.setAutoSizeTextTypeUniformWithConfiguration(8,10,1,android.util.TypedValue.COMPLEX_UNIT_SP);cell.addView(badge,new LinearLayout.LayoutParams(-1,dp(20)));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(i>0)lp.leftMargin=dp(2);days.addView(cell,lp);cell.setFocusable(true);cell.setSelected(selected);cell.setContentDescription(MagicWeekCalendar4391.dayLabel(target,data.today)+", заявок: "+count+(selected?", выбранная дата":""));cell.setOnClickListener(v->pickWeek4391(target,WEEK_DAY4391));feedback47(cell);
+        }
+        if(!data.overdue.isEmpty()||weekMode4391==WEEK_LATE4391)weekShortcut4391(panel,"Просроченные заявки",data.overdue.size(),attentionColor44(7),weekMode4391==WEEK_LATE4391,()->pickWeek4391(day,WEEK_LATE4391));
+        if(!data.undated.isEmpty()||weekMode4391==WEEK_UNDATED4391)weekShortcut4391(panel,"Без даты",data.undated.size(),link456(),weekMode4391==WEEK_UNDATED4391,()->pickWeek4391(day,WEEK_UNDATED4391));
+        if(homeVisible(6)&&(!data.pinned.isEmpty()||weekMode4391==WEEK_PINNED4391))weekShortcut4391(panel,"Закреплённые",data.pinned.size(),link456(),weekMode4391==WEEK_PINNED4391,()->pickWeek4391(day,WEEK_PINNED4391));
+
+        List<MagicWeekCalendar4391.Entry> entries;
+        String label,emptyText;
+        if(weekMode4391==WEEK_LATE4391){entries=data.overdue;label="Просроченные";emptyText="Просроченных активных заявок нет.";}
+        else if(weekMode4391==WEEK_UNDATED4391){entries=data.undated;label="Без даты";emptyText="Все активные заявки имеют дату.";}
+        else if(weekMode4391==WEEK_PINNED4391){entries=data.pinned;label="Закреплённые";emptyText="Закреплённых активных заявок нет.";}
+        else{entries=data.on(day);label=MagicWeekCalendar4391.dayLabel(day,data.today);emptyText="На этот день нет активных заявок.";}
+        LinearLayout title=horizontal();title.setGravity(Gravity.CENTER_VERTICAL);title.setPadding(dp(2),dp(9),dp(2),dp(3));
+        TextView titleText=compactText437(label,15,true);titleText.setTextColor(weekMode4391==WEEK_LATE4391?attentionColor44(7):link456());titleText.setSingleLine(false);title.addView(titleText,new LinearLayout.LayoutParams(0,-2,1));
+        TextView count=compactText437(String.valueOf(entries.size()),12,true);count.setTextColor(link456());count.setBackground(shape(studioInput4317(),5));count.setPadding(dp(7),dp(4),dp(7),dp(4));title.addView(count);panel.addView(title);
         ArrayList<java.util.function.Consumer<LinearLayout>> rows=new ArrayList<>();
-        String last="",today=formatDate(new Date(),"dd.MM.yyyy");
-        boolean groupPins=homeVisible(6);boolean pinnedHeader=false;for(int index:indices)if(groupPins&&pinned4316(orders.optJSONObject(index))){if(!pinnedHeader){rows.add(new KeyedRow4338("pinned",p->{TextView t=muted("Закреплённые",13);t.setPadding(dp(4),dp(10),0,dp(4));p.addView(t);}));pinnedHeader=true;}rows.add(new KeyedRow4338("order:"+navOrderId466(index),p->homeOrder457(p,index)));}
-        for(int index:indices){if(groupPins&&pinned4316(orders.optJSONObject(index)))continue;Date d=effectiveDate441(orders.optJSONObject(index));String key=formatDate(d,"dd.MM.yyyy");
-            if(!key.equals(last)){String label=(key.equals(today)?"Сегодня, ":"")+new SimpleDateFormat("d MMMM",new Locale("ru","RU")).format(d);rows.add(new KeyedRow4338("day:"+key,p->{TextView t=muted(label,13);t.setPadding(dp(4),dp(12),0,dp(4));p.addView(t);}));last=key;}
+        for(MagicWeekCalendar4391.Entry entry:entries){
+            int index=entry.index;
             rows.add(new KeyedRow4338("order:"+navOrderId466(index),p->homeOrder457(p,index)));
         }
-        if(rows.isEmpty())rows.add(p->{LinearLayout c=card(p);c.setGravity(Gravity.CENTER);c.setPadding(dp(12),dp(20),dp(12),dp(20));View icon=new HomeIcon393(5,GREEN);icon.setBackground(shape(darkMode?0xff203d30:0xffe5f3e9,32));c.addView(icon,new LinearLayout.LayoutParams(dp(56),dp(56)));c.addView(center456("Всё под контролем!",20,true));c.addView(center456("В этом месяце пока нет заказов.\nУдачного рабочего месяца!",14,false));});
-        rows41(recentHome392,rows,"");
+        if(rows.isEmpty())rows.add(new KeyedRow4338("calendar:empty",p->empty(p,emptyText)));
+        if(weekMode4391==WEEK_DAY4391&&day.equals(data.today)){
+            int tomorrow=data.count(data.today.plusDays(1));
+            rows.add(new KeyedRow4338("calendar:tomorrow",p->weekShortcut4391(p,MagicWeekCalendar4391.dayLabel(data.today.plusDays(1),data.today),tomorrow,link456(),false,()->pickWeek4391(java.time.LocalDate.now().plusDays(1),WEEK_DAY4391))));
+        }
+        // rows41 removes its placeholder when constructing the main list. Keep the calendar panel above it.
+        LinearLayout placeholder=vertical();content.addView(placeholder);rows41(placeholder,rows,"");
     }
-    
+
     private TextView orderStatusChip4143(String status){
         int color=statusColor(status);
         TextView chip=text(status+" ▾",11,true);
@@ -3219,7 +3306,16 @@ public class MainActivity extends Activity {
         deviceIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         LinearLayout labels=vertical();labels.setPadding(0,0,dp(6),0);
         TextView number=compactText437((pinned4316(o)?"📌 ":"")+orderNumber(o)+(source.isEmpty()||!studioCard4317("source")?"":" · "+source),11,false);number.setTextColor(DARK);number.setTypeface(number.getTypeface(),android.graphics.Typeface.BOLD);
-        header.addView(number,new LinearLayout.LayoutParams(0,-2,1));
+        Date date=parseDate(o.optString("date"));
+        boolean weekCard=active&&"Главная".equals(page)&&homeVisible(5);
+        if(weekCard){
+            LinearLayout dateAndNumber=vertical();
+            String time=date==null?"Без даты":MagicWeekCalendar4391.hasTime(o.optString("date"))?formatDate(date,"HH:mm"):"Без времени";
+            TextView visit=compactText437(time,19,true);visit.setSingleLine(false);
+            boolean late=MagicWeekCalendar4391.overdue(MagicWeekCalendar4391.localDay(date,java.time.ZoneId.systemDefault()),java.time.LocalDate.now());
+            if(late)visit.setTextColor(attentionColor44(7));
+            dateAndNumber.addView(visit,new LinearLayout.LayoutParams(-1,-2));dateAndNumber.addView(number,new LinearLayout.LayoutParams(-1,-2));header.addView(dateAndNumber,new LinearLayout.LayoutParams(0,-2,1));
+        }else header.addView(number,new LinearLayout.LayoutParams(0,-2,1));
         TextView deviceLabel=compactText437(MagicExpress431.present(device,"Устройство не указано"),13,true);deviceLabel.setSingleLine(false);
         TextView problemLabel=compactText437(MagicExpress431.present(problem,"Неисправность не указана"),12,false);problemLabel.setSingleLine(false);problemLabel.setLineSpacing(0f,1f);labels.addView(new BusinessFault4354(deviceLabel,problemLabel),new LinearLayout.LayoutParams(-1,-2));
         boolean canStatus=can48("ordersEdit")&&(cloudOwner48||right495("editStatus495"));
@@ -3228,11 +3324,13 @@ public class MainActivity extends Activity {
         else chip.setOnClickListener(v->expressRun431(account,epoch,id,key,selection,(i,current)->quickStatus(i)));
         LinearLayout.LayoutParams chipLp=new LinearLayout.LayoutParams(-2,-2);chipLp.leftMargin=dp(4);header.addView(chip,chipLp);
         c.addView(header);header.setOnClickListener(open);
+        if(weekCard&&MagicWeekCalendar4391.overdue(MagicWeekCalendar4391.localDay(date,java.time.ZoneId.systemDefault()),java.time.LocalDate.now())){
+            TextView late=compactText437("Просрочен визит · "+formatDate(date,"dd.MM.yyyy"),12,true);late.setTextColor(attentionColor44(7));c.addView(late);
+        }
         // Magic Address: the same contact hierarchy for active and closed orders.
         LinearLayout info=vertical();info.setPadding(dp(1),dp(3),dp(1),dp(2));
         LinearLayout contactLines=vertical();
         expressInfo431(contactLines,new NavIcon(6,BLUE),MagicExpress431.present(o.optString("address"),"Адрес не указан"),16,true);
-        Date date=parseDate(o.optString("date"));
         ArrayList<String> phones=phoneNumbers(o.optString("phone"));
         boolean canRelay=studioCard4317("actions")&&relayAllowed4314(o,account,epoch);
         TextView phoneNumber=null;LinearLayout phone=horizontal();phone.setGravity(Gravity.CENTER_VERTICAL);
@@ -3281,6 +3379,7 @@ public class MainActivity extends Activity {
         boolean canStart=canStartRepair432(o),canClose=MagicSimpleRepair432.canClose(status)&&canFinish475(o);
         LinearLayout footer4390=horizontal();footer4390.setGravity(Gravity.CENTER_VERTICAL);
         if(active){String when=date==null?"Дата не указана":MagicExpress431.dateLabel(date.getTime(),System.currentTimeMillis(),java.time.ZoneId.systemDefault());
+            if(weekCard&&date!=null&&!MagicWeekCalendar4391.hasTime(o.optString("date")))when=MagicDates.visitLabel478(date,new Date(),TimeZone.getDefault())+" · без времени";
             LinearLayout time4390=expressInfo431(footer4390,new HomeIcon393(4,MUTED),when,12,true);
             time4390.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));}
         if(studioCard4317("actions")&&(canStart||canClose)){LinearLayout actions=horizontal();
@@ -3447,7 +3546,13 @@ public class MainActivity extends Activity {
         }else target.setAdapter(new SearchRows464(rows));
         target.setPadding(dp(12),0,dp(12),dp(page.equals("Главная")?144:(selecting401()||selectingClients411())?88:12));
         MagicNavigation4338.Anchor saved=fresh?positions41.get(renderedKey4):null;
-        if(saved!=null&&!preparing473)restoreAnchor4338(target,saved);
+        if(fresh&&!preparing473&&weekJump4391&&"Главная".equals(page)&&recentHome392!=null){
+            final LinearLayout panel=recentHome392;
+            restoring4338.add(target);beforeFrame196(target,()->{
+                target.setSelectionFromTop(0,-panel.getTop());target.requestLayout();
+                beforeFrame196(target,()->{restoring4338.remove(target);return true;});return false;
+            });
+        }else if(saved!=null&&!preparing473)restoreAnchor4338(target,saved);
     }
     private void fillOrders(LinearLayout list) {
         visible401.clear();list.removeAllViews(); ArrayList<java.util.function.Consumer<LinearLayout>> rows=new ArrayList<>();
@@ -8180,7 +8285,7 @@ public class MainActivity extends Activity {
             if("По расписанию".equals(current)){studioTime423(auto,"Тёмная с","night",1320);studioTime423(auto,"Светлая с","day",420);}
             studioPanel423();
         }
-        LinearLayout blocks=studioGroup4317("Главный экран");String[] labels={"Финансовая сводка","Счётчики заказов","Заказы за месяц","Группа закреплённых"};int[] ids={1,2,5,6};
+        LinearLayout blocks=studioGroup4317("Главный экран");String[] labels={"Финансовая сводка","Счётчики заказов","Календарь заказов","Группа закреплённых"};int[] ids={1,2,5,6};
         for(int i=0;i<ids.length;i++){final int id=ids[i];studioSwitch4317(blocks,labels[i],homeVisible(id),on->{prefs().edit().putBoolean("home26_"+id,on).apply();invalidate473();});}
         if("Главный экран".equals(settings39))return;
         LinearLayout cards=studioGroup4317("Карточки заказов");String[] keys={"phone","income","closed","works","source","actions"};String[] titles={"Телефон и звонок","Доход","Дата закрытия","Список работ","Источник клиента","Кнопки ремонта и передачи"};
