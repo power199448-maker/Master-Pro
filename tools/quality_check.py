@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 255" in config and "versionName '4.39.4'" in config
+assert "versionCode 256" in config and "versionName '4.39.5'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -817,3 +817,19 @@ assert 'expressRun431(account,epoch,id,key,false,(i,current)->callClient(current
 assert 'studioCard4317("phone")' in home_card and 'quickFresh4316(account,epoch,id,key)' in home_card
 assert all(x not in home_card for x in ("orders.put(","FirebaseFirestore","recordStatus(","save()"))
 print("Magic Home Compact: one financial summary, nearest actual scheduled day, guarded open/call/quick menu, full cards retained for special groups/masters.")
+
+# Home Clean: keep count permissions and navigation, with denser read-only presentation.
+assert 'profileHeader186("Мастер PRO",homeDateText393()+" "+formatDate(new Date(),"yyyy"),false)' in main
+assert 'combined4395=web4395&&homeVisible(2)&&schedule!=null' in home
+assert 'if(web4395&&!combined4395){homeWebCard4382(content);refreshWebCount43610();}' in home
+assert 'if(combined4395)refreshWebCount43610()' in home
+assert 'if(webConnectAllowed4360())homeWebStatsTile4395(row)' in week
+tile=main.split('private void homeWebStatsTile4395(',1)[1].split('private void homeWebCard4382(',1)[0]
+assert 'mp_web_home_count4382' in tile and 'group.addView(count,' in tile and 'tile.addView(group,' in tile
+assert 'tile.setOnClickListener(v->openWebLeads4369())' in tile and 'renderHomeWebCount4382(count)' in tile
+assert 'compactRangeLabel(day,data.today)' in week and 'weekControl4391("Все","Все заказы",()->openFilter35("Все заказы"))' in week
+assert 'count==0?"":count>999' in week
+assert 'String nearestLabel=MagicWeekCalendar4391.dayLabel(nearest,data.today)' in week and 'if(rows.isEmpty())rows.add(new KeyedRow4338("calendar:empty"' in week
+assert 'fault.setMaxLines(1)' in home_card and 'if(!type.isEmpty()&&!type.equals("Выезд на дом"))' in home_card
+assert 'row.addView(call,new LinearLayout.LayoutParams(dp(48),dp(48)))' in home_card
+print("Magic Home Clean: one strip with existing website badge/route, compact week header and nearest dates, readable guarded tap targets.")

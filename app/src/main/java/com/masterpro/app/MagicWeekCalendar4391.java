@@ -52,6 +52,15 @@ final class MagicWeekCalendar4391 {
         return left + " – " + right;
     }
 
+    static String compactRangeLabel(LocalDate selected,LocalDate today){
+        LocalDate start=weekStart(selected),end=start.plusDays(6);
+        boolean nearby=Math.abs(java.time.temporal.ChronoUnit.DAYS.between(today,start))<=14;
+        if(start.getYear()!=end.getYear()&&!nearby)return rangeLabel(selected);
+        DateTimeFormatter shortDate=DateTimeFormatter.ofPattern("d MMM",RU);
+        String label=start.format(shortDate)+" – "+end.format(shortDate);
+        return !nearby&&end.getYear()!=today.getYear()?label+" "+end.getYear():label;
+    }
+
     static final class Entry {
         final int index;
         final long millis;

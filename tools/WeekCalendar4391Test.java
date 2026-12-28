@@ -79,6 +79,13 @@ public final class WeekCalendar4391Test {
         check(ids(emptyToday.on(emptyToday.nextDayAfter(today))).equals(Arrays.asList(4,3)),"nearest orders chronological");
         check(new MagicWeekCalendar4391.Snapshot(today,Arrays.asList(entry(1,"2026-12-27T09:00",true,false),entry(2,null,false,false))).nextDayAfter(today)==null,"overdue and undated never upcoming");
         check(new MagicWeekCalendar4391.Snapshot(today,Collections.emptyList()).nextDayAfter(today)==null,"no future on empty snapshot");
+        String nearLabel=MagicWeekCalendar4391.compactRangeLabel(today,today);
+        check(!nearLabel.contains("2026")&&!nearLabel.contains("2027"),"near year boundary uses short week range");
+        check(nearLabel.contains("28")&&nearLabel.contains("3"),"compact range contains both dates");
+        check(MagicWeekCalendar4391.compactRangeLabel(LocalDate.of(2028,2,7),today).contains("2028"),"far week retains year");
+        String farCross=MagicWeekCalendar4391.compactRangeLabel(LocalDate.of(2027,12,27),today);
+        check(farCross.contains("2027")&&farCross.contains("2028"),"far year crossing retains both years");
+        check(!MagicWeekCalendar4391.compactRangeLabel(LocalDate.of(2026,11,9),today).contains("2026"),"same year not repeated");
         System.out.println("Magic Week Calendar: "+tests+" checks passed.");
     }
 }
