@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 252" in config and "versionName '4.39.2'" in config
+assert "versionCode 251" in config and "versionName '4.39.1'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -77,7 +77,7 @@ print('Multi-contact structural checks passed: add/delete, ordered phones, owner
 
 # Express Pro: both lists share a display-only component, existing action/permission pathways.
 assert 'expressList431(parent,index,false);' in main
-assert 'boolean work="Заказы".equals(page)&&!warrantyScreen;' in main and 'else expressList431(parent,index,work);' in main
+assert 'expressList431(parent,index,"Заказы".equals(page)&&!warrantyScreen);' in main
 express = main.split('private void expressList431(',1)[1].split('private ListView list41;',1)[0]
 for snippet in ('MagicExpress431.present','MagicExpress431.dateLabel','MagicExpress431.showAmount','balanceRight497("reward")','balanceRight497("cost")','copyPhone430(current.optString("phone"))','callClient(current.optString("phone"))','quickStatus(i)','startRepair432(i,current)','quickFinish475(id)' ,'toggle401(orders.optJSONObject(i))','setSingleLine(false)'):
     assert snippet in express, snippet
@@ -361,22 +361,22 @@ print('Client Connect Avito only: single profile row, explicit share, legacy sto
 # Magic Compact 4.33.0: operational panel; expandable secondary actions.
 detail = main.split('private void renderOrder451(){',1)[1].split('// Dedicated completion dialog.',1)[0]
 core, extra = detail.split('LinearLayout details=vertical();',1)
-assert core.count('card(body)') == 5
+assert core.count('card(body)') == 2
 assert 'expressRow475(visit,6,"Адрес",address,18,false,true,inlineAction4358' in core
 assert 'expressRow475(visit,5,"Телефон",n,15,true,true,phoneEdit4358)' in core
 assert 'expressRow475(visit,11,"Тип техники",device,16,false,false,inlineAction4358' in core
 assert 'fault.setOnLongClickListener' in core and 'visit.addView(fault)' in core
 assert 'boolean canMeta=cloudOwner48&&can48("ordersEdit")' in core and 'chooseType433(account,epoch,orderId,key,current)' in core
 assert 'chooseMaster493(orderId)' in core and 'relayAllowed4314(o,account,epoch)' in core
-assert 'addClosure4243(visit,o,0,false)' in core and 'canFinish475(o)' in detail and 'quickFinish475(orderId)' in detail
+assert 'addClosure4243(visit,o,0,false)' in core and 'canFinish475(o)' in core and 'quickFinish475(orderId)' in core
 assert 'audioEligible4325(o)' in core and 'openAudio4325(account,epoch,orderId,key)' in core
 assert 'can48("clientsView")&&!clientDeleted411(clientKey(o))' in core and 'clientGroups().containsKey(client)' in core
 assert 'details.setVisibility(detailCompactExpanded4330?View.VISIBLE:View.GONE)' in extra
-assert 'detailCompactExpanded4330=false;detailVisitsExpanded4392=false;detailFinanceExpanded4392=false;detailCompactAccount4330=account;detailCompactOrder4330=key;' in core
-assert 'detailCompactExpanded4330=false;detailVisitsExpanded4392=false;detailFinanceExpanded4392=false;push466();originPage451=page' in main
+assert 'detailCompactExpanded4330=false;detailCompactAccount4330=account;detailCompactOrder4330=key;' in core
+assert 'detailCompactExpanded4330=false;push466();originPage451=page' in main
 assert 'expressIndex431(account,epoch,orderId,key)<0' in extra
-assert 'balanceRight497("reward")||balanceRight497("price")||balanceRight497("cost")' in core
-assert 'commissionApplied4271' in core and 'tfOrderCard(fin,o)' in core
+assert 'balanceRight497("reward")||balanceRight497("price")||balanceRight497("cost")' in extra
+assert 'commissionApplied4271' in extra and 'tfOrderCard(details,o)' in extra
 assert 'copy35(current)' in extra and 'duplicateOrder(i)' in extra and 'showHistory410(current)' in extra and 'reminder35(current)' in extra
 assert 'Проделанные работы' in extra and 'Причина отказа' in extra and 'MagicSmartReminder.manualTime' in extra
 assert 'reportAvailable175(o)' in extra and 'showLegacyPhotos432(orderId)' in extra
@@ -408,11 +408,11 @@ assert express.index('c.addView(meta,mp)') < express.index('if(active){String wh
 print('Magic Address structural checks passed: address, phone, name, repair, service, dates; full fault, 48dp actions, compact vertical padding.')
 
 # Daily home net: reuse the exact monthly accounting and reward visibility.
-assert main.count('balanceLabel497(todayNet4335(),"reward")') == 2
-assert 'muted("Заработано сегодня",12)' in main
+assert main.count('balanceLabel497(todayNet4335(),"reward")') == 3
+assert 'muted("Заработано сегодня",13)' in main
 assert 'return totals42(MagicFinance.dayRange(System.currentTimeMillis(),java.time.ZoneId.systemDefault()),null,Calendar.DAY_OF_YEAR,true).profit();' in main
 assert 'dailyProfit444.setText(balanceLabel497(t.profit(),"reward"))' in main
-assert 'dailyAverage476=homeAverage4388(mine,cloudOwner48?t.checks4388.mine():t.averageNet174())' in main
+assert 'dailyAverage476=text(balanceLabel497(t.averageNet174(),"reward"),20,true)' in main
 assert 'dailyHandler.removeCallbacks(dailyRefresh); dailyRefresh.run();' in main
 assert 'if (!formatDate(new Date(), "dd.MM.yyyy").equals(recentDay392)) render();' in main
 assert 'dailyAmount=text(balanceLabel497(t.revenue,"price")' not in main
@@ -427,7 +427,7 @@ assert 'snapshot.equals(latest.toString())' in finish and 'MagicOrderFlow4336.co
 assert 'if(finishCapture4336!=null)finishCapture4336.run();' in main
 assert 'addConfirm4336(c,o,false)' in main and 'addConfirm4336(visit,o,true)' in main
 assert 'sendConfirm4336(o,2,true)' in main and 'sendConfirm4336(latest,3,true)' in main
-assert 'confirmTeamReady4336=true;prefs().edit().putLong("teamSyncConfirmed4392",System.currentTimeMillis()).apply();refreshSystemSummary4392();confirmReceived4336()' in main
+assert 'confirmTeamReady4336=true;confirmReceived4336()' in main
 assert 'q.whereEqualTo("masterUid",account)' in main and 'snap.getMetadata().hasPendingWrites()' in main
 assert 'pendingCloud491.containsKey("o:"+id)?-1:' in main and 'data.put("updatedAt",FieldValue.serverTimestamp())' in main
 assert 'stopConfirm4336();teamEpoch494++' in main and 'stopConfirm4336();stopOwnerTeam494()' in main
@@ -519,7 +519,7 @@ assert 'if(cloudOwner48){String name="*".equals(workerFilter495)' in main
 print('Compact Work filters: complete status options, role-gated executor, view-specific motion and preserved anchor restoration.')
 
 # 4.34.4: identical compact list geometry on Home and Work; contact actions occupy the group, not a separate tall line.
-assert 'expressList431(parent,index,false)' in main and 'else expressList431(parent,index,work)' in main
+assert 'expressList431(parent,index,false)' in main and 'expressList431(parent,index,"Заказы".equals(page)&&!warrantyScreen)' in main
 assert 'studioPad423(8)' in express and 'studioPad423(4)' in express
 assert 'compactWork' not in express
 assert 'new CleanContacts4344(contactLines,phoneNumber,phone)' in express
@@ -709,7 +709,7 @@ print('Magic Web Compact: compact finance summary, inline actions and shared tab
 # 4.38.0: owner-only settings badge; reuse authoritative production pending count.
 settings_row=main.split('private void settingsRow39(',1)[1].split('private LinearLayout settingsGroup39(',1)[0]
 badge_ui=main.split('private void renderWebSettingsBadge4380(',1)[1].split('private Dialog webInboxDialog43610;',1)[0]
-assert 'if("Заявки с сайта".equals(name)||("Рабочие инструменты".equals(name)&&cloudOwner48))' in settings_row
+assert 'if("Заявки с сайта".equals(name))' in settings_row
 assert settings_row.index('row.addView(badge,badgeParams)') < settings_row.index('row.addView(arrow)')
 assert 'badge.addOnAttachStateChangeListener' in settings_row and 'refreshWebCount43610();' in settings_row
 assert 'webInboxAllowed4369(uid48)&&uid48.equals(webCountAccount43610)' in badge_ui
@@ -764,7 +764,7 @@ assert "dailyMasterAverage4388.setText" in main
 print("Split home average bindings passed.")
 
 assert "footer4390.addView(actions,actionLp4390)" in express
-assert "if(homeVisible(2))flatHomeStats4390(content)" in main and "weekHomeStats4391(p,weekSnapshot4391())" in main
+assert "if(homeVisible(2)){if(schedule==null)flatHomeStats4390(content);else weekHomeStats4391(content,schedule);}" in main
 assert "if(!monthOrder468(o,range))continue" in main
 print("Magic Flat: status stripe, compact footer and month counters verified.")
 
@@ -778,10 +778,10 @@ assert "data.count(data.today)" in week and "data.count(data.today.plusDays(1))"
 assert "data.overdue.size()" in week and "data.undated.size()" in week and "entries=data.pinned" in week
 assert "MagicWeekCalendar4391.shiftWeek(day,-1)" in week and "MagicWeekCalendar4391.shiftWeek(day,1)" in week
 assert "for(int i=0;i<7;i++)" in week and "pickWeek4391(target,WEEK_DAY4391)" in week
-assert 'rows.add(new KeyedRow4338("order:"+navOrderId466(index),p->compactHomeOrder4392(p,index,closest)))' in week
+assert 'rows.add(new KeyedRow4338("order:"+navOrderId466(index),p->homeOrder457(p,index)))' in week
 assert "weekSelected4391=null;weekMode4391=WEEK_DAY4391" in main
 assert "Objects.equals(weekSelected,weekSelected4391)&&weekMode==weekMode4391" in main
-assert 'weekCard=active&&(("Главная".equals(page)&&homeVisible(5))||("Заказы".equals(page)&&"По дате и времени".equals(sort34)))' in express
+assert 'weekCard=active&&"Главная".equals(page)&&homeVisible(5)' in express
 assert "MagicWeekCalendar4391.overdue" in express and "Просрочен визит" in express
 assert "weekJump4391" in main and "target.setSelectionFromTop(0,-panel.getTop())" in main
 assert 'openFilter35("Все заказы")' in main and 'openFilter35("Активные")' in week
@@ -789,27 +789,3 @@ sync=(app / "src/main/java/com/masterpro/app/MagicLiveSync4339.java").read_text(
 row_fields=sync.split("ROW_FIELDS=",1)[1].split(";",1)[0]
 assert all(x not in row_fields for x in ('"date"','"status"','"deleted"'))
 print("Magic Week Calendar structural checks passed: active scope, date grouping, missing/overdue access, account guard, existing actions and full refresh on structural changes.")
-
-# Magic Work Compact: verified private local state and existing mutation paths.
-assert 'String[] segmentKeys={"Активные","Завершённые","Все заказы"}' in main
-assert 'boolean matchesFilter=matches35(o,filter)' in main
-assert '(f.equals("Завершённые") && !isActive(o.optString("status")))' in main
-assert 'MagicWeekCalendar4391.compareSchedule(' in main and 'String group=workGroup4392(o)' in main
-assert "data.nextDay()" in week and "calendar:finance" in week and "calendar:stats" in week
-assert 'expressRun431(account,epoch,id,key,false,(i,current)->callClient' in main
-assert "screen.addView(scroll,new LinearLayout.LayoutParams(-1,0,1))" in main
-assert "screen.addView(footer,new LinearLayout.LayoutParams(-1,-2))" in main
-assert "detailFold4392(financeHeader,fin" in main and "detailFinanceExpanded4392" in main and "detailVisitsExpanded4392" in main
-assert 'setTitle("Начать раньше?")' in main and 'expectedDate.equals(current.optString("date"))' in main
-assert "applyStartRepair4392(i,current)" in main and "if(!canStartRepair432(o))" in main
-print("Magic Work Compact structural checks passed: active filters, schedule, existing action guards, sticky detail and local disclosure.")
-
-assert 'compactWorkRow4392(parent,index)' in main and 'if(show)expressList431(full,current,true)' in main
-assert 'if(show)expressList431(full,current,false)' in main
-system=main.split('private void systemStatus4392(){',1)[1].split('private void settings()',1)[0]
-assert '"Синхронизировать сейчас"' in system and 'retrySync434()' in system
-assert 'runDiagnostics417()' in system and 'technicalJournal4392()' in system
-assert 'storageResult432!=null&&uid48.equals(storageAccount432)' in system
-assert 'Source.SERVER' not in system and 'storageScan' not in system
-assert 'if(cloudOwner48)' in system
-print("Magic Work Compact system status: scoped stored observations, explicit diagnostics, no scan on entry.")

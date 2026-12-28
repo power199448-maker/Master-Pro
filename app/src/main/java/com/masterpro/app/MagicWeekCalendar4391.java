@@ -52,12 +52,6 @@ final class MagicWeekCalendar4391 {
         return left + " – " + right;
     }
 
-    static int compareSchedule(Date a,boolean timedA,Date b,boolean timedB,ZoneId zone){
-        int byDay=Comparator.nullsLast(Comparator.<LocalDate>naturalOrder()).compare(localDay(a,zone),localDay(b,zone));
-        if(byDay!=0)return byDay;if(a==null)return 0;
-        if(timedA!=timedB)return timedA?-1:1;
-        return a.compareTo(b);
-    }
     static final class Entry {
         final int index;
         final long millis;
@@ -108,10 +102,6 @@ final class MagicWeekCalendar4391 {
         }
         List<Entry> on(LocalDate day) {
             return byDay.getOrDefault(day, Collections.emptyList());
-        }
-        LocalDate nextDay(){
-            LocalDate next=null;for(LocalDate d:byDay.keySet())if(!d.isBefore(today)&&(next==null||d.isBefore(next)))next=d;
-            return next==null?today:next;
         }
         int count(LocalDate day) { return on(day).size(); }
     }

@@ -70,14 +70,6 @@ public final class WeekCalendar4391Test {
         check(updated.active==10&&updated.count(today)==5,"closed/deleted entries removed by upstream filter");
         check(d.active==11&&d.count(today)==6,"old snapshot unaffected");
         check(new MagicWeekCalendar4391.Snapshot(today,Collections.emptyList()).count(today)==0,"empty data");
-        check(d.nextDay().equals(today),"default nearest active today");
-        check(new MagicWeekCalendar4391.Snapshot(today,List.of(entries.get(0),entries.get(3),entries.get(7))).nextDay().equals(today.plusDays(1)),"default nearest future day ignores overdue and undated");
-        check(new MagicWeekCalendar4391.Snapshot(today,List.of(entries.get(3),entries.get(7))).nextDay().equals(today),"fallback today, older and undated accessible");
-        Date morning=Date.from(today.atTime(10,0).atZone(Z).toInstant()),noon=Date.from(today.atTime(12,0).atZone(Z).toInstant()),dateOnly=Date.from(today.atStartOfDay(Z).toInstant());
-        check(MagicWeekCalendar4391.compareSchedule(morning,true,noon,true,Z)<0,"Work: early first");
-        check(MagicWeekCalendar4391.compareSchedule(dateOnly,false,morning,true,Z)>0,"Work: no time follows known time");
-        check(MagicWeekCalendar4391.compareSchedule(null,false,morning,true,Z)>0,"Work: undated last");
-        check(MagicWeekCalendar4391.compareSchedule(null,false,null,false,Z)==0,"Work: both undated");
         System.out.println("Magic Week Calendar: "+tests+" checks passed.");
     }
 }
