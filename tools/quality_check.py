@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 257" in config and "versionName '4.39.6'" in config
+assert "versionCode 258" in config and "versionName '4.39.7'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -71,7 +71,7 @@ assert '+ Добавить номер телефона' in main and 'MagicMultiC
 assert 'if(cloudOwner48){Button addPhone430' in main and 'lockForm496(clientCard)' in main
 assert 'contactAppend430=true;openContactPicker(true)' in main
 assert 'merged.addAll(picked)' in main and 'copyPhone430(values[w])' in main
-assert 'for(String n:displayPhones430)expressRow475' in main
+assert 'for(String n:displayPhones430)workspaceRow4397' in main
 assert 'o.put("phone", collectPhones(phones))' in main
 print('Multi-contact structural checks passed: add/delete, ordered phones, owner guard, existing storage and individual copy.')
 
@@ -358,33 +358,40 @@ assert 'connectManage4327' not in main and 'Telegram' not in section and 'MAX' n
 assert 'Telegram' not in connectshare and 'MAX' not in connectshare.replace('MAX_INPUT','')
 print('Client Connect Avito only: single profile row, explicit share, legacy storage keys preserved.')
 
-# Magic Compact 4.33.0: operational panel; expandable secondary actions.
+# Magic Order Workspace: explicit tabs; preserve every existing permission and action.
 detail = main.split('private void renderOrder451(){',1)[1].split('// Dedicated completion dialog.',1)[0]
-core, extra = detail.split('LinearLayout details=vertical();',1)
-assert core.count('card(body)') == 2
-assert 'expressRow475(visit,6,"Адрес",address,18,false,true,inlineAction4358' in core
-assert 'expressRow475(visit,5,"Телефон",n,15,true,true,phoneEdit4358)' in core
-assert 'expressRow475(visit,11,"Тип техники",device,16,false,false,inlineAction4358' in core
-assert 'fault.setOnLongClickListener' in core and 'visit.addView(fault)' in core
-assert 'boolean canMeta=cloudOwner48&&can48("ordersEdit")' in core and 'chooseType433(account,epoch,orderId,key,current)' in core
-assert 'chooseMaster493(orderId)' in core and 'relayAllowed4314(o,account,epoch)' in core
-assert 'addClosure4243(visit,o,0,false)' in core and 'canFinish475(o)' in core and 'quickFinish475(orderId)' in core
-assert 'audioEligible4325(o)' in core and 'openAudio4325(account,epoch,orderId,key)' in core
-assert 'can48("clientsView")&&!clientDeleted411(clientKey(o))' in core and 'clientGroups().containsKey(client)' in core
-assert 'details.setVisibility(detailCompactExpanded4330?View.VISIBLE:View.GONE)' in extra
-assert 'detailCompactExpanded4330=false;detailCompactAccount4330=account;detailCompactOrder4330=key;' in core
-assert 'detailCompactExpanded4330=false;push466();originPage451=page' in main
-assert 'expressIndex431(account,epoch,orderId,key)<0' in extra
-assert 'balanceRight497("reward")||balanceRight497("price")||balanceRight497("cost")' in extra
-assert 'commissionApplied4271' in extra and 'tfOrderCard(details,o)' in extra
-assert 'copy35(current)' in extra and 'duplicateOrder(i)' in extra and 'showHistory410(current)' in extra and 'reminder35(current)' in extra
-assert 'Проделанные работы' in extra and 'Причина отказа' in extra and 'MagicSmartReminder.manualTime' in extra
-assert 'reportAvailable175(o)' in extra and 'showLegacyPhotos432(orderId)' in extra
+assert 'String[] captions={"Работа","Финансы",cloudOwner48?"История":"Сведения"}' in detail
+assert 'panels[j].setVisibility(j==tab?View.VISIBLE:View.GONE)' in detail
+assert 'if(!financeAllowed&&detailWorkspaceTab4397==1)detailWorkspaceTab4397=0' in detail
+assert 'expressIndex431(account,epoch,orderId,key)<0' in detail
+assert 'detailWorkspaceTab4397=0;detailCompactAccount4330=account;detailCompactOrder4330=key;' in detail
+assert 'detailWorkspaceTab4397=0;push466();originPage451=page' in main
+assert 'expressCopy475(meeting,"Адрес",address)' in detail and 'inlineTap4358(addressText,"Адрес",addrEdit)' in detail
+assert 'workspaceRow4397(contact,5,"Телефон",n,15,true,true,phoneEdit4358)' in detail
+assert 'workspaceRow4397(visit,11,"Тип техники",device,16,false,false,inlineAction4358' in detail
+assert 'fault.setOnLongClickListener' in detail and 'visit.addView(fault)' in detail
+assert 'boolean canMeta=cloudOwner48&&can48("ordersEdit")' in detail and 'chooseType433(account,epoch,orderId,key,current)' in detail
+assert 'chooseMaster493(orderId)' in detail and 'relayAllowed4314(o,account,epoch)' in detail
+assert 'addClosure4243(visit,o,0,false)' in detail and 'canFinish475(o)' in detail and 'quickFinish475(orderId)' in detail
+assert 'screen.addView(finish,new LinearLayout.LayoutParams(-1,-2))' in detail and 'body.addView(finish)' not in detail
+assert 'audioEligible4325(o)' in detail and 'openAudio4325(account,epoch,orderId,key)' in detail
+assert 'can48("clientsView")&&!clientDeleted411(clientKey(o))' in detail and 'clientGroups().containsKey(client)' in detail
+assert 'balanceRight497("reward")||balanceRight497("price")||balanceRight497("cost")' in detail
+assert 'commissionApplied4271' in detail and 'tfOrderCard(finance,o)' in detail
+assert 'copy35(current)' in detail and 'duplicateOrder(i)' in detail and 'reminder35(current)' in detail
+assert 'Проделанные работы' in detail and 'Причина отказа' in detail and 'MagicSmartReminder.manualTime' in detail
+assert 'reportAvailable175(o)' in detail and 'showLegacyPhotos432(orderId)' in detail
+assert 'loadHistoryWorkspace4397(ref,journalRows,account,null,valid)' in detail and 'if(tab==2)loadHistory[0].run()' in detail
+assert 'journalRows.isAttachedToWindow()&&account.equals(uid48)&&cloudOwner48&&cloudAllowed48' in detail
 assert 'save()' not in detail and 'orders.put(' not in detail
+visits=main.split('private void visitSection4355(',1)[1].split('private void visitEditor4355(',1)[0]
+assert 'head.addView(add,new LinearLayout.LayoutParams(-2,dp(48)))' in visits and 'if(rows.length()==0)return;' in visits
+assert 'Несколько посещений в одном заказе' not in visits
+print("Magic Order Workspace: tabs, role-gated finance and history, guarded actions, fixed completion, compact visits, no order mutation.")
 compact_action=main.split('private void compactDetailAction4330(',1)[1].split('private boolean canFinish475(',1)[0]
 assert 'setMinimumHeight(dp(48))' in compact_action and 'title.setSingleLine(false)' in compact_action
 assert 'new LinearLayout.LayoutParams(0,-2,1)' in compact_action
-print('Magic Compact detail: main panel, retained actions and permissions, expandable account/order-scoped details, flexible 48dp controls.')
+print('Magic Compact detail: retained 48dp action helper for other screens; Workspace tabs have their own styling.')
 
 # Retired feature: no activity, receiver, storage access, or UI route.
 assert not list((app/'src/main/java').rglob('MagicPersonal*.java'))
