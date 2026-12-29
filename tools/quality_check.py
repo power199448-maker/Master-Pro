@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 259" in config and "versionName '4.39.8'" in config
+assert "versionCode 260" in config and "versionName '4.39.9'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -873,3 +873,27 @@ assert 'balanceLabel497(net,"reward")' in client_card and 'balanceRight497("rewa
 assert 'orders.put(' not in client_card and 'save()' not in client_card
 assert 'toggle.setMinimumHeight(dp(44))' in client_card and 'new LinearLayout.LayoutParams(dp(44),dp(44))' in client_card
 print("Magic Client Timeline: date groups, address-first, phone-second, name-third, adaptive compact actions and existing role/selection/history guards.")
+
+# Finance Pulse: exclusively finance presentation, same ledger and guarded daily bars.
+pulse = main.split('private void financePulseSummary4399(',1)[1].split('private void finance(){',1)[0]
+finance = main.split('private void finance(){',1)[1].split('private class Cost443',1)[0]
+journal = main.split('private void dailyReports479(FinanceDays4399',1)[1].split('// Split the existing monthly net',1)[0]
+days = main.split('private FinanceDays4399 financeDays4399(',1)[1].split('private void financeDivider4399',1)[0]
+bar = main.split('private class FinanceBar4399',1)[1].split('private int financeAmountColor4399',1)[0]
+assert 'financePulseSummary4399(r,t,snapshot,red)' in finance
+assert 'Totals42 t=totals42(r,financeSection173==1?data:null,unit)' in finance
+assert 'MagicFinancePulse4399.showToday(r[0],r[1],dayStart)' in pulse
+assert 'day==null?0:day.earned' in pulse and 'count452(day==null?0:day.entries.size())' in pulse
+assert 'financeDetails173(r)' in pulse and 't.averageNet174()' in pulse
+assert 'dailyOwnerMonth479(r)' in pulse and 'money(t.profit()-team)' in pulse
+assert 'MagicDailyFinance.included(true,false,at,range[0],range[1])' in days and 'dailyEntry490(o,state,rows)' in days
+assert 'if(!journal&&!key.equals(today))continue' in days
+assert 'financeJournalDay479(e.getValue())' in journal and 'MagicFinancePulse4399.scale(max,day.earned,privacy4357,balanceRight497("reward"))' in journal
+assert 'MagicFinancePulse4399.showBar(d.earned,privacy4357,balanceRight497("reward"))' in journal
+assert 'MagicFinancePulse4399.showBar(amount,privacy4357,balanceRight497("reward"))' in bar
+assert 'MagicFinancePulse4399.fraction(amount,max,privacy4357,balanceRight497("reward"))' in bar
+assert 'dailyDetails479(details,d)' in journal and 'header.setMinimumHeight(dp(52))' in journal
+assert 'financeExtraScreen173()' in finance and 'editExpense(-1)' in finance
+assert 'financeNarrow4399()' in pulse and 'financeNarrow4399()' in journal
+assert 'save()' not in pulse and 'save()' not in journal
+print("Magic Finance Pulse: scope and date filters, compact tiles, privacy-gated bars, lazy day details and original accounting/actions.")
