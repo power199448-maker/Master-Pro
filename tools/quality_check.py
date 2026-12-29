@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 258" in config and "versionName '4.39.7'" in config
+assert "versionCode 259" in config and "versionName '4.39.8'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -148,10 +148,10 @@ print('Turbo Build structural checks passed: pinned toolchain, ABI compatibility
 
 # Compact client cards: unchanged identity, permission checks, lazy history and existing editor.
 client = main.split('private void clientCard4310(',1)[1].split('private void clientStat465(',1)[0]
-assert 'new KeyedRow4338("client:"+key,parent->clientCard4310(parent,key))' in main
+assert 'new KeyedRow4338("client:"+key,parent->clientCard4310(parent,key,grouped,first,last))' in main
 assert 'clientPhones430(clientLive4310(key))' in main and 'expressSessionValid433(account,session)&&can48("clientsView")' in main
 assert '!deleted401(o)&&key.equals(clientKey(o))' in main
-assert 'if(selection)return;' in client and 'toggleClient411(key,false)' in client
+assert 'if(selection){' in client and 'toggleClient411(key,false)' in client and 'identity.setOnLongClickListener(hold);c.addView(identity,new LinearLayout.LayoutParams(-1,-2));return;' in client
 assert 'details.setVisibility(View.GONE)' in client and 'MagicClientExperience4310.PAGE_SIZE' in client
 assert 'balanceRight497("price")' in client and 'balanceLabel497(net,"reward")' in client
 assert 'expressIndex431(account,session,id,orderKey)' in client and 'key.equals(clientKey(fresh))' in client
@@ -572,7 +572,7 @@ for name in ('build.yml','magic-auto-build.yml'):
 print('Magic Core structural checks passed: strict date cache, grouped chat data, scoped FCM coalescing, atomic daily backup, wave cleanup and release guards.')
 
 # Business Dashboard: same data/permission pathways, theme-aware header and four independent visual tiles.
-assert 'statusStripe4390.setBackground(shape(statusColor(status),2))' in express and 'businessHeader4354(header)' in client
+assert 'statusStripe4390.setBackground(shape(statusColor(status),2))' in express and 'clientTimelineSurface4398(grouped,first,last' in client
 assert 'businessMeta4354(service,"Тип услуги"' in express and 'businessMeta4354(executor,"Исполнитель"' in express
 assert 'businessMetric4354(active?' in express and 'businessMetric4354("Расход"' in express
 assert 'if(studioCard4317("income")&&(showNet||showCost))' in express
@@ -855,3 +855,21 @@ assert 'time.setBackground(shape(late?Studio423.blend(surface,attentionColor44(7
 assert 'if("homeWebStatsTile4396".equals(tile.getTag()))' in home_web
 assert 'tile.setBackground(homeMetricSurface4396(pending,false))' in home_web
 print("Magic Pearl: adaptive gradient and large month value, accent counters, unified calendar, time chips. Existing functions and permissions unchanged.")
+
+# Magic Client Timeline: address then phone then non-duplicate name, chronological groups only.
+assert 'final boolean grouped=mode44/2==1' in client_fill
+assert 'MagicClientExperience4310.timelineDay(dates44.getOrDefault(key,0L),zone)' in client_fill
+assert 'new KeyedRow4338("clientday:"+day,parent->clientTimelineHeading4398(parent,day,count))' in client_fill
+assert client_fill.index('sorted44.sort') < client_fill.index('visibleClients411.add(key)') < client_fill.index('new KeyedRow4338("client:"+key')
+client_card=main.split('private void clientCard4310(',1)[1].split('private void clientHistory4310(',1)[0]
+assert client_card.index('MagicClientExperience4310.timelineAddress(address)')<client_card.index('identity.addView(phone)')<client_card.index('identity.addView(clientName)')
+assert 'MagicClientExperience4310.timelineName(name,address' in client_card
+assert 'clientTimelineSurface4398(grouped,first,last' in client_card
+assert 'new ClientTimelineContacts4398(identity,phone,actions)' in client_card
+assert 'clientContact4310(account,session,key,true)' in client_card and 'clientContact4310(account,session,key,false)' in client_card
+assert 'if(audioOwner4325())' in client_card and 'clientAudio4325(account,session,key)' in client_card
+assert '"История · "+count452(live.size())+dateText' in client_card and 'История обслуживания ·' not in client_card
+assert 'balanceLabel497(net,"reward")' in client_card and 'balanceRight497("reward")' in client_card
+assert 'orders.put(' not in client_card and 'save()' not in client_card
+assert 'toggle.setMinimumHeight(dp(44))' in client_card and 'new LinearLayout.LayoutParams(dp(44),dp(44))' in client_card
+print("Magic Client Timeline: date groups, address-first, phone-second, name-third, adaptive compact actions and existing role/selection/history guards.")

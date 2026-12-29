@@ -5118,19 +5118,18 @@ public class MainActivity extends Activity {
     }
 
     private void clients() {
-
-        content.addView(muted("Всего клиентов: "+clientCount411(false),13));
-        LinearLayout searchRow44=horizontal();
-        EditText search = new EditText(this);
-
-        search.setSingleLine(true);
-        search.setTextSize(14);
-        search.setHint("Имя, телефон или адрес");
-        search.setText(clientSearch);
-
-        styleInput(search);
-        searchRow44.addView(search,new LinearLayout.LayoutParams(0,dp(44),1)); TextView sortButton44=text("↕",24,true);sortButton44.setGravity(Gravity.CENTER);sortButton44.setTextColor(BLUE);sortButton44.setBackground(shape(surface,10));sortButton44.setContentDescription("Сортировка клиентов");searchRow44.addView(sortButton44,new LinearLayout.LayoutParams(dp(48),dp(48)));content.addView(searchRow44);
-        int sort44=clientSort44();content.addView(muted("Сортировка: "+CLIENT_SORT44[sort44],12));sortButton44.setOnClickListener(v->{hideKeyboard();final int[] choice={clientSort44()};dialog4().setTitle("Сортировка клиентов").setSingleChoiceItems(CLIENT_SORT44,choice[0],(d,i)->choice[0]=i).setNegativeButton("Отмена",null).setPositiveButton("Применить",(d,i)->{prefs().edit().putInt("clientSort44",choice[0]).apply();selectedClients411.clear();render();}).show();});
+        LinearLayout searchRow44=horizontal();GradientDrawable searchBg4398=shape(surface,12);searchBg4398.setStroke(dp(1),studioBorder4317());searchRow44.setBackground(searchBg4398);
+        EditText search=new EditText(this);search.setSingleLine(true);search.setTextSize(studioText423(14));search.setHint("Имя, телефон или адрес");search.setText(clientSearch);
+        styleInput(search);search.setBackgroundColor(Color.TRANSPARENT);search.setPadding(dp(11),0,dp(5),0);
+        searchRow44.addView(search,new LinearLayout.LayoutParams(0,dp(48),1));
+        View divider=new View(this);divider.setBackgroundColor(studioBorder4317());searchRow44.addView(divider,new LinearLayout.LayoutParams(dp(1),dp(32)));
+        TextView sortButton44=compactText437("↕",22,true);sortButton44.setGravity(Gravity.CENTER);sortButton44.setTextColor(BLUE);sortButton44.setContentDescription("Сортировка клиентов");sortButton44.setFocusable(true);
+        searchRow44.addView(sortButton44,new LinearLayout.LayoutParams(dp(48),dp(48)));content.addView(searchRow44);
+        int sort44=clientSort44();LinearLayout summary=horizontal();summary.setPadding(dp(2),dp(3),dp(2),dp(2));
+        TextView count=compactText437(clientCountLabel4398(clientCount411(false)),13,true);summary.addView(count,new LinearLayout.LayoutParams(0,-2,1));
+        TextView sortText=compactText437(CLIENT_SORT44[sort44],12,true);sortText.setTextColor(link456());sortText.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);sortText.setMaxLines(2);summary.addView(sortText,new LinearLayout.LayoutParams(0,-2,1.5f));content.addView(summary);
+        View.OnClickListener sortAction=v->{hideKeyboard();final int[] choice={clientSort44()};dialog4().setTitle("Сортировка клиентов").setSingleChoiceItems(CLIENT_SORT44,choice[0],(d,i)->choice[0]=i).setNegativeButton("Отмена",null).setPositiveButton("Применить",(d,i)->{prefs().edit().putInt("clientSort44",choice[0]).apply();selectedClients411.clear();render();}).show();};
+        sortButton44.setOnClickListener(sortAction);sortText.setOnClickListener(sortAction);feedback47(sortButton44);feedback47(sortText);
         LinearLayout list = vertical();
         content.addView(list);
 
@@ -5184,18 +5183,20 @@ public class MainActivity extends Activity {
             }
         }
         sorted44.sort((a,b)->{String x=a.getKey(),y=b.getKey();int c;switch(mode44/2){case 0:c=collator44.compare(names44.get(x),names44.get(y));break;case 1:c=Long.compare(dates44.get(y),dates44.get(x));break;case 2:c=Integer.compare(counts44.get(y),counts44.get(x));break;default:c=Double.compare(revenues44.get(y),revenues44.get(x));}if(mode44%2==1)c=-c;return c==0?x.compareTo(y):c;});
-        for (Map.Entry<String, ArrayList<Integer>> entry : sorted44) {
-
-            String key = entry.getKey();
-            if(clientDeleted411(key))continue;
-            ArrayList<Integer> ids = entry.getValue();
-
-            JSONObject o = orders.optJSONObject(ids.get(0));
-
-            if (o == null) continue;
-
-            visibleClients411.add(key);
-            rows.add(new KeyedRow4338("client:"+key,parent->clientCard4310(parent,key)));
+        // Only chronological sort modes use a date timeline. Other sorts retain their exact order.
+        final boolean grouped=mode44/2==1;final java.time.ZoneId zone=TimeZone.getDefault().toZoneId();
+        ArrayList<String> keys=new ArrayList<>();Map<String,String> groupIds=new HashMap<>();Map<String,Integer> groupCounts=new HashMap<>();
+        for(Map.Entry<String,ArrayList<Integer>> entry:sorted44){
+            String key=entry.getKey();if(clientDeleted411(key)||entry.getValue().isEmpty()||orders.optJSONObject(entry.getValue().get(0))==null)continue;
+            keys.add(key);visibleClients411.add(key);
+            if(grouped){String day=MagicClientExperience4310.timelineDay(dates44.getOrDefault(key,0L),zone);groupIds.put(key,day);groupCounts.put(day,groupCounts.getOrDefault(day,0)+1);}
+        }
+        for(int index=0;index<keys.size();index++){
+            final String key=keys.get(index);final String day=grouped?groupIds.get(key):"";
+            final boolean first=!grouped||index==0||!day.equals(groupIds.get(keys.get(index-1)));
+            final boolean last=!grouped||index==keys.size()-1||!day.equals(groupIds.get(keys.get(index+1)));
+            if(grouped&&first){final int count=groupCounts.get(day);rows.add(new KeyedRow4338("clientday:"+day,parent->clientTimelineHeading4398(parent,day,count)));}
+            rows.add(new KeyedRow4338("client:"+key,parent->clientCard4310(parent,key,grouped,first,last)));
         }
 
         rows41(list,rows,"Клиенты не найдены");
@@ -5241,43 +5242,93 @@ public class MainActivity extends Activity {
         JSONObject latest=orders.optJSONObject(live.get(0));
         try{JSONObject seed=new JSONObject();seed.put("name",latest.optString("name"));seed.put("address",latest.optString("address"));seed.put("phone",clientPhones430(live));hideKeyboard();editOrder(-1,seed);}catch(Exception e){toast("Не удалось открыть заказ");}
     }
-    private FrameLayout clientPhoneButton4310(int icon,String label,Runnable action){
-        FrameLayout b=new FrameLayout(this);b.setBackground(shape(studioSecondary423(),9));b.addView(new NavIcon(icon,BLUE),new FrameLayout.LayoutParams(dp(19),dp(19),Gravity.CENTER));b.setContentDescription(label);b.setFocusable(true);b.setOnClickListener(v->action.run());feedback47(b);return b;
+    private String clientCountLabel4398(int n){int a=n%100,b=n%10;return n+" "+(a>=11&&a<=14?"клиентов":b==1?"клиент":b>=2&&b<=4?"клиента":"клиентов");}
+    private void clientTimelineHeading4398(LinearLayout parent,String day,int count){
+        String label="Без даты";
+        if(!day.isEmpty())try{
+            java.time.LocalDate date=java.time.LocalDate.parse(day);boolean anotherYear=date.getYear()!=java.time.LocalDate.now().getYear();
+            label=date.format(java.time.format.DateTimeFormatter.ofPattern(anotherYear?"d MMMM yyyy":"d MMMM",new Locale("ru","RU")));
+        }catch(java.time.DateTimeException ignored){}
+        LinearLayout row=horizontal();row.setPadding(dp(2),dp(8),dp(2),dp(4));TextView title=compactText437(label,14,true);if(android.os.Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);row.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        if(count>1){TextView total=compactMuted437(clientCountLabel4398(count),11);row.addView(total,new LinearLayout.LayoutParams(-2,-2));}
+        parent.addView(row,new LinearLayout.LayoutParams(-1,-2));
     }
-    private void clientCard4310(LinearLayout parent,String key){
+    private GradientDrawable clientTimelineSurface4398(boolean grouped,boolean first,boolean last,boolean selected){
+        GradientDrawable out=shape(selected?studioSecondary423():surface,MagicDesign.CARD_RADIUS);
+        if(grouped){
+            float radius=dp(MagicDesignStudio4317.radius(studioPalette4317,studioCorners4317)),top=first?radius:0,bottom=last?radius:0;
+            out.setCornerRadii(new float[]{top,top,top,top,bottom,bottom,bottom,bottom});
+        }
+        if(studioPalette4317.outlined)out.setStroke(dp(1),studioBorder4317());return out;
+    }
+    private FrameLayout clientTimelineButton4398(View icon,String label,boolean primary,Runnable action){
+        FrameLayout hit=new FrameLayout(this),tile=new FrameLayout(this);tile.setBackground(shape(primary?studioPrimary4317():studioSecondary423(),10));tile.addView(icon,new FrameLayout.LayoutParams(dp(18),dp(18),Gravity.CENTER));
+        hit.addView(tile,new FrameLayout.LayoutParams(dp(36),dp(36),Gravity.CENTER));tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        hit.setContentDescription(label);hit.setFocusable(true);hit.setOnClickListener(v->action.run());feedback47(hit);return hit;
+    }
+    // Actions remain 44dp touch targets; only stack when large text or narrow width
+    // cannot fit the exact telephone number and all independently tappable actions.
+    private final class ClientTimelineContacts4398 extends LinearLayout{
+        final LinearLayout identity,actions;final TextView phone;
+        ClientTimelineContacts4398(LinearLayout identity,TextView phone,LinearLayout actions){
+            super(MainActivity.this);this.identity=identity;this.phone=phone;this.actions=actions;setOrientation(HORIZONTAL);setGravity(Gravity.CENTER_VERTICAL);
+            addView(identity,new LinearLayout.LayoutParams(0,-2,1));addView(actions,new LinearLayout.LayoutParams(-2,-2));
+        }
+        @Override protected void onMeasure(int widthSpec,int heightSpec){
+            int available=MeasureSpec.getSize(widthSpec)-getPaddingLeft()-getPaddingRight();
+            int required=(int)Math.ceil(phone.getPaint().measureText(phone.getText().toString()))+dp(6),actionsWidth=actions.getChildCount()*dp(44);
+            boolean stack=MeasureSpec.getMode(widthSpec)!=MeasureSpec.UNSPECIFIED&&actionsWidth>0&&available<required+actionsWidth;
+            int orientation=stack?VERTICAL:HORIZONTAL;if(getOrientation()!=orientation){setOrientation(orientation);setGravity(stack?Gravity.START:Gravity.CENTER_VERTICAL);}
+            LinearLayout.LayoutParams a=(LinearLayout.LayoutParams)identity.getLayoutParams(),b=(LinearLayout.LayoutParams)actions.getLayoutParams();
+            a.width=stack?LayoutParams.MATCH_PARENT:0;a.weight=stack?0:1;b.gravity=stack?Gravity.END:Gravity.CENTER_VERTICAL;
+            super.onMeasure(widthSpec,heightSpec);
+        }
+    }
+    private void clientCard4310(LinearLayout parent,String key,boolean grouped,boolean first,boolean last){
         ArrayList<Integer> ids=clientGroups().get(key);if(ids==null||ids.isEmpty()||clientDeleted411(key))return;
         ArrayList<Integer> live=clientLive4310(key);JSONObject o=orders.optJSONObject(live.isEmpty()?ids.get(0):live.get(0));if(o==null)return;
-        final String account=uid48;final int session=expressSession433;
-        final boolean selection=selectingClients411();
-        LinearLayout c=card(parent);c.setPadding(dp(studioPad423(10)),dp(studioPad423(8)),dp(studioPad423(10)),dp(studioPad423(8)));
-        LinearLayout.LayoutParams cp=(LinearLayout.LayoutParams)c.getLayoutParams();cp.topMargin=dp(MagicDesignStudio4317.gap(studioDensity423));cp.bottomMargin=dp(MagicDesignStudio4317.gap(studioDensity423));c.setLayoutParams(cp);
-        if(selection&&selectedClients411.contains(key))c.setBackground(shape(studioSecondary423(),MagicDesign.CARD_RADIUS));
+        final String account=uid48;final int session=expressSession433;final boolean selection=selectingClients411();
+        LinearLayout c=card(parent);c.setPadding(dp(10),dp(7),dp(10),dp(7));LinearLayout.LayoutParams cp=(LinearLayout.LayoutParams)c.getLayoutParams();
+        cp.topMargin=dp(grouped?first?1:0:3);cp.bottomMargin=dp(grouped?last?4:1:3);c.setLayoutParams(cp);c.setBackground(clientTimelineSurface4398(grouped,first,last,selection&&selectedClients411.contains(key)));
         View.OnClickListener open=v->{if(!clientAction4310(account,session,key))return;hideKeyboard();push466();selectedClient=key;render();};
         View.OnLongClickListener hold=v->{if(clientAccess4310(account,session,key)){toggleClient411(key,false);return true;}return false;};
         c.setOnClickListener(open);c.setOnLongClickListener(hold);
-        LinearLayout header=horizontal();header.setGravity(Gravity.CENTER_VERTICAL);businessHeader4354(header);
-        if(selection){CheckBox check=new CheckBox(this);check.setChecked(selectedClients411.contains(key));header.addView(check);check.setOnClickListener(v->{if(clientAccess4310(account,session,key))toggleClient411(key,false);});}
         String name=o.optString("name").trim(),address=o.optString("address").trim(),all=clientPhones430(live);
-        ArrayList<String> numbers=phoneNumbers(all);String title=MagicClientExperience4310.title(name,address,numbers.isEmpty()?"":prettyPhone4(numbers.get(0)));
-        LinearLayout titleBox=vertical();TextView titleView=compactText437(title,15,true);titleBox.addView(titleView);
-        if(!address.isEmpty()&&!address.equalsIgnoreCase(title))titleBox.addView(compactMuted437(address,12));
-        header.addView(titleBox,new LinearLayout.LayoutParams(0,-2,1));
-        LinearLayout amount=vertical();amount.setGravity(Gravity.END);amount.setPadding(dp(5),dp(3),dp(5),dp(3));
-        double net=clientRevenue(live);TextView sum=compactText437(balanceLabel497(net,"reward"),14,true);sum.setTextColor(balanceRight497("reward")&&Double.isFinite(net)?(net<0?RED:GREEN):MUTED);amount.setBackground(shape(Studio423.blend(surface,balanceRight497("reward")&&Double.isFinite(net)?(net<0?RED:GREEN):MUTED,darkMode?15:8),9));amount.addView(compactMuted437("Чистый доход",10));amount.addView(sum);header.addView(amount,new LinearLayout.LayoutParams(-2,-2));header.addView(compactMuted437(" ›",18));c.addView(header);header.setOnClickListener(open);header.setOnLongClickListener(hold);
-        if(!numbers.isEmpty()){
-            LinearLayout phone=expressInfo431(c,new NavIcon(5,BLUE),prettyPhone4(numbers.get(0))+(numbers.size()>1?"  +"+(numbers.size()-1):""),14,true);((TextView)phone.getChildAt(1)).setTextColor(BLUE);
-            if(!selection){for(int i=0;i<2;i++){final boolean copy=i==0;FrameLayout action=clientPhoneButton4310(copy?7:5,copy?"Копировать телефон":"Позвонить",()->clientContact4310(account,session,key,copy));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(44),dp(44));lp.leftMargin=dp(3);phone.addView(action,lp);}}
-            phone.setOnClickListener(open);phone.setOnLongClickListener(hold);
-        }else c.addView(compactMuted437("Телефон не указан",12));
-        LinearLayout meta=horizontal();meta.setGravity(Gravity.CENTER_VERTICAL);meta.setPadding(0,dp(3),0,dp(3));
-        meta.addView(compactMuted437(count452(live.size()),12),new LinearLayout.LayoutParams(0,-2,1));long date=clientDate44(live);meta.addView(compactMuted437(date>0?"Последний: "+formatDate(new Date(date),"dd.MM.yyyy"):"Нет даты обращения",12));if(!selection&&audioOwner4325()){FrameLayout mic=cleanAction4318(audioMic4325(BLUE),"Диктофон клиента",()->{if(clientAction4310(account,session,key))clientAudio4325(account,session,key);});meta.addView(mic,new LinearLayout.LayoutParams(dp(48),dp(48)));}c.addView(meta);meta.setOnClickListener(open);meta.setOnLongClickListener(hold);
-        if(selection)return;
-        line454(c);
-        LinearLayout toggle=horizontal();toggle.setGravity(Gravity.CENTER_VERTICAL);toggle.setMinimumHeight(dp(44));toggle.setPadding(dp(6),0,dp(6),0);toggle.setBackground(shape(studioSecondary423(),9));toggle.setFocusable(true);
-        TextView label=compactText437("История обслуживания · "+live.size(),13,true);label.setTextColor(BLUE);toggle.addView(label,new LinearLayout.LayoutParams(0,-2,1));TextView arrow=compactText437("⌄",18,true);arrow.setTextColor(BLUE);toggle.addView(arrow);c.addView(toggle);
+        ArrayList<String> numbers=phoneNumbers(all);
+        // First visible text: the actual address; the name never substitutes a different stored field.
+        LinearLayout header=horizontal();header.setGravity(Gravity.TOP);
+        if(selection){CheckBox check=new CheckBox(this);check.setChecked(selectedClients411.contains(key));header.addView(check,new LinearLayout.LayoutParams(-2,-2));check.setOnClickListener(v->{if(clientAccess4310(account,session,key))toggleClient411(key,false);});}
+        TextView title=compactText437(MagicClientExperience4310.timelineAddress(address),16,true);if(address.isEmpty())title.setTextColor(MUTED);title.setPadding(dp(1),dp(2),dp(6),0);title.setOnClickListener(open);title.setOnLongClickListener(hold);
+        header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout money=vertical();money.setGravity(Gravity.END);money.setPadding(dp(5),dp(1),dp(2),0);
+        double net=clientRevenue(live);TextView incomeLabel=compactMuted437("Чистый доход",10);incomeLabel.setGravity(Gravity.END);incomeLabel.setMaxWidth(dp(124));money.addView(incomeLabel);
+        TextView sum=compactText437(balanceLabel497(net,"reward"),16,true);sum.setGravity(Gravity.END);sum.setMaxWidth(dp(124));sum.setMaxLines(2);sum.setTextColor(balanceRight497("reward")&&Double.isFinite(net)?(net<0?RED:darkMode?0xff6dd99a:GREEN):MUTED);money.addView(sum);header.addView(money,new LinearLayout.LayoutParams(-2,-2));
+        header.setOnClickListener(open);header.setOnLongClickListener(hold);c.addView(header);
+        // Telephone second, then the client name (except an exact duplicate of address/telephone).
+        LinearLayout identity=vertical();identity.setPadding(dp(1),dp(2),0,0);
+        String phoneLabel=numbers.isEmpty()?"Телефон не указан":prettyPhone4(numbers.get(0))+(numbers.size()>1?"  +"+(numbers.size()-1):"");
+        TextView phone=compactText437(phoneLabel,14,true);phone.setTextColor(numbers.isEmpty()?MUTED:link456());phone.setOnClickListener(open);phone.setOnLongClickListener(hold);identity.addView(phone);
+        String shownName=MagicClientExperience4310.timelineName(name,address,numbers.isEmpty()?"":prettyPhone4(numbers.get(0)));
+        if(!shownName.isEmpty()){TextView clientName=compactMuted437(shownName,12);clientName.setPadding(0,dp(2),0,0);clientName.setOnClickListener(open);clientName.setOnLongClickListener(hold);identity.addView(clientName);}
+        long date=clientDate44(live);String dateText=grouped?"":date>0?" · "+formatDate(new Date(date),"dd.MM.yyyy"):" · Без даты";
+        LinearLayout actions=horizontal();actions.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+        if(!selection){
+            if(audioOwner4325())actions.addView(clientTimelineButton4398(audioMic4325(BLUE),"Диктофон клиента",false,()->{if(clientAction4310(account,session,key))clientAudio4325(account,session,key);}),new LinearLayout.LayoutParams(dp(44),dp(44)));
+            if(!numbers.isEmpty()){
+                actions.addView(clientTimelineButton4398(new NavIcon(7,BLUE),"Копировать телефон",false,()->clientContact4310(account,session,key,true)),new LinearLayout.LayoutParams(dp(44),dp(44)));
+                actions.addView(clientTimelineButton4398(new NavIcon(5,WHITE),"Позвонить",true,()->clientContact4310(account,session,key,false)),new LinearLayout.LayoutParams(dp(44),dp(44)));
+            }
+        }
+        if(selection){
+            identity.addView(compactMuted437(count452(live.size())+dateText,11));identity.setOnClickListener(open);identity.setOnLongClickListener(hold);c.addView(identity,new LinearLayout.LayoutParams(-1,-2));return;
+        }
+        LinearLayout toggle=horizontal();toggle.setGravity(Gravity.CENTER_VERTICAL);toggle.setMinimumHeight(dp(44));toggle.setPadding(0,dp(2),0,0);toggle.setFocusable(true);
+        TextView label=compactText437("История · "+count452(live.size())+dateText,12,true);label.setTextColor(BLUE);toggle.addView(label,new LinearLayout.LayoutParams(0,-2,1));
+        TextView arrow=compactText437("›",18,true);arrow.setTextColor(BLUE);arrow.setPadding(dp(3),0,dp(3),0);toggle.addView(arrow);identity.addView(toggle,new LinearLayout.LayoutParams(-1,-2));
+        identity.setOnClickListener(open);identity.setOnLongClickListener(hold);
+        c.addView(new ClientTimelineContacts4398(identity,phone,actions),new LinearLayout.LayoutParams(-1,-2));
         LinearLayout details=vertical();details.setVisibility(View.GONE);c.addView(details);
-        toggle.setContentDescription("Раскрыть историю обслуживания");
-        toggle.setOnClickListener(v->{if(!clientAction4310(account,session,key))return;boolean show=details.getVisibility()!=View.VISIBLE;details.removeAllViews();if(show)clientHistory4310(details,account,session,key,MagicClientExperience4310.PAGE_SIZE);details.setVisibility(show?View.VISIBLE:View.GONE);arrow.setText(show?"⌃":"⌄");toggle.setContentDescription(show?"Свернуть историю обслуживания":"Раскрыть историю обслуживания");});feedback47(toggle);
+        toggle.setContentDescription("Раскрыть историю обслуживания");toggle.setOnClickListener(v->{if(!clientAction4310(account,session,key))return;boolean show=details.getVisibility()!=View.VISIBLE;details.removeAllViews();if(show)clientHistory4310(details,account,session,key,MagicClientExperience4310.PAGE_SIZE);details.setVisibility(show?View.VISIBLE:View.GONE);arrow.setText(show?"⌃":"›");toggle.setContentDescription(show?"Свернуть историю обслуживания":"Раскрыть историю обслуживания");});feedback47(toggle);
     }
     private void clientHistory4310(LinearLayout details,String account,int session,String key,int limit){
         details.removeAllViews();ArrayList<Integer> live=clientLive4310(key);int end=Math.min(limit,live.size());
