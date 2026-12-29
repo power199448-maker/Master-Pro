@@ -611,8 +611,10 @@ public class MainActivity extends Activity {
     private void delete401(Set<Long> ids){
         if(!can48("ordersDelete")){toast("Удаление заказов запрещено владельцем");return;}
         final Set<Long> target=new LinkedHashSet<>(ids);
+        for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(o!=null&&target.contains(o.optLong("id"))&&takeawayHeld4400(o)){toast("Нельзя удалить заказ, пока техника у мастера");return;}}
         dialog4().setTitle("Удалить выбранные заказы?").setMessage("Выбрано: "+target.size()+". Заказы исчезнут из рабочего списка и финансовых расчётов. Клиенты и история сохранятся.").setNegativeButton("Нет",null).setPositiveButton("Да",(d,w)->{
             ArrayList<Long> changed=new ArrayList<>();
+            for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(o!=null&&target.contains(o.optLong("id"))&&takeawayHeld4400(o)){toast("Нельзя удалить заказ, пока техника у мастера");return;}}
             try{for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(o!=null&&!deleted401(o)&&target.contains(o.optLong("id"))){o.put("deleted401",true);o.put("deletedAt401",System.currentTimeMillis());changed.add(o.optLong("id"));}}save();}catch(Exception e){return;}
             for(long id:changed){try{ReminderReceiver.cancel(this,id);}catch(Exception e){log36("cancel reminder",e);}}
             selected401.clear();hideKeyboard();render();toast("Удалено заказов: "+changed.size());
@@ -1821,7 +1823,7 @@ public class MainActivity extends Activity {
         target.setContentDescription(label);target.setFocusable(true);target.setOnClickListener(v->action.run());feedback47(target);
     }
     private boolean canFinish475(JSONObject o){
-        return o!=null&&cloudAllowed48&&!blocked36&&!deleted401(o)&&can48("ordersEdit")&&(isActive(o.optString("status"))||"Выполнен".equals(o.optString("status")))&&(cloudOwner48||"Выполнен".equals(o.optString("status"))||right495("editStatus495"));
+        return o!=null&&!takeawayHeld4400(o)&&cloudAllowed48&&!blocked36&&!deleted401(o)&&can48("ordersEdit")&&(isActive(o.optString("status"))||"Выполнен".equals(o.optString("status")))&&(cloudOwner48||"Выполнен".equals(o.optString("status"))||right495("editStatus495"));
     }
     private static String orderKey432(JSONObject o){String k=o.optString("cloudId49");return k.isEmpty()?"local_"+o.optLong("id",-1):k;}
     // Local dictaphone: separate from chat and order JSON; only the owner's own account.
@@ -1866,6 +1868,204 @@ public class MainActivity extends Activity {
     private void showLegacyPhotos432(long id){JSONObject o=orders.optJSONObject(navOrderIndex466(id));if(!legacyPhotoAccess432()||o==null||deleted401(o))return;File[] photos=legacyPhotoDir432(o).listFiles((d,n)->n.endsWith(".jpg"));if(photos==null||photos.length==0)return;Arrays.sort(photos,Comparator.comparingLong(File::lastModified).reversed());String[] names=new String[photos.length];for(int i=0;i<photos.length;i++)names[i]="Фото · "+formatDate(new Date(photos[i].lastModified()),"dd.MM HH:mm");String account=uid48,key=orderKey432(o);dialog4().setTitle("Фото на этом телефоне").setItems(names,(d,w)->{JSONObject latest=orders.optJSONObject(navOrderIndex466(id));if(!legacyPhotoAccess432()||!account.equals(uid48)||latest==null||!key.equals(orderKey432(latest)))return;File f=photos[w];BitmapFactory.Options op=new BitmapFactory.Options();op.inJustDecodeBounds=true;BitmapFactory.decodeFile(f.getPath(),op);op.inSampleSize=1;while(Math.max(op.outWidth,op.outHeight)/op.inSampleSize>1600)op.inSampleSize*=2;op.inJustDecodeBounds=false;Bitmap bmp=BitmapFactory.decodeFile(f.getPath(),op);if(bmp==null){toast("Фото недоступно");return;}ImageView view=new ImageView(this);view.setAdjustViewBounds(true);view.setImageBitmap(bmp);dialog4().setTitle("Локальное фото").setView(view).setNegativeButton("Закрыть",null).setNeutralButton("Удалить",(a,b)->{JSONObject current=orders.optJSONObject(navOrderIndex466(id));if(legacyPhotoAccess432()&&account.equals(uid48)&&current!=null&&key.equals(orderKey432(current))&&f.delete())render();}).show();}).setNegativeButton("Закрыть",null).show();}
 
 
+    // Magic Takeaway: custody metadata is stored in the existing shared, revisioned
+    // visits4355 JSON. Pickup/return are completed or scheduled zero-money visits.
+    // No new Firestore fields, financial entries, or cross-order copies.
+    private static final int TAKEAWAY_PHOTO4400=94400;
+    private java.util.function.Consumer<Uri> takeawayPhotoResult4400;
+    private JSONObject takeawayData4400(JSONObject row){return row==null?null:row.optJSONObject("takeaway4400");}
+    private boolean takeawayManaged4400(JSONObject row){return row!=null&&(row.has("takeaway4400")||row.has("takeawayReturn4400"));}
+    private JSONObject takeawayFind4400(JSONArray rows,String id){for(int i=0;i<rows.length();i++){JSONObject r=rows.optJSONObject(i);if(r!=null&&id.equals(r.optString("id")))return r;}return null;}
+    private JSONObject takeawayReturnRow4400(JSONArray rows,String pickup){for(int i=0;i<rows.length();i++){JSONObject r=rows.optJSONObject(i);if(r!=null&&pickup.equals(r.optString("takeawayReturn4400")))return r;}return null;}
+    private ArrayList<JSONObject> takeawayRows4400(JSONObject order,boolean activeOnly){
+        ArrayList<JSONObject> result=new ArrayList<>();if(order==null||!order.has("visits4355"))return result;JSONArray a=visitRows4355(order);
+        for(int i=0;i<a.length();i++){JSONObject r=a.optJSONObject(i),t=takeawayData4400(r);if(t!=null&&(!activeOnly||MagicTakeaway4400.active(t.optString("stage"))))result.add(r);}return result;
+    }
+    private boolean takeawayHeld4400(JSONObject o){return !takeawayRows4400(o,true).isEmpty();}
+    private boolean takeawayHeldEncoded4400(String encoded){try{JSONArray rows=new JSONArray(encoded==null?"[]":encoded);for(int i=0;i<rows.length();i++){JSONObject t=takeawayData4400(rows.optJSONObject(i));if(t!=null&&MagicTakeaway4400.active(t.optString("stage")))return true;}}catch(Exception ignored){}return false;}
+    private int takeawayReservedChars4400(JSONArray a){int n=0;for(int i=0;i<a.length();i++){JSONObject t=takeawayData4400(a.optJSONObject(i));if(t!=null&&MagicTakeaway4400.active(t.optString("stage")))n+=480;}return n;}
+    private int takeawayReserved4400(JSONObject o){int n=0;JSONArray a=visitRows4355(o);for(JSONObject r:takeawayRows4400(o,true))if(takeawayReturnRow4400(a,r.optString("id"))==null)n++;return n;}
+    private boolean takeawayClosing4400(JSONObject o,String status){return o!=null&&MagicTakeaway4400.blocksClose(takeawayHeld4400(o),o.optString("status"),status);}
+    private boolean takeawayWrite4400(JSONObject o,JSONObject t){
+        return o!=null&&!deleted401(o)&&cloudAllowed48&&localReady48&&!blocked36&&current493(uid48,accessEpoch493)&&
+            MagicTakeaway4400.mayChange(cloudOwner48,can48("ordersEdit"),right495("editNotes495"),uid48,t==null?uid48:t.optString("holder"));
+    }
+    private String takeawayHolder4400(JSONObject t){
+        String holder=t.optString("holder");if(holder.equals(uid48))return "Я сам";if(!cloudOwner48&&"Я сам".equals(t.optString("holderName")))return "Владелец";
+        if(cloudOwner48){DocumentSnapshot u=profiles495.get(holder);if(u!=null)return masterName495(u);}
+        return MagicTakeaway4400.limit(t.optString("holderName","Мастер"),100);
+    }
+    private String takeawayDevice4400(JSONObject t){String model=t.optString("model").trim();return model.isEmpty()?t.optString("device","Техника"):model;}
+    private String takeawayTime4400(long ms){return ms<=0?"Дата не указана":formatDate(new Date(ms),"dd.MM.yyyy HH:mm");}
+    private String takeawayAge4400(JSONObject t){
+        long taken=t.optLong("takenAt",0);if(taken<=0)return "Дата не указана";
+        long days=java.time.temporal.ChronoUnit.DAYS.between(MagicDailyFinance.day(taken,java.time.ZoneId.systemDefault()),java.time.LocalDate.now());
+        return "Забрана "+formatDate(new Date(taken),"dd.MM HH:mm")+" · "+(days<=0?"сегодня":days+" дн.");
+    }
+    private boolean takeawayCommit4400(String account,int epoch,long id,String key,String expected,JSONArray next){
+        int i=expressIndex431(account,epoch,id,key);JSONObject live=orders.optJSONObject(i);
+        if(live==null||!takeawayWrite4400(live,null)||!expected.equals(live.toString())){toast("Заказ обновился или права изменились. Открой заново.");return false;}
+        String encoded=next.toString();if(next.length()>MagicMultiVisit4355.MAX_VISITS||encoded.length()>MagicMultiVisit4355.MAX_ENCODED){toast("Не удалось сохранить: достигнут предел визитов или объёма записи");return false;}
+        if(takeawayReservedChars4400(next)>takeawayReservedChars4400(visitRows4355(live))&&encoded.length()+takeawayReservedChars4400(next)>MagicMultiVisit4355.MAX_ENCODED){toast("Недостаточно места в истории для возврата техники");return false;}
+        try{
+            if(!cloudOwner48){JSONObject prior=teamEntry494(live.optString("cloudId49"));if(prior!=null&&"rejected".equals(prior.optString("state"))){toast("Сначала проверь отклонённую правку заказа");return false;}
+                return saveTeamForm496(live.optString("cloudId49"),account,live.optLong("teamRevision494",-1),live.optString("teamOwner494"),live.optString("status"),live.optString("problem"),live.optString("notes"),new JSONObject(),encoded);}
+            JSONObject changed=new JSONObject(live.toString()).put("visits4355",encoded).put("updatedAt",System.currentTimeMillis());
+            orders.put(i,changed);try{save();}catch(Exception e){orders.put(i,live);throw e;}render();toast("Техника: запись сохранена");return true;
+        }catch(Exception e){log36("takeaway4400",e);toast("Не удалось сохранить запись о технике");return false;}
+    }
+    private File takeawayPhoto4400(String account,String key,String id){return new File(new File(getFilesDir(),"takeaway_photos4400"),sha48(account+"/"+key+"/"+id)+".jpg");}
+    private boolean takeawayLoadPhoto4400(Uri uri,File f){
+        try{
+            BitmapFactory.Options op=new BitmapFactory.Options();op.inJustDecodeBounds=true;
+            try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)return false;BitmapFactory.decodeStream(in,null,op);}
+            if(op.outWidth<=0||op.outHeight<=0||op.outWidth>24000||op.outHeight>24000)return false;
+            op.inSampleSize=1;while(Math.max(op.outWidth,op.outHeight)/op.inSampleSize>1280)op.inSampleSize*=2;
+            op.inJustDecodeBounds=false;Bitmap image;
+            try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)return false;image=BitmapFactory.decodeStream(in,null,op);}
+            if(image==null)return false;if(!f.getParentFile().isDirectory()&&!f.getParentFile().mkdirs()){image.recycle();return false;}
+            File temp=new File(f.getParentFile(),f.getName()+".tmp");
+            try{try(OutputStream out=new FileOutputStream(temp)){if(!image.compress(Bitmap.CompressFormat.JPEG,82,out))throw new IOException("JPEG");}return temp.renameTo(f);}finally{image.recycle();if(temp.exists())temp.delete();}
+        }catch(Exception e){return false;}catch(OutOfMemoryError e){return false;}
+    }
+    private void takeawayPickPhoto4400(java.util.function.Consumer<Uri> receiver){
+        if(takeawayPhotoResult4400!=null){toast("Выбор фото уже открыт");return;}
+        try{takeawayPhotoResult4400=receiver;Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");startActivityForResult(i,TAKEAWAY_PHOTO4400);}
+        catch(Exception e){takeawayPhotoResult4400=null;toast("Не удалось открыть выбор фотографии");}
+    }
+    private void takeawayShowPhoto4400(String account,int epoch,long id,String key,String receipt){
+        if(expressIndex431(account,epoch,id,key)<0)return;File file=takeawayPhoto4400(account,key,receipt);
+        if(!file.isFile()){toast("Фото сохранено только на телефоне, где его добавили");return;}
+        Bitmap bmp=BitmapFactory.decodeFile(file.getAbsolutePath());if(bmp==null){toast("Фото недоступно");return;}
+        ImageView image=new ImageView(this);image.setAdjustViewBounds(true);image.setImageBitmap(bmp);dialog4().setTitle("Фото состояния · на этом телефоне").setView(image).setPositiveButton("Закрыть",null).show();
+    }
+    private void takeawayPickup4400(String account,int epoch,long id,String key){
+        JSONObject o=orders.optJSONObject(expressIndex431(account,epoch,id,key));
+        if(!takeawayWrite4400(o,null)||!isActive(o.optString("status"))){toast("Забрать технику можно в активном заказе");return;}
+        if(!MagicTakeaway4400.canPick(visitRows4355(o).length(),takeawayReserved4400(o),MagicMultiVisit4355.MAX_VISITS)){toast("Недостаточно свободных визитов для забора и возврата");return;}
+        final String expected=o.toString(),receipt=UUID.randomUUID().toString();final File photo=takeawayPhoto4400(account,key,receipt);final boolean[] saved={false};
+        Dialog dlg=new HapticDialog4231(this);LinearLayout panel=quickPanel4316("Забрать технику","Заказ "+orderNumber(o)+" · "+o.optString("address"));
+        LinearLayout form=workspaceCard4397(panel);
+        EditText device=field(form,"Устройство",o.optString("device"));device.setFilters(new InputFilter[]{new InputFilter.LengthFilter(80)});
+        EditText model=field(form,"Модель (необязательно)","");model.setFilters(new InputFilter[]{new InputFilter.LengthFilter(100)});
+        EditText kit=field(form,"Комплектация","");kit.setFilters(new InputFilter[]{new InputFilter.LengthFilter(180)});
+        EditText condition=field(form,"Состояние / примечание","");condition.setFilters(new InputFilter[]{new InputFilter.LengthFilter(220)});
+        final Button[] selectedPhoto={null};Button photoBtn=secondary("+ Фото состояния · необязательно",()->takeawayPickPhoto4400(uri->{
+            if(!dlg.isShowing()||expressIndex431(account,epoch,id,key)<0)return;
+            if(takeawayLoadPhoto4400(uri,photo)){if(selectedPhoto[0]!=null)selectedPhoto[0].setText("Фото добавлено · заменить");toast("Фото добавлено на этом телефоне");}else toast("Не удалось добавить фото");
+        }));selectedPhoto[0]=photoBtn;form.addView(photoBtn);form.addView(compactMuted437("Фото хранится только на этом устройстве.",11));
+        ArrayList<String> ids=new ArrayList<>(),names=new ArrayList<>();ids.add(account);names.add(cloudOwner48?"Я сам":chatOwnName411);
+        String assigned=o.optString("assignedUid493");if(cloudOwner48&&!assigned.isEmpty()&&!assigned.equals(account)){ids.add(assigned);names.add(assignedLabel495(o));}
+        Spinner holder=spinner(form,"У кого будет техника",names.toArray(new String[0]),names.get(names.size()-1));
+        panel.addView(compactMuted437("Дата и время фиксируются при подтверждении.",11));
+        panel.addView(button("Подтвердить забор",()->{
+            JSONObject fresh=orders.optJSONObject(expressIndex431(account,epoch,id,key));if(fresh==null||!expected.equals(fresh.toString())||!takeawayWrite4400(fresh,null)){toast("Заказ обновился");return;}
+            String type=MagicTakeaway4400.limit(device.getText().toString(),80);if(type.isEmpty()){toast("Укажи устройство");return;}
+            int h=holder.getSelectedItemPosition();if(h<0||h>=ids.size())return;
+            try{long now=System.currentTimeMillis();JSONObject t=new JSONObject().put("device",type).put("model",MagicTakeaway4400.limit(model.getText().toString(),100)).put("kit",MagicTakeaway4400.limit(kit.getText().toString(),180)).put("condition",MagicTakeaway4400.limit(condition.getText().toString(),220)).put("holder",ids.get(h)).put("holderName",MagicTakeaway4400.limit(names.get(h),100)).put("takenBy",account).put("takenAt",now).put("stage",MagicTakeaway4400.TAKEN).put("stageAt",now).put("photoLocal",photo.isFile());
+                JSONArray next=visitRows4355(fresh);next.put(new JSONObject().put("id",receipt).put("date",formatDate(new Date(now),"dd.MM.yyyy HH:mm")).put("work",MagicTakeaway4400.limit("Забор техники: "+takeawayDevice4400(t),200)).put("state","Выполнен").put("takeaway4400",t));
+                if(takeawayCommit4400(account,epoch,id,key,expected,next)){saved[0]=true;dlg.dismiss();}
+            }catch(Exception ex){toast("Не удалось оформить забор");}
+        }));panel.addView(secondary("Отмена",dlg::dismiss));teamDialogs493.add(dlg);
+        dlg.setOnDismissListener(d->{teamDialogs493.remove(dlg);if(!saved[0]&&photo.isFile())photo.delete();});quickSheet4316(dlg,panel);
+    }
+    private void takeawayStage4400(String account,int epoch,long id,String key,String receipt){
+        JSONObject o=orders.optJSONObject(expressIndex431(account,epoch,id,key)),t=o==null?null:takeawayData4400(takeawayFind4400(visitRows4355(o),receipt));
+        if(t==null||!takeawayWrite4400(o,t)||!MagicTakeaway4400.stage(t.optString("stage")))return;
+        String expected=o.toString();String[] states={MagicTakeaway4400.TAKEN,MagicTakeaway4400.DIAGNOSIS,MagicTakeaway4400.REPAIR,MagicTakeaway4400.READY};
+        String[] labels=Arrays.stream(states).map(MagicTakeaway4400::label).toArray(String[]::new);
+        AlertDialog dlg=dialog4().setTitle("Этап ремонта").setSingleChoiceItems(labels,Arrays.asList(states).indexOf(t.optString("stage")),(d,w)->{
+            d.dismiss();JSONObject live=orders.optJSONObject(expressIndex431(account,epoch,id,key));if(live==null||!expected.equals(live.toString())){toast("Заказ обновился");return;}
+            JSONArray next=visitRows4355(live);JSONObject data=takeawayData4400(takeawayFind4400(next,receipt));if(data==null||!takeawayWrite4400(live,data)||!MagicTakeaway4400.canTransition(data.optString("stage"),states[w]))return;
+            try{data.put("stage",states[w]).put("stageAt",System.currentTimeMillis()).put("stageBy",account);takeawayCommit4400(account,epoch,id,key,expected,next);}catch(Exception e){toast("Не удалось изменить этап");}
+        }).setNegativeButton("Отмена",null).create();teamDialogs493.add(dlg);dlg.setOnDismissListener(d->teamDialogs493.remove(dlg));dlg.show();
+    }
+    private void takeawayReturn4400(String account,int epoch,long id,String key,String receipt,boolean complete){
+        JSONObject o=orders.optJSONObject(expressIndex431(account,epoch,id,key)),t=o==null?null:takeawayData4400(takeawayFind4400(visitRows4355(o),receipt));
+        if(t==null||!takeawayWrite4400(o,t)||!MagicTakeaway4400.active(t.optString("stage")))return;
+        final String expected=o.toString();LinearLayout panel=vertical();panel.setPadding(dp(16),dp(6),dp(16),dp(8));
+        JSONObject previous=takeawayReturnRow4400(visitRows4355(o),receipt);
+        EditText date=complete?null:field(panel,"Дата и время возврата",previous==null?formatDate(new Date(System.currentTimeMillis()+3600000),"dd.MM.yyyy HH:mm"):previous.optString("date"));
+        if(date!=null){date.setFocusable(false);date.setOnClickListener(v->pickDate(date,true));}
+        panel.addView(muted(complete?"Подтверди, что "+takeawayDevice4400(t)+" фактически передана клиенту.":"Дата будет сохранена как повторный визит этого заказа.",13));
+        AlertDialog dlg=dialog4().setTitle(complete?"Техника возвращена?":"Назначить возврат").setView(panel).setNegativeButton("Отмена",null).setPositiveButton(complete?"Подтвердить возврат":"Сохранить",null).create();
+        teamDialogs493.add(dlg);dlg.setOnDismissListener(d->teamDialogs493.remove(dlg));dlg.show();
+        dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            JSONObject live=orders.optJSONObject(expressIndex431(account,epoch,id,key));if(live==null||!expected.equals(live.toString())){dlg.dismiss();toast("Заказ обновился");return;}
+            JSONArray next=visitRows4355(live);JSONObject data=takeawayData4400(takeawayFind4400(next,receipt));
+            if(data==null||!takeawayWrite4400(live,data)||!MagicTakeaway4400.active(data.optString("stage")))return;
+            long now=System.currentTimeMillis();String day=complete?formatDate(new Date(now),"dd.MM.yyyy HH:mm"):date.getText().toString();if(parseDate(day)==null){toast("Выбери дату и время");return;}
+            try{JSONObject rv=takeawayReturnRow4400(next,receipt);if(rv==null){
+                    if(next.length()>=MagicMultiVisit4355.MAX_VISITS){if(!complete){toast("Достигнут предел визитов");return;}}
+                    else{rv=new JSONObject().put("id",UUID.randomUUID().toString()).put("takeawayReturn4400",receipt);next.put(rv);}
+                }
+                if(rv!=null)rv.put("date",day).put("work",MagicTakeaway4400.limit("Возврат техники: "+takeawayDevice4400(data),200)).put("state",complete?"Выполнен":"Запланирован");
+                if(complete){data.put("stage",MagicTakeaway4400.RETURNED).put("stageAt",now).put("returnedAt",now).put("returnedBy",account);}
+                else data.put("returnDate",day);
+                if(takeawayCommit4400(account,epoch,id,key,expected,next))dlg.dismiss();
+            }catch(Exception e){toast("Не удалось сохранить возврат");}
+        });
+    }
+    private void takeawayDetails4400(String account,int epoch,long id,String key,String receipt){
+        JSONObject o=orders.optJSONObject(expressIndex431(account,epoch,id,key)),t=o==null?null:takeawayData4400(takeawayFind4400(visitRows4355(o),receipt));if(t==null)return;
+        Dialog dlg=new HapticDialog4231(this);LinearLayout p=quickPanel4316(takeawayDevice4400(t),"Заказ "+orderNumber(o));LinearLayout c=workspaceCard4397(p);
+        c.addView(text(t.optString("device"),16,true));c.addView(muted("Комплектация: "+(t.optString("kit").isEmpty()?"Не указана":t.optString("kit")),13));c.addView(muted("Состояние: "+(t.optString("condition").isEmpty()?"Не указано":t.optString("condition")),13));
+        c.addView(text(takeawayHolder4400(t)+" · "+MagicTakeaway4400.label(t.optString("stage")),14,true));c.addView(muted("Забор: "+takeawayTime4400(t.optLong("takenAt")),12));if(t.optLong("returnedAt")>0)c.addView(muted("Возврат: "+takeawayTime4400(t.optLong("returnedAt")),12));else if(!t.optString("returnDate").isEmpty())c.addView(muted("Возврат запланирован: "+t.optString("returnDate"),12));
+        if(takeawayPhoto4400(account,key,receipt).isFile())c.addView(secondary("Фото состояния",()->takeawayShowPhoto4400(account,epoch,id,key,receipt)));else if(t.optBoolean("photoLocal"))c.addView(muted("Фото хранится на телефоне приёма.",12));
+        p.addView(secondary("Закрыть",dlg::dismiss));teamDialogs493.add(dlg);dlg.setOnDismissListener(d->teamDialogs493.remove(dlg));quickSheet4316(dlg,p);
+    }
+    private void takeawaySection4400(LinearLayout body,JSONObject o,String account,int epoch,long id,String key){
+        ArrayList<JSONObject> all=takeawayRows4400(o,false);boolean pick=takeawayWrite4400(o,null)&&isActive(o.optString("status"))&&"Выезд на дом".equals(o.optString("type"));
+        if(all.isEmpty()&&!pick)return;
+        LinearLayout block=workspaceCard4397(body);LinearLayout head=horizontal();head.addView(compactText437(all.isEmpty()?"Техника клиента":"Техника · "+all.size(),15,true),new LinearLayout.LayoutParams(0,-2,1));
+        if(pick&&MagicTakeaway4400.canPick(visitRows4355(o).length(),takeawayReserved4400(o),MagicMultiVisit4355.MAX_VISITS)){Button b=action453(all.isEmpty()?"Забрать":"＋ Забрать ещё",()->takeawayPickup4400(account,epoch,id,key));head.addView(b,new LinearLayout.LayoutParams(-2,dp(44)));}block.addView(head);
+        if(all.isEmpty()){block.addView(compactMuted437("Находится у клиента",12));return;}
+        for(JSONObject item:all){JSONObject t=takeawayData4400(item);String receipt=item.optString("id"),stage=t.optString("stage");boolean active=MagicTakeaway4400.active(stage);
+            LinearLayout c=workspaceCard4397(block);workspacePearl4397(c);LinearLayout name=horizontal();name.addView(compactText437(takeawayDevice4400(t),16,true),new LinearLayout.LayoutParams(0,-2,1));
+            TextView st=compactText437(MagicTakeaway4400.label(stage),11,true);st.setTextColor(MagicTakeaway4400.READY.equals(stage)||!active?GREEN:link456());name.addView(st);c.addView(name);
+            if(!t.optString("kit").isEmpty())c.addView(compactMuted437(t.optString("kit"),12));
+            c.addView(compactText437(takeawayHolder4400(t),14,true));c.addView(compactMuted437(active?takeawayAge4400(t):"Возвращена "+takeawayTime4400(t.optLong("returnedAt")),11));
+            Button details=action453("Подробнее ›",()->takeawayDetails4400(account,epoch,id,key,receipt));c.addView(details);
+            if(!active)continue;
+            LinearLayout steps=horizontal();String[] labels={"Забрана","Диагностика","Ремонт","Готово","Возврат"};int selected=MagicTakeaway4400.step(stage);
+            for(int n=0;n<labels.length;n++){LinearLayout part=vertical();part.setGravity(Gravity.CENTER);View bar=new View(this);bar.setBackground(shape(n<=selected?BLUE:studioBorder4317(),3));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(4));bp.setMargins(dp(1),0,dp(1),dp(4));part.addView(bar,bp);TextView txt=compactText437(labels[n],10,n==selected);txt.setGravity(Gravity.CENTER);txt.setTextColor(n<=selected?link456():MUTED);part.addView(txt);steps.addView(part,new LinearLayout.LayoutParams(0,-2,1));}c.addView(steps);
+            if(active&&!t.optString("returnDate").isEmpty())c.addView(compactMuted437("Возврат: "+t.optString("returnDate"),12));
+            if(active&&takeawayWrite4400(o,t)){LinearLayout actions=horizontal();workspaceAction4397(actions,"Сменить этап",null,WHITE,studioPrimary4317(),()->takeawayStage4400(account,epoch,id,key,receipt));workspaceAction4397(actions,"Назначить возврат",null,BLUE,studioSecondary423(),()->takeawayReturn4400(account,epoch,id,key,receipt,false));c.addView(actions);c.addView(secondary("Подтвердить возврат клиенту",()->takeawayReturn4400(account,epoch,id,key,receipt,true)));}
+        }
+    }
+    private void takeawayList4400(){
+        if(!cloudAllowed48||!localReady48||blocked36)return;final String account=uid48;final int epoch=expressSession433;
+        Dialog dlg=new HapticDialog4231(this);LinearLayout p=quickPanel4316("Техника у мастеров","");LinearLayout hero=workspaceCard4397(p);workspacePearl4397(hero);
+        int count=0,ready=0;Set<String> holders=new HashSet<>();for(int i=0;i<orders.length();i++)for(JSONObject r:takeawayRows4400(orders.optJSONObject(i),true)){JSONObject t=takeawayData4400(r);count++;holders.add(t.optString("holder"));if(MagicTakeaway4400.READY.equals(t.optString("stage")))ready++;}
+        hero.addView(text("Устройств: "+count+" · Мастеров: "+holders.size(),20,true));hero.addView(compactMuted437("Готово к возврату: "+ready,13));
+        EditText search=field(p,"Устройство, адрес или заказ","");search.setSingleLine(true);
+        String[] stages={"Все","Забрана","Диагностика","Ремонт","Готово"};String[] codes={"",MagicTakeaway4400.TAKEN,MagicTakeaway4400.DIAGNOSIS,MagicTakeaway4400.REPAIR,MagicTakeaway4400.READY};
+        Spinner filter=spinner(p,"Этап",stages,"Все");
+        ArrayList<String> holderIds=new ArrayList<>(),holderLabels=new ArrayList<>();holderIds.add("");holderLabels.add("Все мастера");
+        if(cloudOwner48){for(int i=0;i<orders.length();i++)for(JSONObject r:takeawayRows4400(orders.optJSONObject(i),true)){JSONObject data=takeawayData4400(r);String h=data.optString("holder");if(!h.isEmpty()&&!holderIds.contains(h)){holderIds.add(h);holderLabels.add(takeawayHolder4400(data));}}}
+        Spinner masterFilter=cloudOwner48?spinner(p,"У кого техника",holderLabels.toArray(new String[0]),"Все мастера"):null;
+        LinearLayout rows=vertical();p.addView(rows);
+        Runnable draw=()->{
+            rows.removeAllViews();if(!expressSessionValid433(account,epoch))return;String q=search.getText().toString().trim().toLowerCase(Locale.ROOT);int pos=filter.getSelectedItemPosition();String stage=pos<0?"":codes[pos];String holderId=masterFilter==null||masterFilter.getSelectedItemPosition()<0?"":holderIds.get(masterFilter.getSelectedItemPosition());
+            for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(o==null)continue;for(JSONObject r:takeawayRows4400(o,true)){
+                JSONObject t=takeawayData4400(r);if(!stage.isEmpty()&&!stage.equals(t.optString("stage"))||!holderId.isEmpty()&&!holderId.equals(t.optString("holder")))continue;
+                String title=takeawayDevice4400(t),desc=o.optString("address")+" · "+orderNumber(o),holder=takeawayHolder4400(t);
+                if(!(title+" "+t.optString("device")+" "+desc+" "+holder).toLowerCase(Locale.ROOT).contains(q))continue;
+                long id=o.optLong("id");String key=orderKey432(o);boolean deleted=deleted401(o);
+                LinearLayout c=workspaceCard4397(rows);c.addView(compactText437(title,16,true));c.addView(compactMuted437(desc,12));LinearLayout line=horizontal();line.addView(compactText437(holder,13,true),new LinearLayout.LayoutParams(0,-2,1));TextView st=compactText437(MagicTakeaway4400.label(t.optString("stage")),12,true);st.setTextColor(link456());line.addView(st);c.addView(line);c.addView(compactMuted437(takeawayAge4400(t)+(deleted?" · заказ в корзине":""),11));if(!t.optString("returnDate").isEmpty())c.addView(compactMuted437("Возврат: "+t.optString("returnDate"),11));
+                if(!deleted&&MagicTakeaway4400.READY.equals(t.optString("stage"))&&takeawayWrite4400(o,t)){Button ret=action453("Назначить возврат ›",()->{dlg.dismiss();takeawayReturn4400(account,epoch,id,key,r.optString("id"),false);});c.addView(ret);}
+                c.setMinimumHeight(dp(72));c.setOnClickListener(v->{int index=expressIndex431(account,epoch,id,key);if(index<0)return;if(deleted401(orders.optJSONObject(index))){toast("Сначала восстанови заказ из корзины");return;}dlg.dismiss();openOrder451(index);});
+            }}if(rows.getChildCount()==0)rows.addView(compactMuted437("Нет техники для выбранного фильтра",13));
+        };
+        search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int b,int c){draw.run();}public void afterTextChanged(Editable e){}});
+        AdapterView.OnItemSelectedListener selection=new AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> a,View v,int pos,long id){draw.run();}public void onNothingSelected(AdapterView<?> a){}};filter.setOnItemSelectedListener(selection);if(masterFilter!=null)masterFilter.setOnItemSelectedListener(selection);
+        draw.run();p.addView(secondary("Закрыть",dlg::dismiss));teamDialogs493.add(dlg);dlg.setOnDismissListener(d->teamDialogs493.remove(dlg));quickSheet4316(dlg,p);
+    }
+    private void takeawayShortcut4400(){
+        int count=0;for(int i=0;i<orders.length();i++)count+=takeawayRows4400(orders.optJSONObject(i),true).size();
+        if(count==0)return;LinearLayout c=workspaceCard4397(content);LinearLayout row=horizontal();row.addView(compactText437("Техника у мастеров",14,true),new LinearLayout.LayoutParams(0,-2,1));TextView number=compactText437(count+"  ›",17,true);number.setTextColor(link456());row.addView(number);c.addView(row);c.setMinimumHeight(dp(44));c.setFocusable(true);c.setOnClickListener(v->takeawayList4400());
+    }
+
     // MultiVisit: the shared schedule contains no financial fields. Private amounts are
     // allocations included in the existing order totals, never independent ledger entries.
     private JSONArray visitRows4355(JSONObject order){
@@ -1883,12 +2083,12 @@ public class MainActivity extends Activity {
     private void visitSection4355(LinearLayout body,JSONObject o,String account,int epoch,long id,String key){
         JSONArray rows=visitRows4355(o);boolean writable=visitWrite4355(o);if(rows.length()==0&&!writable)return;
         LinearLayout block=card(body);compactCard4221(block);LinearLayout head=horizontal();head.setGravity(Gravity.CENTER_VERTICAL);head.addView(compactText437("Посещения · "+rows.length(),15,true),new LinearLayout.LayoutParams(0,-2,1));
-        if(writable&&rows.length()<MagicMultiVisit4355.MAX_VISITS){Button add=action453("+ Добавить",()->visitEditor4355(account,epoch,id,key,""));add.setTextColor(link456());head.addView(add,new LinearLayout.LayoutParams(-2,dp(48)));}block.addView(head);
+        if(writable&&MagicTakeaway4400.canNormalVisit(rows.length(),takeawayReserved4400(o),MagicMultiVisit4355.MAX_VISITS)){Button add=action453("+ Добавить",()->visitEditor4355(account,epoch,id,key,""));add.setTextColor(link456());head.addView(add,new LinearLayout.LayoutParams(-2,dp(48)));}block.addView(head);
         if(rows.length()==0)return;
         ArrayList<JSONObject> sorted=new ArrayList<>();for(int i=0;i<rows.length();i++){JSONObject v=rows.optJSONObject(i);if(v!=null)sorted.add(v);}sorted.sort((a,b)->{Date x=parseDate(a.optString("date")),y=parseDate(b.optString("date"));return Long.compare(x==null?Long.MAX_VALUE:x.getTime(),y==null?Long.MAX_VALUE:y.getTime());});
         for(JSONObject v:sorted){line454(block);LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);LinearLayout labels=vertical();labels.addView(text(v.optString("date")+" · "+v.optString("state"),14,true));labels.addView(muted(v.optString("work"),13));String visitId=v.optString("id");
             if(cloudOwner48){JSONObject a=visitAmounts4355(o,visitId);if(a.has("gross")||a.has("cost"))labels.addView(muted("Получено: "+tfMoney(a.optLong("gross"))+" · Расход: "+tfMoney(a.optLong("cost")),12));}
-            row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));if(writable){Button change=action453("›",()->visitEditor4355(account,epoch,id,key,visitId));change.setMinWidth(0);change.setMinimumWidth(0);change.setGravity(Gravity.CENTER);change.setPadding(0,0,0,0);row.addView(change,new LinearLayout.LayoutParams(dp(48),dp(48)));}row.setMinimumHeight(dp(48));block.addView(row);
+            row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));if(writable&&!takeawayManaged4400(v)){Button change=action453("›",()->visitEditor4355(account,epoch,id,key,visitId));change.setMinWidth(0);change.setMinimumWidth(0);change.setGravity(Gravity.CENTER);change.setPadding(0,0,0,0);row.addView(change,new LinearLayout.LayoutParams(dp(48),dp(48)));}row.setMinimumHeight(dp(48));block.addView(row);
         }
         if(cloudOwner48){long gross=visitTotal4355(o,"gross"),cost=visitTotal4355(o,"cost");block.addView(muted("В итог заказа включено по визитам: "+tfMoney(gross)+" · расходы "+tfMoney(cost),12));if(tfCents(o.optDouble("price",0))<gross||tfCents(o.optDouble("expense",0))<cost)block.addView(muted("Проверь общий итог: он меньше суммы визитов.",12));}
         block.addView(muted("В финансовых отчётах выручка учитывается при закрытии заказа. Дата заказа и напоминания не меняются автоматически.",11));
@@ -1896,7 +2096,7 @@ public class MainActivity extends Activity {
     private void visitEditor4355(String account,int epoch,long id,String key,String visitId){
         int index=expressIndex431(account,epoch,id,key);JSONObject current=orders.optJSONObject(index);if(!visitWrite4355(current)){toast("Заказ или права изменились");return;}
         final String snapshot=current.toString();JSONArray rows=visitRows4355(current);JSONObject existing=null;for(int i=0;i<rows.length();i++){JSONObject v=rows.optJSONObject(i);if(v!=null&&visitId.equals(v.optString("id")))existing=v;}
-        if(!visitId.isEmpty()&&existing==null){toast("Визит недоступен");return;}if(visitId.isEmpty()&&rows.length()>=MagicMultiVisit4355.MAX_VISITS){toast("Не более 20 визитов на заказ");return;}
+        if(!visitId.isEmpty()&&existing==null){toast("Визит недоступен");return;}if(takeawayManaged4400(existing)){toast("Изменяй забор и возврат в блоке техники");return;}if(visitId.isEmpty()&&!MagicTakeaway4400.canNormalVisit(rows.length(),takeawayReserved4400(current),MagicMultiVisit4355.MAX_VISITS)){toast("Не более 20 визитов на заказ");return;}
         final boolean owner=cloudOwner48;final JSONObject old=existing==null?new JSONObject():existing;final String stableId=visitId.isEmpty()?UUID.randomUUID().toString():visitId;
         LinearLayout form=vertical();form.setPadding(dp(16),dp(4),dp(16),dp(8));EditText date=field(form,"Дата и время",old.optString("date",rows.length()==0?current.optString("date",formatDate(new Date(),"dd.MM.yyyy HH:mm")):formatDate(new Date(),"dd.MM.yyyy HH:mm")));date.setFocusable(false);date.setOnClickListener(v->pickDate(date,true));
         EditText work=field(form,"Цель визита / выполненные работы",old.optString("work"));work.setFilters(new InputFilter[]{new InputFilter.LengthFilter(200)});
@@ -1905,7 +2105,7 @@ public class MainActivity extends Activity {
         if(owner){gross.setInputType(8194);cost.setInputType(8194);if(privacy4357)form.addView(muted("Суммы в полях ввода видны при редактировании.",12));form.addView(muted("Суммы добавляются к общему итогу заказа; при исправлении учитывается только разница. Уже учтённые деньги повторно не вноси. Для запланированного визита оставь 0.",12));}
         ScrollView scroll=new ScrollView(this);scroll.addView(form);AlertDialog dialog=dialog4().setTitle(visitId.isEmpty()?"Новый визит":"Изменить визит").setView(scroll).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",null).create();dialog.show();dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             int freshIndex=expressIndex431(account,epoch,id,key);JSONObject live=orders.optJSONObject(freshIndex);if(!visitWrite4355(live)||owner!=cloudOwner48||!snapshot.equals(live.toString())){dialog.dismiss();toast("Заказ обновился. Открой визит заново");return;}
-            try{String day=date.getText().toString(),description=work.getText().toString().trim(),status=String.valueOf(state.getSelectedItem());if(parseDate(day)==null||description.isEmpty()||description.length()>200){toast("Укажи дату и цель визита");return;}if("Запланирован".equals(status)&&!isActive(live.optString("status"))){toast("Для нового визита сначала верни заказ в работу");return;}JSONArray next=visitRows4355(live);JSONObject row=new JSONObject().put("id",stableId).put("date",day).put("work",description).put("state",status);boolean found=false;for(int j=0;j<next.length();j++){JSONObject x=next.optJSONObject(j);if(x!=null&&stableId.equals(x.optString("id"))){next.put(j,row);found=true;break;}}if(!found)next.put(row);String encoded=next.toString();if(next.length()>MagicMultiVisit4355.MAX_VISITS||encoded.length()>MagicMultiVisit4355.MAX_ENCODED){toast("Список визитов слишком большой");return;}
+            try{String day=date.getText().toString(),description=work.getText().toString().trim(),status=String.valueOf(state.getSelectedItem());if(parseDate(day)==null||description.isEmpty()||description.length()>200){toast("Укажи дату и цель визита");return;}if("Запланирован".equals(status)&&!isActive(live.optString("status"))){toast("Для нового визита сначала верни заказ в работу");return;}JSONArray next=visitRows4355(live);JSONObject row=new JSONObject().put("id",stableId).put("date",day).put("work",description).put("state",status);boolean found=false;for(int j=0;j<next.length();j++){JSONObject x=next.optJSONObject(j);if(x!=null&&stableId.equals(x.optString("id"))){next.put(j,row);found=true;break;}}if(!found)next.put(row);String encoded=next.toString();if(next.length()>MagicMultiVisit4355.MAX_VISITS||encoded.length()+takeawayReservedChars4400(next)>MagicMultiVisit4355.MAX_ENCODED){toast("Список визитов слишком большой; оставлено место для возврата техники");return;}
                 if(owner){long g=MagicMultiVisit4355.cents(gross.getText().toString()),c=MagicMultiVisit4355.cents(cost.getText().toString());if("Запланирован".equals(status)&&(g!=0||c!=0)){toast("Суммы можно внести после визита");return;}JSONObject changed=new JSONObject(live.toString()),all=changed.optJSONObject("visitMoney4355");if(all==null)all=new JSONObject();long nextGross=MagicMultiVisit4355.adjust(tfCents(live.optDouble("price",0)),prev.optLong("gross"),g),nextCost=MagicMultiVisit4355.adjust(tfCents(live.optDouble("expense",0)),prev.optLong("cost"),c);all.put(stableId,new JSONObject().put("gross",g).put("cost",c));changed.put("visitMoney4355",all).put("visits4355",encoded).put("price",nextGross/100.0).put("expense",nextCost/100.0).put("updatedAt",System.currentTimeMillis());if(!visitTotalValid4355(changed,nextGross/100.0,nextCost/100.0)){toast("Итог меньше уже учтённых сумм визитов");return;}if(g!=prev.optLong("gross"))changed.put("priceSpecified",true);orders.put(freshIndex,changed);try{save();}catch(Exception e){orders.put(freshIndex,live);throw e;}dialog.dismiss();render();toast("Визит сохранён");}
                 else if(saveTeamForm496(live.optString("cloudId49"),account,live.optLong("teamRevision494",-1),live.optString("teamOwner494"),live.optString("status"),live.optString("problem"),live.optString("notes"),new JSONObject(),encoded)){dialog.dismiss();}
             }catch(Exception e){toast("Проверь суммы и общий итог заказа");}
@@ -2096,6 +2296,7 @@ public class MainActivity extends Activity {
         if(!cloudOwner48){JSONObject q=teamEntry494(o.optString("cloudId49"));visit.addView(muted(teamState494(q),12));if(can48("ordersEdit")&&q!=null&&"rejected".equals(q.optString("state")))visit.addView(secondary("Открыть черновик",()->editTeam494(o.optString("cloudId49"))));}
         if(relayAllowed4314(o,account,epoch)){Button relay=action453("Передать заявку ›",()->openRelay4314(account,epoch,orderId,key));relay.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);visit.addView(relay,new LinearLayout.LayoutParams(-1,dp(44)));}
         webOrderDates4371(visit,o,true);addClosure4243(visit,o,0,false);
+        takeawaySection4400(body,o,account,epoch,orderId,key);
         visitSection4355(body,o,account,epoch,orderId,key);
         if(financeAllowed){
             LinearLayout summary=workspaceCard4397(body);workspacePearl4397(summary);LinearLayout row=horizontal();LinearLayout values=vertical();
@@ -2159,7 +2360,8 @@ public class MainActivity extends Activity {
             };
         }
         selectTab.accept(detailWorkspaceTab4397);if(detailY>0)restoreScroll196(scroll,detailY);
-        if(canFinish475(o)){
+        if(takeawayHeld4400(o)){LinearLayout finish=horizontal();finish.setPadding(dp(12),dp(6),dp(12),dp(8));finish.setBackgroundColor(surface);TextView warning=compactText437("Закрыть после возврата техники",13,true);warning.setGravity(Gravity.CENTER);warning.setTextColor(MUTED);warning.setMinimumHeight(dp(44));warning.setBackground(shape(studioSecondary423(),12));finish.addView(warning,new LinearLayout.LayoutParams(-1,-2));screen.addView(finish,new LinearLayout.LayoutParams(-1,-2));}
+        else if(canFinish475(o)){
             boolean done="Выполнен".equals(status);int fg=done?BLUE:WHITE;LinearLayout finish=horizontal();finish.setPadding(dp(12),dp(6),dp(12),dp(8));finish.setBackgroundColor(surface);
             workspaceAction4397(finish,done?"Скорректировать работы":"Закрыть заказ",new NavIcon(8,fg),fg,done?studioSecondary423():0xff176b3a,()->expressRun431(account,epoch,orderId,key,false,(i,current)->quickFinish475(orderId)));
             screen.addView(finish,new LinearLayout.LayoutParams(-1,-2));
@@ -2170,7 +2372,7 @@ public class MainActivity extends Activity {
     private void quickFinish475(long id){quickFinish4336(id,false);}
     private void quickFinish4336(long id,boolean allowStale){
         int index=navOrderIndex466(id);JSONObject old=orders.optJSONObject(index);
-        if(!canFinish475(old)){toast("Закрытие недоступно: проверь статус и права");return;}
+        if(!canFinish475(old)){toast(takeawayHeld4400(old)?"Сначала подтверди возврат техники":"Закрытие недоступно: проверь статус и права");return;}
         final boolean master=!cloudOwner48,done="Выполнен".equals(old.optString("status"));
         final String account=uid48,snapshot=old.toString(),teamId=old.optString("cloudId49"),owner=old.optString("teamOwner494");
         final long rev=old.optLong("teamRevision494",-1);
@@ -3143,6 +3345,7 @@ public class MainActivity extends Activity {
             ((ViewGroup)selector.getParent()).removeView(selector);
             content.addView(selector,new LinearLayout.LayoutParams(-1,-2));
         }
+        takeawayShortcut4400();
         LinearLayout searchRow=horizontal();
         EditText search=new EditText(this); search.setSingleLine(true); search.setTextSize(studioText423(13)); search.setHint("Поиск заказов"); search.setText(searchQuery); styleInput(search);search.setPadding(dp(8),dp(4),dp(8),dp(4));
         searchRow.addView(search,new LinearLayout.LayoutParams(0,-2,1));
@@ -3553,6 +3756,7 @@ public class MainActivity extends Activity {
         // Hiding the phone in Design Studio must not hide the independent Relay action.
         if(!studioCard4317("phone")&&canRelay){FrameLayout share=cleanAction4318(new RelayIcon4314(2,BLUE),"Передать заявку",()->expressRun431(account,epoch,id,key,selection,(i,current)->openRelay4314(account,epoch,id,key)),true);meta.addView(share,new LinearLayout.LayoutParams(dp(48),dp(48)));}
         LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,-2);mp.topMargin=dp(2);mp.bottomMargin=0;c.addView(meta,mp);addConfirm4336(c,o,false);addChanges4338(c,o,false);
+        if(takeawayHeld4400(o)){TextView custody=compactText437("Техника у мастера · "+takeawayRows4400(o,true).size(),12,true);custody.setTextColor(link456());custody.setOnClickListener(open);c.addView(custody);}
         String visitSummary=visitSummary4355(o);if(!visitSummary.isEmpty()){TextView vt=compactText437(visitSummary,12,true);vt.setTextColor(BLUE);vt.setOnClickListener(open);c.addView(vt);}
         long stale=staleDays(o);if(stale>=3){TextView warn=text("Без изменений: "+stale+" дн.",12,false);warn.setTextColor(attentionColor44(stale));c.addView(warn);}
         double net=balanceRight497("reward")?balanceValue497(o,"reward"):Double.NaN,cost=balanceRight497("cost")?balanceValue497(o,"cost"):Double.NaN;
@@ -3813,6 +4017,7 @@ public class MainActivity extends Activity {
                 statuses, current, (dialog, which) -> {
                     int latestIndex=expressIndex431(account,session,id,key);if(latestIndex<0||!cloudOwner48||!can48("ordersEdit")){dialog.dismiss();toast("Заказ или права изменились");return;}
                     JSONObject latest=orders.optJSONObject(latestIndex);
+                    if(takeawayClosing4400(latest,statuses[which])){dialog.dismiss();toast("Сначала подтверди возврат техники");return;}
 
                     if("Выполнен".equals(statuses[which])&&isActive(latest.optString("status"))){dialog.dismiss();quickFinish475(latest.optLong("id",-1));return;}
                     if ("Отказ от ремонта".equals(statuses[which])) { dialog.dismiss(); if("Главная".equals(page)){if(!refused(latest)) homeRefusal393(latestIndex); }else{refusalEditIndex = latestIndex; editOrder(latestIndex);} return; }
@@ -3861,10 +4066,10 @@ public class MainActivity extends Activity {
     }
 
     private void homeRefusal393(int index){
-        JSONObject old=orders.optJSONObject(index);if(old==null)return;LinearLayout panel=vertical();panel.setPadding(dp(16),dp(8),dp(16),dp(8));
+        JSONObject old=orders.optJSONObject(index);if(old==null)return;if(takeawayHeld4400(old)){toast("Сначала подтверди возврат техники");return;}LinearLayout panel=vertical();panel.setPadding(dp(16),dp(8),dp(16),dp(8));
         Spinner reason=spinner(panel,"Причина отказа",new String[]{"Не устроила стоимость","Ремонт нецелесообразен","Клиент передумал","Нет необходимых запчастей","Купил новую технику","Обратился к другому мастеру","Другая причина"},old.optString("refusalReason"));
         EditText comment=new EditText(this);styleInput(comment);comment.setHint("Комментарий");panel.addView(comment);voiceButton43(panel,comment);adaptiveOrderText4311(comment);EditText paid=new EditText(this);styleInput(paid);paid.setHint("Оплачено, ₽");paid.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);panel.addView(paid);
-        ScrollView scroll=new ScrollView(this);scroll.addView(panel);AlertDialog dialog=dialog4().setTitle("Отказ от ремонта").setView(scroll).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",null).create();dialog.setOnShowListener(d->dialog.getButton(-1).setOnClickListener(v->{try{double amount=number(paid);JSONObject changed=new JSONObject(old.toString());recordStatus(changed,"Отказ от ремонта");changed.put("refusalReason",reason.getSelectedItem().toString());changed.put("refusalComment",comment.getText().toString());changed.put("refusalPaid",amount);changed.put("updatedAt",System.currentTimeMillis());orders.put(index,changed);try{save();}catch(Exception e){orders.put(index,old);throw e;}dialog.dismiss();render();toast("Статус обновлён");}catch(Exception e){toast("Не удалось сохранить. Проверь сумму");}}));dialog.show();
+        ScrollView scroll=new ScrollView(this);scroll.addView(panel);AlertDialog dialog=dialog4().setTitle("Отказ от ремонта").setView(scroll).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",null).create();dialog.setOnShowListener(d->dialog.getButton(-1).setOnClickListener(v->{if(!old.toString().equals(String.valueOf(orders.optJSONObject(index)))||takeawayHeld4400(orders.optJSONObject(index))){toast("Заказ обновился или техника не возвращена");return;}try{double amount=number(paid);JSONObject changed=new JSONObject(old.toString());recordStatus(changed,"Отказ от ремонта");changed.put("refusalReason",reason.getSelectedItem().toString());changed.put("refusalComment",comment.getText().toString());changed.put("refusalPaid",amount);changed.put("updatedAt",System.currentTimeMillis());orders.put(index,changed);try{save();}catch(Exception e){orders.put(index,old);throw e;}dialog.dismiss();render();toast("Статус обновлён");}catch(Exception e){toast("Не удалось сохранить. Проверь сумму");}}));dialog.show();
     }
 
     private static final int VOICE_REQUEST43=430;
@@ -4933,6 +5138,7 @@ public class MainActivity extends Activity {
         saveAction[0]=() -> {
             if(!liveEditor181.getAsBoolean()||duplicateDialog181[0])return;
             if(!can48(index<0?"ordersCreate":"ordersEdit")){toast("Сохранение запрещено лицензией");return;}
+            if(index>=0){JSONObject currentTakeaway=orders.optJSONObject(index);if(currentTakeaway==null||!currentTakeaway.optString("visits4355","[]").equals(old.optString("visits4355","[]"))){toast("Список визитов обновился. Открой заказ заново");return;}if(takeawayClosing4400(currentTakeaway,status.getSelectedItem().toString())){toast("Сначала подтверди возврат техники");return;}if(!masterForm&&takeawayHeld4400(currentTakeaway)&&!assignment4981[0].equals(currentTakeaway.optString("assignedUid493"))){toast("Сначала верни технику: нельзя передать заказ с техникой на руках");return;}}
             if(webForm4369&&(!webConnectAllowed4360()||!ownerSyncReady491||!hasInternet48()||ownerSyncConflict491)){toast("Для создания заказа с сайта нужна связь с Firebase");return;}
             if(webForm4369){String webOrderId=MagicWebLeads4369.orderId(webId4369,webTest4369);if(teamIndex494(webOrderId)>=0||versionsCloud491.getOrDefault("o:"+webOrderId,0L)>0||pendingCloud491.containsKey("o:"+webOrderId)){toast("Заказ уже существует или сохраняется. Открой входящие заявки для проверки.");return;}}
             if(!masterForm&&archived4241(profiles495.get(assignment4981[0]))&&(index<0||!assignment4981[0].equals(old.optString("assignedUid493")))){toast("Мастер в корзине. Выберите другого исполнителя.");return;}
@@ -7468,6 +7674,7 @@ public class MainActivity extends Activity {
         for(int i=0;i<orders.length();i++){
             JSONObject old=orders.optJSONObject(i);if(old==null||old.optLong("id")!=id||deleted401(old))continue;
             if(assignee.equals(old.optString("assignedUid493")))return;
+            if(takeawayHeld4400(old)){toast("Сначала верни технику: заказ с техникой на руках нельзя передать");return;}
             try{JSONObject changed=new JSONObject(old.toString());changed.put("assignedUid493",assignee);changed.put("assignedName493",assignee.isEmpty()?"":name);changed.put("updatedAt",System.currentTimeMillis());orders.put(i,changed);
                 try{save();}catch(Exception e){orders.put(i,old);throw e;}
                 if(!fromList)detailOrder451=i;render();toast("Назначение сохранено. Будет отправлено при синхронизации.");
@@ -7520,6 +7727,7 @@ public class MainActivity extends Activity {
                 int current=teamIndex494(id);JSONObject live=orders.optJSONObject(current);if(live==null||live.optLong("teamRevision494",-1)!=rev){hideKeyboard();render();toast("Заявка обновилась. Открой её снова");return false;}
                 JSONObject queue=teamQueue494();JSONObject prior=queue.optJSONObject(id);if(prior!=null&&!"rejected".equals(prior.optString("state"))&&!"queued".equals(prior.optString("state"))){toast(teamState494(prior));nextTeamPoll494=0;pumpMaster494();return false;}
                 if(!allowedFields495(cloudRights48,prior!=null?prior.optString("baseStatus",live.optString("status")):live.optString("status"),prior!=null?prior.optString("baseProblem",live.optString("problem")):live.optString("problem"),prior!=null?prior.optString("baseNotes",live.optString("notes")):live.optString("notes"),s,p,n)){toast("Права изменились: открой заявку заново");return false;}
+                if(takeawayClosing4400(live,s)){toast("Сначала подтверди возврат техники");return false;}
                 if(!validStatus494(prior!=null&&"queued".equals(prior.optString("state"))?prior.optString("baseStatus"):live.optString("status"),s)){toast("Этот статус меняет владелец");return false;}
                 if(visits4355!=null&&!right495("editNotes495")){toast("Нет права редактирования визитов");return false;}
                 JSONObject patch=new JSONObject();patch.put("requestId",account+"_"+UUID.randomUUID());patch.put("ownerUid",owner);patch.put("baseRevision",rev);patch.put("status",s);patch.put("problem",p);patch.put("notes",n);long changedAt499=System.currentTimeMillis();if(prior!=null&&"queued".equals(prior.optString("state"))&&"Выполнен".equals(s)&&"Выполнен".equals(prior.optString("status"))&&!"Выполнен".equals(prior.optString("baseStatus")))changedAt499=prior.optLong("changedAtLocal",changedAt499);patch.put("changedAtLocal",changedAt499);patch.put("state","queued");patch.put("direct497",true);for(String k:TF_EDIT_FIELDS496){if(fin.has(k))patch.put(k,fin.getLong(k));else if(prior!=null&&"queued".equals(prior.optString("state"))&&prior.has(k))patch.put(k,prior.getLong(k));}
@@ -7585,6 +7793,7 @@ public class MainActivity extends Activity {
             if(rid.equals(doc.getString("liveRequest497"))&&rev==base+1)return rev;
             if(rev!=base)throw new FirebaseFirestoreException("Revision changed",FirebaseFirestoreException.Code.FAILED_PRECONDITION);
             String before=doc.getString("status");
+            String custodyFinal=p.has("visits4355")?p.optString("visits4355"):doc.getString("visits4355");if(MagicTakeaway4400.blocksClose(takeawayHeldEncoded4400(custodyFinal),before,status))throw new FirebaseFirestoreException("Сначала вернуть технику",FirebaseFirestoreException.Code.FAILED_PRECONDITION);
             Long oldDone=doc.getLong("completedAtLocal");long done=oldDone==null?0:oldDone;
             if(!status.equals(before)&&"Выполнен".equals(status))done=Math.max(1,Math.min(changed,System.currentTimeMillis()));
             else if(!status.equals(before)&&!"Выполнен".equals(status))done=0;
@@ -8784,6 +8993,7 @@ public class MainActivity extends Activity {
         int requestCode, int resultCode, Intent data) {
 
         super.onActivityResult(requestCode, resultCode, data);
+        if(requestCode==TAKEAWAY_PHOTO4400){java.util.function.Consumer<Uri> receiver=takeawayPhotoResult4400;takeawayPhotoResult4400=null;if(receiver!=null&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null)receiver.accept(data.getData());return;}
         if(requestCode==94365){webRevealResult4365(resultCode);return;}
         if(requestCode==PHONE_EXPORT4348||requestCode==PHONE_IMPORT4348){phoneTransferResult4348(requestCode,resultCode,data);return;}
         if(requestCode==94318){if(cloudAllowed48&&"Определитель клиентов".equals(settings39)){queueCall4319();render();}return;}
@@ -10565,7 +10775,7 @@ public class MainActivity extends Activity {
         LinearLayout actions=horizontal();actions.setPadding(0,dp(14),0,0);Button cancel=secondary("Отмена",()->confirm.dismiss());actions.addView(cancel,new LinearLayout.LayoutParams(0,-2,1));Button accept=button("Назначить",()->{
             confirm.dismiss();picker.dismiss();
             if(!activeRoom413(account,room)||!orderChatAllowed4140())return;
-            for(int i=0;i<orders.length();i++){JSONObject old=orders.optJSONObject(i);if(old==null||old.optLong("id")!=id||deleted401(old)||!isActive(old.optString("status")))continue;try{JSONObject o=new JSONObject(old.toString());o.put("assignedUid493",room);o.put("assignedName493",chatNames411.get(room));o.put("updatedAt",System.currentTimeMillis());orders.put(i,o);try{save();}catch(Exception e){orders.put(i,old);throw e;}stageOrderChat4140(o,room,epoch);}catch(Exception e){toast("Не удалось сохранить назначение");}break;}
+            for(int i=0;i<orders.length();i++){JSONObject old=orders.optJSONObject(i);if(old==null||old.optLong("id")!=id||deleted401(old)||!isActive(old.optString("status")))continue;if(takeawayHeld4400(old)){toast("Сначала верни технику");return;}try{JSONObject o=new JSONObject(old.toString());o.put("assignedUid493",room);o.put("assignedName493",chatNames411.get(room));o.put("updatedAt",System.currentTimeMillis());orders.put(i,o);try{save();}catch(Exception e){orders.put(i,old);throw e;}stageOrderChat4140(o,room,epoch);}catch(Exception e){toast("Не удалось сохранить назначение");}break;}
         });LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,-2,1);ap.setMargins(dp(8),0,0,0);actions.addView(accept,ap);panel.addView(actions);confirm.setContentView(panel);confirm.show();if(confirm.getWindow()!=null){confirm.getWindow().setBackgroundDrawableResource(android.R.color.transparent);confirm.getWindow().setLayout(Math.min(dp(420),getResources().getDisplayMetrics().widthPixels-dp(32)),-2);}
     }
     private void stageOrderChat4140(JSONObject o,String room,String epoch){

@@ -20,7 +20,7 @@ for path in root.rglob("*"):
         if path.suffix == ".json":
             assert not re.search(r'"private_key"\s*:', path.read_text(encoding="utf-8")), path
 config = (app / "build.gradle").read_text()
-assert "versionCode 260" in config and "versionName '4.39.9'" in config
+assert "versionCode 261" in config and "versionName '4.40.0'" in config
 assert "minifyEnabled true" in config and "signingConfig signingConfigs.permanent" in config
 workflow = (root / ".github/workflows/build.yml").read_text()
 assert "assembleRelease" in workflow and "apksigner" in workflow
@@ -897,3 +897,20 @@ assert 'financeExtraScreen173()' in finance and 'editExpense(-1)' in finance
 assert 'financeNarrow4399()' in pulse and 'financeNarrow4399()' in journal
 assert 'save()' not in pulse and 'save()' not in journal
 print("Magic Finance Pulse: scope and date filters, compact tiles, privacy-gated bars, lazy day details and original accounting/actions.")
+
+# Takeaway custody uses the existing revisioned visits, never financial fields.
+takeaway=main.split('// Magic Takeaway: custody metadata',1)[1].split('// MultiVisit: the shared schedule',1)[0]
+assert 'put("takeaway4400",t)' in takeaway and 'put("takeawayReturn4400",receipt)' in takeaway
+assert 'put("visits4355",encoded)' in takeaway and 'saveTeamForm496(live.optString("cloudId49")' in takeaway
+assert 'new JSONObject(),encoded' in takeaway and 'put("price"' not in takeaway and 'put("expense"' not in takeaway
+assert 'takeawayReservedChars4400(next)' in takeaway and 'MagicTakeaway4400.MAX' not in takeaway
+assert 'takeawayHeld4400(o)' in main and 'takeawayClosing4400(live,s)' in main
+assert 'MagicTakeaway4400.blocksClose(takeawayHeldEncoded4400(custodyFinal),before,status)' in main
+assert 'if(writable&&!takeawayManaged4400(v))' in main and 'if(takeawayManaged4400(existing))' in main
+assert 'takeawaySection4400(body,o,account,epoch,orderId,key)' in main and 'takeawayShortcut4400();' in main
+assert 'takeawayWrite4400(live,data)' in takeaway and 'expected.equals(live.toString())' in takeaway
+assert 'Intent.ACTION_OPEN_DOCUMENT' in takeaway and 'takeaway_photos4400' in takeaway
+assert 'data.put("stage",MagicTakeaway4400.RETURNED)' in takeaway and 'put("returnedAt",now)' in takeaway
+assert 'takeawayHeld4400(old)' in main and 'Нельзя удалить заказ, пока техника у мастера' in main
+assert 'visitMoney4355' not in takeaway and 'takeaway4400' not in projection
+print("Magic Takeaway: same order, shared visit contract, role/revision guards, no financial duplication, linked return and protected custody.")
